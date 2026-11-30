@@ -39,6 +39,8 @@ export const USAGE_EVENT_KINDS = [
   'start_click',
   'add_click',
   'login_done',
+  // brief persona chosen in the account sheet (2026-11-30): value = the new persona
+  'persona_change',
 ] as const;
 export type UsageEventKind = (typeof USAGE_EVENT_KINDS)[number];
 

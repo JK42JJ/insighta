@@ -32,6 +32,11 @@
   --w3-on-seg: rgba(255, 255, 255, 0.25);
   --w3-clear: transparent;
   --w3-scrim: rgba(20, 26, 36, 0.45);
+  /* the home chips' "on" look (watch-home.css --h-chip-on-bg / --h-accent), for the account sheet */
+  --w3-chip-on-bg: var(--w3-why);
+  --w3-chip-on-line: var(--w3-steel);
+  --w3-chip-on-fg: var(--w3-navy);
+  --w3-chip-on-sub: var(--w3-sub);
 
   --w3-num: Arial, sans-serif;
   --w3-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1555,6 +1560,70 @@ button.mf-w3-navy-card {
 .mf-clock-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* 일에 관한 글 맞춤 in the account sheet (brief persona, 2026-11-30): three stacked options */
+.mf-persona {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--w3-navy-line);
+}
+.mf-persona-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--w3-on);
+}
+.mf-persona-note {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--w3-navy-body);
+}
+.mf-persona-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mf-persona-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--w3-navy-line);
+  border-radius: 12px;
+  background: var(--w3-clear);
+  color: var(--w3-on);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mf-persona-opt[data-on] {
+  background: var(--w3-chip-on-bg);
+  border-color: var(--w3-chip-on-line);
+  color: var(--w3-chip-on-fg);
+}
+.mf-persona-opt:disabled {
+  cursor: default;
+}
+.mf-persona-opt:disabled:not([data-on]) {
+  opacity: 0.6;
+}
+.mf-persona-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mf-persona-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--w3-navy-body);
+}
+.mf-persona-opt[data-on] .mf-persona-desc {
+  color: var(--w3-chip-on-sub);
 }
 
 /* 제안하기 in the account sheet, in the place of the test controls (participants) */

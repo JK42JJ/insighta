@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { AppFeedbackWhere } from '@/features/morning-cards/api';
 import { BottomSheet } from '@/features/morning-feed/BottomSheet';
+import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
 import { SUGGEST_LABEL, SuggestForm } from '@/features/morning-feed/SuggestForm';
 import type { InsightView, WatchReaction } from '@/features/morning-feed/watch-design';
 import type { Frame } from '@/features/morning-feed/watch-r3-layout';
@@ -77,6 +78,47 @@ export interface R3AccountView {
   extra?: ReactNode;
   /** 제안하기 in the place of `extra` (every account without the test controls). */
   suggest?: boolean;
+  /** The brief persona setting (2026-11-30); absent = not offered, no section. */
+  persona?: BriefPersonaView;
+}
+
+/** 일에 관한 글 맞춤 in the account sheet: three stacked options, the chosen one tinted. */
+export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.Element {
+  const copy = BRIEF_PERSONA_COPY;
+  return (
+    <section
+      className="mf-persona"
+      data-testid="mf-persona"
+      aria-labelledby="mf-persona-title"
+      aria-busy={persona.busy || undefined}
+    >
+      <h2 id="mf-persona-title" className="mf-persona-title">
+        {copy.title}
+      </h2>
+      <p className="mf-persona-note">{copy.note}</p>
+      <div className="mf-persona-list">
+        {copy.options.map((o) => {
+          const on = o.value === persona.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              className="mf-persona-opt"
+              data-press="row"
+              data-testid={'mf-persona-' + o.value}
+              data-on={on ? '' : undefined}
+              aria-pressed={on}
+              disabled={persona.busy}
+              onClick={() => persona.onPick(o.value)}
+            >
+              <span className="mf-persona-label">{o.label}</span>
+              <span className="mf-persona-desc">{o.description}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 function PersonIcon({ size }: { size: number }): JSX.Element {
@@ -167,6 +209,7 @@ export function AccountSheet({
                   <div className="mf-w3-acct-email ph-mask">{account.email}</div>
                 </div>
               </div>
+              {account.persona ? <PersonaSection persona={account.persona} /> : null}
               {account.extra}
               {account.suggest ? (
                 <button

@@ -52,6 +52,7 @@ import {
 } from '@/features/morning-feed/brief-address';
 import { recordBriefEvent } from '@/features/morning-feed/brief-events';
 import { createBriefCache, type BriefCache } from '@/features/morning-feed/brief-cache';
+import { useBriefPersona } from '@/features/morning-feed/brief-persona';
 import { loadBriefFonts } from '@/features/morning-feed/watch-home-fonts';
 import { appBack, appBackBy, useScreenHistory } from '@/features/morning-feed/use-screen-history';
 import { motionStyleVars } from '@/features/morning-feed/motion-tokens';
@@ -202,6 +203,8 @@ export function MorningWatch({
   const [now] = useState(() => new Date());
   /** stg virtual today, only for an allowed account; everyone else has 제안하기 in its place. */
   const clock = useTestClock();
+  /** 일에 관한 글 맞춤 in the account sheet, only when the server offers it. */
+  const persona = useBriefPersona();
 
   useEffect(() => {
     alive.current = true;
@@ -356,6 +359,7 @@ export function MorningWatch({
     onLogout: () => void signOut(),
     extra: testControls,
     suggest,
+    persona,
   };
   const home = useMemo(() => homeHeadlines(pages, goals), [pages, goals]);
   // the home's briefs (one per domain) are read when the home is entered and kept for the visit,
@@ -562,6 +566,7 @@ export function MorningWatch({
         onLogout: () => void signOut(),
         extra: testControls,
         suggest,
+        persona,
       };
       const focus = screen.focus && home?.pages[screen.focus] ? screen.focus : home?.initial;
       body = home ? (

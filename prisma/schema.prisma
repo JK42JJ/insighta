@@ -3665,6 +3665,16 @@ model morning_brief_concepts {
   @@schema("public")
 }
 
+/// Reader's brief persona (2026-11-30); no row = general. Checks (persona, source) in raw SQL DDL: prisma/migrations/morning-feed/012_brief_persona.sql
+model morning_brief_persona {
+  user_id    String   @id @db.Uuid
+  persona    String   @db.VarChar(16)
+  source     String   @default("self") @db.VarChar(16)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 /// Comments people send from the app (account sheet, brief). Append-only. Raw SQL DDL: prisma/migrations/morning-feed/009_app_feedback.sql
 model morning_app_feedback {
   id             BigInt    @id @default(autoincrement())

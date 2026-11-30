@@ -36,7 +36,49 @@ export const morningCardsEnvSchema = z.object({
    * domains). Comma list, e.g. "학습/교육,건강/피트니스". Unset = every cell (the earlier behaviour).
    */
   MORNING_HIDDEN_CELLS: idListFromEnv,
+  /**
+   * Brief persona (decision 2026-11-30): the accounts whose pages a reader with that persona reads
+   * in the persona cells. JSON, e.g. {"independent":"<uuid>","company":"<uuid>"}; either key may be
+   * left out. Unset or empty = no persona owner yet (everyone reads MORNING_BRIEF_OWNER_ID).
+   */
+  MORNING_BRIEF_PERSONA_OWNERS: z.preprocess(
+    (v) => {
+      if (v == null) return {};
+      const s = String(v).trim();
+      if (s === '') return {};
+      try {
+        return JSON.parse(s) as unknown;
+      } catch {
+        return s; // not JSON: the object schema refuses it, like any other bad value
+      }
+    },
+    z
+      .object({
+        independent: z.string().uuid().optional(),
+        company: z.string().uuid().optional(),
+      })
+      .strict()
+  ),
 });
+
+/** Brief personas other than the default (general = no row, the shared owner's pages). */
+export const BRIEF_PERSONA_KINDS = ['independent', 'company'] as const;
+export type BriefPersonaKind = (typeof BRIEF_PERSONA_KINDS)[number];
+/** What a reader can choose; 'general' is the default and is stored as no row. */
+export const BRIEF_PERSONAS = ['general', ...BRIEF_PERSONA_KINDS] as const;
+export type BriefPersona = (typeof BRIEF_PERSONAS)[number];
+
+/**
+ * The goal cells whose brief depends on the persona (decision 2026-11-30): 비즈니스, 학습,
+ * 인간관계, 창작. The other four are the same for everyone. Labels as in FEED_CELLS
+ * (src/modules/morning-feed/feed.ts) and DOMAIN_LABEL_KO (src/config/domains.ts).
+ */
+export const BRIEF_PERSONA_CELLS: readonly string[] = Object.freeze([
+  '비즈니스/커리어',
+  '학습/교육',
+  '인간관계/커뮤니티',
+  '창작/예술',
+]);
 
 export interface MorningCardsConfig {
   enabled: boolean;
@@ -47,6 +89,8 @@ export interface MorningCardsConfig {
   experimentUserIds: readonly string[];
   /** Goal cell labels hidden from every reader; empty = all shown. */
   hiddenCells: readonly string[];
+  /** Persona -> the account whose pages that persona reads in the persona cells; absent = none. */
+  personaOwners: Readonly<Partial<Record<BriefPersonaKind, string>>>;
 }
 
 export function getMorningCardsConfig(env: NodeJS.ProcessEnv = process.env): MorningCardsConfig {
@@ -57,6 +101,7 @@ export function getMorningCardsConfig(env: NodeJS.ProcessEnv = process.env): Mor
     MORNING_BRIEF_OWNER_ID: env['MORNING_BRIEF_OWNER_ID'],
     MORNING_EXPERIMENT_USER_IDS: env['MORNING_EXPERIMENT_USER_IDS'],
     MORNING_HIDDEN_CELLS: env['MORNING_HIDDEN_CELLS'],
+    MORNING_BRIEF_PERSONA_OWNERS: env['MORNING_BRIEF_PERSONA_OWNERS'],
   });
   return {
     enabled: parsed.MOBILE_MORNING_CARDS,
@@ -65,6 +110,7 @@ export function getMorningCardsConfig(env: NodeJS.ProcessEnv = process.env): Mor
     briefOwnerId: parsed.MORNING_BRIEF_OWNER_ID,
     experimentUserIds: parsed.MORNING_EXPERIMENT_USER_IDS,
     hiddenCells: parsed.MORNING_HIDDEN_CELLS,
+    personaOwners: parsed.MORNING_BRIEF_PERSONA_OWNERS,
   };
 }
 
@@ -117,4 +163,23 @@ export function isExperimentUser(
 /** Whose morning_pages rows `viewerId` reads: the shared owner when set, else the viewer. */
 export function briefOwnerFor(viewerId: string, env: NodeJS.ProcessEnv = process.env): string {
   return getMorningCardsConfig(env).briefOwnerId ?? viewerId;
+}
+
+/**
+ * The brief persona setting is offered (decision 2026-11-30) only to the morning-cards test
+ * accounts for now; nobody else sees it or is read by it.
+ */
+export function isBriefPersonaOffered(
+  userId: string | null | undefined,
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  return isMorningCardsTestUser(userId, env);
+}
+
+export function isBriefPersona(v: unknown): v is BriefPersona {
+  return (BRIEF_PERSONAS as readonly unknown[]).includes(v);
+}
+
+export function isBriefPersonaCell(cell: unknown): boolean {
+  return typeof cell === 'string' && BRIEF_PERSONA_CELLS.includes(cell);
 }

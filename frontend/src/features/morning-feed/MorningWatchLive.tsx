@@ -17,6 +17,7 @@ import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 import { WatchHomeEmpty } from '@/features/morning-feed/WatchHome';
 import { TestClockControls } from '@/features/morning-feed/TestClockControls';
 import { useTestClock } from '@/features/morning-feed/use-test-clock';
+import { useBriefPersona } from '@/features/morning-feed/brief-persona';
 import { motionStyleVars } from '@/features/morning-feed/motion-tokens';
 import { usePressFeedback } from '@/features/morning-feed/use-press';
 import { useAppShell } from '@/features/morning-feed/use-app-shell';
@@ -278,6 +279,7 @@ function EmptyHome({ day, message }: { day?: string; message: string }): JSX.Ele
   const frame = useWatchFrame(app);
   usePressFeedback(app);
   const clock = useTestClock();
+  const persona = useBriefPersona();
   const [now] = useState(() => new Date());
   return (
     <div className="mf-w">
@@ -299,6 +301,7 @@ function EmptyHome({ day, message }: { day?: string; message: string }): JSX.Ele
             onLogout: () => void signOut(),
             extra: clock ? <TestClockControls clock={clock} /> : undefined,
             suggest: clock === null,
+            persona,
           }}
         />
       </div>

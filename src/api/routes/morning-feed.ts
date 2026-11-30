@@ -7,6 +7,8 @@ import { getPrismaClient } from '@/modules/database/client';
 import {
   briefOwnerFor,
   getMorningCardsConfig,
+  isBriefPersona,
+  isBriefPersonaOffered,
   isBriefReader,
   isExperimentUser,
   isMorningCardsEnabled,
@@ -57,6 +59,11 @@ import {
   readLandingWall,
   type LandingWall,
 } from '@/modules/morning-feed/landing-wall';
+import {
+  createBriefOwnerResolver,
+  readBriefPersona,
+  saveBriefPersona,
+} from '@/modules/morning-feed/brief-persona';
 import { userIdOf } from '@/api/utils/request-user';
 
 export interface MorningFeedRouteDeps {
@@ -329,11 +336,13 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
       async (request, reply) => {
         const userId = readerGuard(request, reply);
         if (!userId) return reply;
+        const owners = createBriefOwnerResolver(deps.getDb(), userId);
         const data = await readHomePages(
           deps.getDb(),
           userId,
           await effectiveNow(deps.getDb(), userId),
-          briefOwnerFor(userId)
+          owners.general,
+          await owners.personaOwner()
         );
         return reply.send({
           status: 'ok',
@@ -353,14 +362,13 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!isShownCell(cell) || !isRealDate(date)) {
           return reply.code(400).send({ status: 'error', error: 'invalid_page' });
         }
-        const data = await readPageCards(
-          deps.getDb(),
-          userId,
+        const now = await effectiveNow(deps.getDb(), userId);
+        const owner = await createBriefOwnerResolver(deps.getDb(), userId).ownerFor(
           cell,
           date,
-          await effectiveNow(deps.getDb(), userId),
-          briefOwnerFor(userId)
+          now
         );
+        const data = await readPageCards(deps.getDb(), userId, cell, date, now, owner);
         // the same background colour as the daily batch's cards
         if (data && deps.addAmbient) data.items = await deps.addAmbient(data.items);
         return reply.send({ status: 'ok', data });
@@ -377,12 +385,14 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!isShownCell(cell)) {
           return reply.code(400).send({ status: 'error', error: 'invalid_page' });
         }
+        const owners = createBriefOwnerResolver(deps.getDb(), userId);
         const data = await listPages(
           deps.getDb(),
           userId,
           cell,
           await effectiveNow(deps.getDb(), userId),
-          briefOwnerFor(userId)
+          owners.general,
+          await owners.candidateFor(cell)
         );
         return reply.send({ status: 'ok', data });
       }
@@ -401,13 +411,13 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!isRealDate(date)) {
           return reply.code(400).send({ status: 'error', error: 'invalid_page' });
         }
-        const page = await readPage(
-          deps.getDb(),
-          briefOwnerFor(userId),
+        const now = await effectiveNow(deps.getDb(), userId);
+        const owner = await createBriefOwnerResolver(deps.getDb(), userId).ownerFor(
           cell,
           date,
-          await effectiveNow(deps.getDb(), userId)
+          now
         );
+        const page = await readPage(deps.getDb(), owner, cell, date, now);
         const data = page
           ? { ...page, feedback: await readBriefFeedback(deps.getDb(), userId, cell, date) }
           : null;
@@ -423,12 +433,19 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!userId) return reply;
         const body = request.body ?? {};
         try {
+          const now = await effectiveNow(deps.getDb(), userId);
+          const owners = createBriefOwnerResolver(deps.getDb(), userId);
+          // the owner of the brief rated, as GET /pages showed it (validation stays in saveBriefFeedback)
+          const owner =
+            isShownCell(body.cell) && isRealDate(body.date)
+              ? await owners.ownerFor(body.cell, body.date, now)
+              : owners.general;
           const data = await saveBriefFeedback(
             deps.getDb(),
             userId,
-            briefOwnerFor(userId),
+            owner,
             { cell: body.cell, date: body.date, value: body.value },
-            await effectiveNow(deps.getDb(), userId)
+            now
           );
           return reply.send({ status: 'ok', data });
         } catch (err) {
@@ -448,12 +465,16 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!userId) return reply;
         try {
           if (isBriefEventKind((request.body as { kind?: unknown } | null)?.kind)) {
-            await recordBriefEvent(
-              deps.getDb(),
-              userId,
-              briefOwnerFor(userId),
-              validateBriefEvent(request.body)
-            );
+            const event = validateBriefEvent(request.body);
+            const owner =
+              event.cell !== null && event.seen_date !== null
+                ? await createBriefOwnerResolver(deps.getDb(), userId).ownerFor(
+                    event.cell,
+                    event.seen_date,
+                    () => effectiveNow(deps.getDb(), userId)
+                  )
+                : briefOwnerFor(userId);
+            await recordBriefEvent(deps.getDb(), userId, owner, event);
           } else {
             await recordUsageEvent(deps.getDb(), userId, validateUsageEvent(request.body));
           }
@@ -479,11 +500,20 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         const userId = readerGuard(request, reply);
         if (!userId) return reply;
         try {
+          const input = validateAppFeedback(request.body);
+          const owner =
+            input.cell !== null && input.seen_date !== null
+              ? await createBriefOwnerResolver(deps.getDb(), userId).ownerFor(
+                  input.cell,
+                  input.seen_date,
+                  () => effectiveNow(deps.getDb(), userId)
+                )
+              : briefOwnerFor(userId);
           const saved = await saveAppFeedback(
             deps.getDb(),
             userId,
-            briefOwnerFor(userId),
-            validateAppFeedback(request.body),
+            owner,
+            input,
             deviceOf(request.headers['user-agent'])
           );
           if (!saved) {
@@ -500,6 +530,38 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
           );
           return reply.code(500).send({ status: 'error', error: 'not_saved' });
         }
+      }
+    );
+
+    // Brief persona (decision 2026-11-30): offered to the test accounts only; everyone else reads
+    // 'general' with offered false and may not change it (PUT 404).
+    fastify.get(
+      '/persona',
+      { onRequest: [flagGate, fastify.authenticate] },
+      async (request, reply) => {
+        const userId = readerGuard(request, reply);
+        if (!userId) return reply;
+        const offered = isBriefPersonaOffered(userId);
+        const persona = offered ? await readBriefPersona(deps.getDb(), userId) : 'general';
+        return reply.send({ status: 'ok', data: { persona, offered } });
+      }
+    );
+
+    fastify.put<{ Body: { persona?: unknown } }>(
+      '/persona',
+      { onRequest: [flagGate, fastify.authenticate] },
+      async (request, reply) => {
+        const userId = readerGuard(request, reply);
+        if (!userId) return reply;
+        if (!isBriefPersonaOffered(userId)) {
+          return reply.code(404).send({ status: 'error', error: 'not_found' });
+        }
+        const persona = (request.body ?? {}).persona;
+        if (!isBriefPersona(persona)) {
+          return reply.code(400).send({ status: 'error', error: 'invalid_persona' });
+        }
+        await saveBriefPersona(deps.getDb(), userId, persona);
+        return reply.send({ status: 'ok', data: { persona, offered: true } });
       }
     );
 

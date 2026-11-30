@@ -20,6 +20,7 @@ import {
   type FeedDb,
   type FeedVerdict,
 } from '@/modules/morning-feed/feed';
+import type { PersonaOwner } from '@/modules/morning-feed/brief-persona';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -296,7 +297,8 @@ export async function readHomePages(
   db: FeedDb,
   userId: string,
   now: Date = new Date(),
-  ownerId: string = userId
+  ownerId: string = userId,
+  persona: PersonaOwner | null = null
 ): Promise<HomePages> {
   if (!userId) throw new FeedValidationError('user_id required');
   const today = kstDayString(now);
@@ -322,6 +324,24 @@ export async function readHomePages(
     goalCellLabels()
   );
   const byCell = new Map(newest.map((r) => [r.cell, r]));
+  if (persona) {
+    // brief persona (2026-11-30): in its cells the persona owner's newest page stands in for the
+    // shared one when it is of the same day or later, so the home names the brief GET /pages reads
+    const theirs = await db.$queryRawUnsafe<PageRow[]>(
+      `SELECT DISTINCT ON (p.cell) ${PAGE_COLUMNS}
+         FROM public.morning_pages p
+        WHERE p.user_id = $1::uuid AND p.seen_date <= $2::date AND p.cell = ANY($3::text[])
+          AND p.hidden_at IS NULL
+        ORDER BY p.cell, p.seen_date DESC`,
+      persona.ownerId,
+      today,
+      goalCellLabels().filter((c) => persona.cells.includes(c))
+    );
+    for (const r of theirs) {
+      const shared = byCell.get(r.cell);
+      if (!shared || String(r.seen_date) >= String(shared.seen_date)) byCell.set(r.cell, r);
+    }
+  }
   const cells = shownFeedCells();
   const order = goalCellLabels();
   // fallback: newest seen date; equal dates keep goal cell order
@@ -400,23 +420,36 @@ export async function listPages(
   userId: string,
   cell: string,
   now: Date = new Date(),
-  ownerId: string = userId
+  ownerId: string = userId,
+  personaOwnerId: string | null = null
 ): Promise<Array<{ seen_date: string; headline: string }>> {
   if (!userId) throw new FeedValidationError('user_id required');
   if (!isFeedCell(cell)) throw new FeedValidationError('unknown cell');
   if (!isShownCell(cell)) return [];
-  const rows = await db.$queryRawUnsafe<PageRow[]>(
-    `SELECT to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p.headline
-       FROM public.morning_pages p
-      WHERE p.user_id = $1::uuid AND p.cell = $2 AND p.seen_date <= $4::date
-        AND p.hidden_at IS NULL
-      ORDER BY p.seen_date DESC LIMIT $3`,
-    ownerId,
-    cell,
-    PAGES_LIST_MAX,
-    kstDayString(now)
-  );
-  return rows.map((r) => ({ seen_date: String(r.seen_date), headline: r.headline }));
+  const read = (owner: string): Promise<PageRow[]> =>
+    db.$queryRawUnsafe<PageRow[]>(
+      `SELECT to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p.headline
+         FROM public.morning_pages p
+        WHERE p.user_id = $1::uuid AND p.cell = $2 AND p.seen_date <= $4::date
+          AND p.hidden_at IS NULL
+        ORDER BY p.seen_date DESC LIMIT $3`,
+      owner,
+      cell,
+      PAGES_LIST_MAX,
+      kstDayString(now)
+    );
+  const rows = await read(ownerId);
+  const out = rows.map((r) => ({ seen_date: String(r.seen_date), headline: r.headline }));
+  if (!personaOwnerId || personaOwnerId === ownerId) return out;
+  // brief persona (2026-11-30): a day the persona owner has a page for is its page (as GET /pages
+  // reads it); the other days stay the shared owner's
+  const byDate = new Map(out.map((r) => [r.seen_date, r]));
+  for (const r of await read(personaOwnerId)) {
+    byDate.set(String(r.seen_date), { seen_date: String(r.seen_date), headline: r.headline });
+  }
+  return [...byDate.values()]
+    .sort((a, b) => (a.seen_date < b.seen_date ? 1 : a.seen_date > b.seen_date ? -1 : 0))
+    .slice(0, PAGES_LIST_MAX);
 }
 
 export interface PageCards {

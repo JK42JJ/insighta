@@ -587,7 +587,9 @@ export type UsageEventKind =
   | 'landing_scroll_step3'
   | 'start_click'
   | 'add_click'
-  | 'login_done';
+  | 'login_done'
+  // brief persona chosen in the account sheet (2026-11-30): value = the new persona
+  | 'persona_change';
 
 /** How a POST /events ended: 'refused' = the server will never take it, 'failed' = try again later. */
 export type FeedEventResult = 'sent' | 'refused' | 'failed' | 'signed_out';
@@ -637,6 +639,35 @@ export async function postUsageEvent(input: {
   if (input.video_id !== undefined) body.video_id = input.video_id;
   if (input.value !== undefined) body.value = input.value;
   await sendFeedEvent(body);
+}
+
+/** Same values as the server's BRIEF_PERSONAS (src/config/morning-cards.ts); general = no row. */
+export const BRIEF_PERSONAS = ['general', 'independent', 'company'] as const;
+export type BriefPersona = (typeof BRIEF_PERSONAS)[number];
+
+/** GET /morning-feed/persona: the reader's brief persona and whether the setting is offered. */
+export interface BriefPersonaDto {
+  persona: BriefPersona;
+  offered: boolean;
+}
+
+export async function fetchBriefPersona(): Promise<BriefPersonaDto> {
+  const res = await call<{ status: 'ok'; data: BriefPersonaDto }>(
+    '/persona',
+    {},
+    MORNING_FEED_PATH
+  );
+  return res.data;
+}
+
+/** PUT /morning-feed/persona; resolves with what was stored. 404 = not offered to this account. */
+export async function putBriefPersona(persona: BriefPersona): Promise<BriefPersonaDto> {
+  const res = await call<{ status: 'ok'; data: BriefPersonaDto }>(
+    '/persona',
+    { method: 'PUT', body: JSON.stringify({ persona }) },
+    MORNING_FEED_PATH
+  );
+  return res.data;
 }
 
 /** Where in the app a comment was sent from. */
