@@ -82,7 +82,7 @@ export interface R3AccountView {
   persona?: BriefPersonaView;
 }
 
-/** 일에 관한 글 맞춤 in the account sheet: three stacked options, the chosen one tinted. */
+/** 일에 관한 글 맞춤 in the account sheet: one grouped list of three rows, the chosen one checked. */
 export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.Element {
   const copy = BRIEF_PERSONA_COPY;
   return (
@@ -111,8 +111,26 @@ export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.
               disabled={persona.busy}
               onClick={() => persona.onPick(o.value)}
             >
-              <span className="mf-persona-label">{o.label}</span>
-              <span className="mf-persona-desc">{o.description}</span>
+              <span className="mf-persona-text">
+                <span className="mf-persona-label">{o.label}</span>
+                <span className="mf-persona-desc">{o.description}</span>
+              </span>
+              <span className="mf-persona-radio" aria-hidden="true">
+                {on ? (
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                ) : null}
+              </span>
             </button>
           );
         })}

@@ -23,7 +23,7 @@ import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 import articleFixture from '@/features/morning-feed/page-fixture-article.json';
 import pageFixture from '@/features/morning-feed/page-fixture.json';
-import type { MorningPage } from '@/features/morning-cards/api';
+import type { BriefPersona, MorningPage } from '@/features/morning-cards/api';
 import './watch.css';
 import './watch-r3.css';
 
@@ -398,6 +398,8 @@ export function MorningWatchR3Fixture({
   }, [thumbList, pr.count, real]);
   const player = useRef<PlayerController | null>(null);
   const [sound, setSound] = useState(!!pr.sound);
+  // the account sheet's persona setting on the home preset (design check, nothing is stored)
+  const [fxPersona, setFxPersona] = useState<BriefPersona>('general');
   const [screen, setScreen] = useState(pr.screen);
   const [reacts, setReacts] = useState<Reaction[]>(pr.reacts ?? []);
 
@@ -478,7 +480,12 @@ export function MorningWatchR3Fixture({
     body = (
       <WatchHome
         frame={frame}
-        account={{ name: '[이름]', email: '[이메일]', onLogout: () => undefined }}
+        account={{
+          name: '[이름]',
+          email: '[이메일]',
+          onLogout: () => undefined,
+          persona: { value: fxPersona, busy: false, onPick: setFxPersona },
+        }}
         chips={CHIPS.slice(0, HOME_PAGE_CHIPS).map((c) => ({ cell: c, title: c }))}
         pages={pages}
         initial={CHIPS[0]!}

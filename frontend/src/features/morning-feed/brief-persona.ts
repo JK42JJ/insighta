@@ -20,23 +20,22 @@ import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
  */
 export const BRIEF_PERSONA_COPY = {
   title: '일에 관한 글 맞춤',
-  note: '비즈니스·학습·인간관계·창작 네 분야의 글이 달라집니다. 나머지 네 분야는 누구에게나 같습니다.',
+  note: '비즈니스·학습·인간관계·창작 네 분야에만 적용됩니다.',
   options: [
     {
       value: 'general',
       label: '일반',
-      description:
-        '독립해서 일하든 회사에서 일하든 똑같이 쓸모 있는 글입니다. 처음에는 이 판을 받습니다.',
+      description: '모두에게 같은 글',
     },
     {
       value: 'independent',
       label: '독립해서 일하기',
-      description: '가게 운영, 외주, 창업, 강의처럼 내 이름으로 일을 꾸리는 데 맞춘 글입니다.',
+      description: '가게 운영 · 외주 · 창업 · 강의',
     },
     {
       value: 'company',
       label: '회사에서 일하기',
-      description: '취업 준비, 직장 생활, 이직처럼 회사에 들어가 일하는 데 맞춘 글입니다.',
+      description: '취업 준비 · 직장 생활 · 이직',
     },
   ],
 } as const satisfies {

@@ -29,14 +29,11 @@
   --w3-on-soft: rgba(255, 255, 255, 0.22);
   --w3-on-line: rgba(255, 255, 255, 0.16);
   --w3-on-why: rgba(255, 255, 255, 0.12);
+  /* the grouped list ground on the navy sheet (persona setting) */
+  --w3-on-faint: rgba(255, 255, 255, 0.06);
   --w3-on-seg: rgba(255, 255, 255, 0.25);
   --w3-clear: transparent;
   --w3-scrim: rgba(20, 26, 36, 0.45);
-  /* the home chips' "on" look (watch-home.css --h-chip-on-bg / --h-accent), for the account sheet */
-  --w3-chip-on-bg: var(--w3-why);
-  --w3-chip-on-line: var(--w3-steel);
-  --w3-chip-on-fg: var(--w3-navy);
-  --w3-chip-on-sub: var(--w3-sub);
 
   --w3-num: Arial, sans-serif;
   --w3-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1562,68 +1559,98 @@ button.mf-w3-navy-card {
   cursor: default;
 }
 
-/* 일에 관한 글 맞춤 in the account sheet (brief persona, 2026-11-30): three stacked options */
+/* 일에 관한 글 맞춤 in the account sheet (brief persona, 2026-11-30): one grouped list on the navy
+   sheet, rows split by hairlines, the chosen row marked by a filled check at the right (no light
+   tint on the dark sheet). */
 .mf-persona {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--w3-navy-line);
+  margin-top: 22px;
 }
 .mf-persona-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--w3-on);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--w3-navy-kicker);
 }
 .mf-persona-note {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--w3-navy-body);
 }
 .mf-persona-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin-top: 12px;
+  border-radius: 14px;
+  background: var(--w3-on-faint);
+  overflow: hidden;
 }
 .mf-persona-opt {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  gap: 14px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--w3-navy-line);
-  border-radius: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--w3-on-line);
   background: var(--w3-clear);
   color: var(--w3-on);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s var(--w3-ease);
 }
-.mf-persona-opt[data-on] {
-  background: var(--w3-chip-on-bg);
-  border-color: var(--w3-chip-on-line);
-  color: var(--w3-chip-on-fg);
+.mf-persona-opt:first-child {
+  border-top: 0;
+}
+.mf-persona-opt:active:not(:disabled) {
+  background: var(--w3-on-line);
 }
 .mf-persona-opt:disabled {
   cursor: default;
 }
 .mf-persona-opt:disabled:not([data-on]) {
-  opacity: 0.6;
+  opacity: 0.55;
+}
+.mf-persona-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
 }
 .mf-persona-label {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.mf-persona-opt[data-on] .mf-persona-label {
+  font-weight: 800;
 }
 .mf-persona-desc {
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--w3-navy-body);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.mf-persona-opt[data-on] .mf-persona-desc {
-  color: var(--w3-chip-on-sub);
+.mf-persona-radio {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--w3-on-border);
+  border-radius: 50%;
+  color: var(--w3-navy);
+}
+.mf-persona-opt[data-on] .mf-persona-radio {
+  border-color: var(--w3-navy-kicker);
+  background: var(--w3-navy-kicker);
 }
 
 /* 제안하기 in the account sheet, in the place of the test controls (participants) */
