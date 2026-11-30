@@ -3,6 +3,7 @@ import { createMorningFeedRoutes } from '@/api/routes/morning-feed';
 import {
   listPages,
   readHomePages,
+  HOME_DOMAIN_EVENT_KINDS,
   readPage,
   readPageCards,
   validatePage,
@@ -124,6 +125,23 @@ describe('page readers', () => {
     expect(queries[0]!.params[1]).toBe('watch');
     expect(queries.some((q) => q.sql.includes('morning_watch_batches'))).toBe(false);
     expect(queries[1]!.params[1]).toBe('2026-11-14'); // 03:00Z = 12:00 KST
+  });
+  it('home: a brief read after the last judgment decides the domain (regression 2026-11-30)', async () => {
+    const { db, queries } = fakeDb((sql) => {
+      if (sql.includes('morning_card_judgments')) return [{ cell: '기술/개발' }];
+      return [
+        pageRow('건강/피트니스', '2026-11-13', 'health'),
+        pageRow('기술/개발', '2026-11-13', 'tech'),
+      ];
+    });
+    const home = await readHomePages(db, USER, NOW);
+    expect(home.current?.domain).toBe('기술/개발');
+    const q = queries[0]!;
+    expect(q.sql).toContain('morning_usage_events');
+    expect(q.sql).toContain('ORDER BY x.created_at DESC LIMIT 1');
+    expect(q.params[3]).toEqual(HOME_DOMAIN_EVENT_KINDS);
+    expect(HOME_DOMAIN_EVENT_KINDS).toContain('headline_select');
+    expect(HOME_DOMAIN_EVENT_KINDS).not.toContain('headline_view');
   });
   it('home: the last judged domain has no page -> the newest page of any domain', async () => {
     const { db } = fakeDb((sql) => {

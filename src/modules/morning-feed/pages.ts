@@ -281,11 +281,25 @@ function rowToPage(r: PageRow): Page {
   };
 }
 
+/**
+ * Brief events that say the user chose a domain (not headline_view: the home records that for
+ * whatever it shows, so it would only repeat itself). Used for the home's lastDomain.
+ */
+export const HOME_DOMAIN_EVENT_KINDS: readonly string[] = [
+  'headline_select',
+  'field_switch',
+  'other_field_select',
+  'read_depth',
+  'sentence_tap',
+  'sheet_open',
+  'past_open',
+];
+
 const PAGE_COLUMNS = `p.cell, to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p.headline, p.core, p.note, p.videos`;
 
 /**
  * Watch home (decision 2026-11-14): `lastDomain` is the domain of the user's most recent watch
- * judgment (not the newest batch: batches can be created ahead of time, and a batch made earlier
+ * judgment or brief reading event (HOME_DOMAIN_EVENT_KINDS, 2026-11-30) (not the newest batch: batches can be created ahead of time, and a batch made earlier
  * does not move when it is watched). `current` is that domain's newest page; when it has none, the
  * newest page of any domain (newest seen date, then goal cell order). So a user with at least one
  * page always gets the new home; `current` is null only when there is no page at all. `others` is
@@ -302,14 +316,23 @@ export async function readHomePages(
 ): Promise<HomePages> {
   if (!userId) throw new FeedValidationError('user_id required');
   const today = kstDayString(now);
+  // the domain acted on last: a watch judgment or a brief reading event, whichever is newer
+  // (2026-11-30: reading the 기술 brief and reloading went back to a 5-day-old 건강 judgment)
   const last = await db.$queryRawUnsafe<Array<{ cell: string }>>(
-    `SELECT j.cell FROM public.morning_card_judgments j
-      WHERE j.user_id = $1::uuid AND j.surface = $2 AND j.canceled_at IS NULL
-        AND j.cell = ANY($3::text[])
-      ORDER BY j.created_at DESC LIMIT 1`,
+    `SELECT x.cell FROM (
+       (SELECT j.cell, j.created_at FROM public.morning_card_judgments j
+         WHERE j.user_id = $1::uuid AND j.surface = $2 AND j.canceled_at IS NULL
+           AND j.cell = ANY($3::text[])
+         ORDER BY j.created_at DESC LIMIT 1)
+       UNION ALL
+       (SELECT e.cell, e.created_at FROM public.morning_usage_events e
+         WHERE e.user_id = $1::uuid AND e.kind = ANY($4::text[]) AND e.cell = ANY($3::text[])
+         ORDER BY e.created_at DESC LIMIT 1)
+     ) x ORDER BY x.created_at DESC LIMIT 1`,
     userId,
     WATCH_SURFACE,
-    goalCellLabels()
+    goalCellLabels(),
+    HOME_DOMAIN_EVENT_KINDS
   );
   const lastDomain = last[0] && isShownCell(last[0].cell) ? last[0].cell : null;
 
