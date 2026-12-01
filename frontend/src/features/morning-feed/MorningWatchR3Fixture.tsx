@@ -163,6 +163,8 @@ interface Preset {
   /** page: the article format example (2026-11-22, 재테크 11-22 sample; not in the DB). */
   article?: boolean;
   boot?: BootStage;
+  /** home: how many domains have a brief (default HOME_PAGE_CHIPS). */
+  homeChips?: number;
   idx?: number;
   maxIdx?: number;
   mode?: 'feed' | 'imm';
@@ -194,6 +196,8 @@ const R3_PRESETS: Record<string, Preset> = {
   'home-s36': { screen: 'home', homeFirst: 2 },
   'home-noenter': { screen: 'home', homeNoEnter: true },
   'home-today': { screen: 'home', homeToday: true },
+  // every domain with a brief, as participants have: two rows of chips
+  'home-8': { screen: 'home', homeFirst: 2, homeChips: 8 },
   page: { screen: 'page' },
   'page-article': { screen: 'page', article: true },
   past: { screen: 'past' },
@@ -470,7 +474,7 @@ export function MorningWatchR3Fixture({
   } else if (screen === 'home') {
     const first = pr.homeFirst ?? 0;
     const pages = Object.fromEntries(
-      CHIPS.slice(0, HOME_PAGE_CHIPS).map((c, i) => [
+      CHIPS.slice(0, pr.homeChips ?? HOME_PAGE_CHIPS).map((c, i) => [
         c,
         {
           headline: HOME_SENTENCES[(first + i) % HOME_SENTENCES.length]!,
@@ -487,7 +491,7 @@ export function MorningWatchR3Fixture({
           onLogout: () => undefined,
           persona: { value: fxPersona, busy: false, onPick: setFxPersona },
         }}
-        chips={CHIPS.slice(0, HOME_PAGE_CHIPS).map((c) => ({ cell: c, title: c }))}
+        chips={CHIPS.slice(0, pr.homeChips ?? HOME_PAGE_CHIPS).map((c) => ({ cell: c, title: c }))}
         pages={pages}
         initial={CHIPS[0]!}
         onOpen={() => setScreen('feed')}

@@ -401,6 +401,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             briefKey={shown + '|' + (p.pages[shown]?.seenDate ?? '')}
             evidence={p.evidence[shown] ?? []}
             hidden={!ready}
+            paused={!onTop}
             onOpen={(videoId) => p.onOpenEvidence?.(shown, videoId)}
           />
         ) : (

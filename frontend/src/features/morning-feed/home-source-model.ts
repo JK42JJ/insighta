@@ -141,7 +141,7 @@ export function buildDisc(seed: number, evidenceCount: number, dots = DISC_DOTS)
   const a0 = r() * TAU;
   const evidence: DiscEvidenceDot[] = [];
   for (let k = 0; k < n; k++) {
-    const rad = 70 + r() * 130;
+    const rad = 60 + r() * 100;
     evidence.push({
       r: rad,
       th: a0 + (k * TAU) / Math.max(1, n) + (r() - 0.5) * 0.5,
