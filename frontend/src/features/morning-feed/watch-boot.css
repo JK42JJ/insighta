@@ -46,7 +46,9 @@
   background: var(--boot-white);
 }
 .mf-boot-name {
-  font: 800 22px Arial, sans-serif;
+  font:
+    800 22px Arial,
+    sans-serif;
   color: var(--boot-navy);
   letter-spacing: 0.02em;
 }
@@ -66,13 +68,14 @@
   background: var(--boot-steel);
   animation: mf-boot-slide 1s linear infinite;
 }
+/* the home's own measures (watch-home.css), so nothing moves when the home takes its place */
 .mf-boot-skel {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--boot-safe-top, env(safe-area-inset-top, 0px)) + 10px) 22px
-    calc(var(--boot-safe-bottom, env(safe-area-inset-bottom, 0px)) + 18px);
+  padding: calc(var(--boot-safe-top, env(safe-area-inset-top, 0px)) + 4px) 22px
+    calc(var(--boot-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
 }
 .mf-boot-head {
   height: 44px;
@@ -81,49 +84,72 @@
   align-items: center;
   justify-content: space-between;
 }
-.mf-boot-brand {
-  font: 800 15px Arial, sans-serif;
-  color: var(--boot-navy);
-  letter-spacing: 0.02em;
-}
 .mf-boot-av {
   width: 32px;
   height: 32px;
   border-radius: 16px;
   background: var(--boot-line);
 }
+/* the running line under the head: it takes no room */
 .mf-boot-wide-line {
   height: 3px;
   flex: none;
-  margin: 0 -22px;
+  margin: 0 -22px -3px;
   background: var(--boot-line);
   overflow: hidden;
 }
-.mf-boot-card {
-  height: 170px;
+/* the date row: 44 px, 6 px into the head */
+.mf-boot-date {
   flex: none;
-  margin-top: 10px;
-  border-radius: 14px;
+  width: 112px;
+  height: 14px;
+  margin: 9px 0 15px;
+  border-radius: 7px;
   background: var(--boot-line);
 }
-.mf-boot-grow {
-  flex: 1;
+.mf-boot-gap-top {
+  flex: 5 1 0;
+  min-height: 0;
 }
-.mf-boot-ask {
-  width: 60%;
-  height: 16px;
+.mf-boot-field {
+  flex: none;
+  width: 56px;
+  height: 14px;
+  margin: 2px 0 16px;
+  border-radius: 7px;
+  background: var(--boot-line);
+}
+.mf-boot-headline {
+  flex: none;
+  display: grid;
+  gap: 12px;
+}
+.mf-boot-h {
+  height: 32px;
   border-radius: 8px;
   background: var(--boot-line);
 }
+.mf-boot-btn {
+  flex: none;
+  width: 58%;
+  height: 54px;
+  margin-top: 28px;
+  border-radius: 27px;
+  background: var(--boot-line);
+}
+.mf-boot-gap-bottom {
+  flex: 6 1 0;
+  min-height: 20px;
+}
 .mf-boot-chips {
+  flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 28px;
 }
 .mf-boot-chip {
-  height: 44px;
-  border-radius: 22px;
+  height: 36px;
+  border-radius: 18px;
   background: var(--boot-line);
 }
 @media (prefers-reduced-motion: reduce) {

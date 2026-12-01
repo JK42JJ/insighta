@@ -12,14 +12,17 @@ import { BrandLogo } from '@/shared/ui/brand-logo';
 import './watch-boot.css';
 
 /*
- * First open of the watch screen (design 수정 4 §8): logo → logo with a running line → the input
- * screen's skeleton, on Paper. Shown wherever the page would otherwise be blank while it starts
+ * First open of the watch screen (design 수정 4 §8): logo → logo with a running line → the
+ * skeleton of the screen that comes next, the home (2026-12-01; it was the earlier input screen's,
+ * without a headline), on Paper. Shown wherever the page would otherwise be blank while it starts
  * (sign-in check, code chunks, the flag check, today's state). The stage follows the time since
  * the page loaded, so the sequence continues across those places instead of starting over;
  * when the content is quick, the later stages never show.
  */
 
 const SKELETON_CHIPS = 8;
+/** The headline's place: three lines, as a headline of usual length has. */
+const HEADLINE_LINES = ['92%', '100%', '74%'] as const;
 /** The logo alone in the middle of the screen. */
 const BOOT_WORD_PX = 30;
 const pageStart = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -82,10 +85,17 @@ export function WatchBoot({
           <div className="mf-boot-wide-line">
             <div className="mf-boot-run" />
           </div>
-          <div className="mf-boot-card" />
-          <div className="mf-boot-grow" />
-          <div className="mf-boot-ask" />
-          {/* the typed-goal row is hidden on the input screen, so its placeholder is too */}
+          {/* the home's own places (watch-home.css): date, domain name, headline, button, chips */}
+          <div className="mf-boot-date" />
+          <div className="mf-boot-gap-top" />
+          <div className="mf-boot-field" />
+          <div className="mf-boot-headline" data-testid="mf-boot-headline">
+            {HEADLINE_LINES.map((width) => (
+              <div key={width} className="mf-boot-h" style={{ width }} />
+            ))}
+          </div>
+          <div className="mf-boot-btn" data-testid="mf-boot-btn" />
+          <div className="mf-boot-gap-bottom" />
           <div className="mf-boot-chips">
             {Array.from({ length: SKELETON_CHIPS }, (_x, i) => (
               <div key={i} className="mf-boot-chip" />
