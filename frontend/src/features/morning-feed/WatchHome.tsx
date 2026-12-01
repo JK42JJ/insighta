@@ -10,6 +10,8 @@ import {
 
 import { ensureHomeFonts, waitHomeFonts } from '@/features/morning-feed/watch-home-fonts';
 import { HomeHead } from '@/features/morning-feed/HomeHead';
+import { HomeSourceDisc } from '@/features/morning-feed/HomeSourceDisc';
+import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import {
   headlineSize,
   HOME_BUTTON_LABEL,
@@ -77,6 +79,13 @@ export interface WatchHomeProps {
   onHeadline?: (cell: string) => void;
   /** The domain was changed, with a chip or by rolling the headline. */
   onSwitch?: (from: string, to: string, how: 'chip' | 'headline') => void;
+  /**
+   * The source picture under the button (design 2026-12-01): the evidence videos of each domain's
+   * shown brief, as far as they are read. Absent = no picture, the home as before.
+   */
+  evidence?: Record<string, HomeEvidence[]>;
+  /** The arrow of an evidence video shown from the picture. */
+  onOpenEvidence?: (cell: string, videoId: string) => void;
 }
 
 /** One word of the headline. */
@@ -387,7 +396,16 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             </div>
           </div>
         </div>
-        <div className="mf-home-gap-bottom" />
+        {p.evidence ? (
+          <HomeSourceDisc
+            briefKey={shown + '|' + (p.pages[shown]?.seenDate ?? '')}
+            evidence={p.evidence[shown] ?? []}
+            hidden={!ready}
+            onOpen={(videoId) => p.onOpenEvidence?.(shown, videoId)}
+          />
+        ) : (
+          <div className="mf-home-gap-bottom" />
+        )}
         <div className="mf-home-chips" ref={chipsEl} style={{ visibility: vis }}>
           {p.chips.map((c) => (
             <button

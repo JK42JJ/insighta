@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { AppFeedbackWhere } from '@/features/morning-cards/api';
 import { BottomSheet } from '@/features/morning-feed/BottomSheet';
 import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
+import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
 import { SUGGEST_LABEL, SuggestForm } from '@/features/morning-feed/SuggestForm';
 import type { InsightView, WatchReaction } from '@/features/morning-feed/watch-design';
 import type { Frame } from '@/features/morning-feed/watch-r3-layout';
@@ -82,7 +83,10 @@ export interface R3AccountView {
   persona?: BriefPersonaView;
 }
 
-/** 일에 관한 글 맞춤 in the account sheet: one grouped list of three rows, the chosen one checked. */
+/**
+ * 일에 관한 글 맞춤 in the account sheet: the three personas side by side, each its character with
+ * the name and what it is for under it; the chosen one has a ring (decision 2026-12-01).
+ */
 export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.Element {
   const copy = BRIEF_PERSONA_COPY;
   return (
@@ -111,24 +115,21 @@ export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.
               disabled={persona.busy}
               onClick={() => persona.onPick(o.value)}
             >
+              <PersonaFigure persona={o.value} />
               <span className="mf-persona-text">
                 <span className="mf-persona-label">{o.label}</span>
-                <span className="mf-persona-desc">{o.description}</span>
-              </span>
-              <span className="mf-persona-radio" aria-hidden="true">
-                {on ? (
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
+                {/* a word and the dot after it stay together: no line begins with the dot */}
+                {o.description ? (
+                  <span className="mf-persona-desc">
+                    {o.description.split(' · ').map((word, i, all) => (
+                      <Fragment key={word}>
+                        {i > 0 ? ' ' : null}
+                        <span className="mf-persona-word">
+                          {i < all.length - 1 ? word + ' ·' : word}
+                        </span>
+                      </Fragment>
+                    ))}
+                  </span>
                 ) : null}
               </span>
             </button>

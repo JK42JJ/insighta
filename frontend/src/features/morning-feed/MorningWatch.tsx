@@ -45,6 +45,7 @@ import {
 import { ONB_LAST_STEP, WatchOnboarding } from '@/features/morning-feed/watch-screens';
 import { WatchPlayer, type PlayerController } from '@/features/morning-feed/WatchPlayer';
 import { WatchHome, type HomeHeadline } from '@/features/morning-feed/WatchHome';
+import { evidenceOf, type HomeEvidence } from '@/features/morning-feed/home-source-model';
 import {
   parseBriefAddress,
   briefPath,
@@ -365,18 +366,29 @@ export function MorningWatch({
   // the home's briefs (one per domain) are read when the home is entered and kept for the visit,
   // so opening one shows it at once; reading records nothing (brief_open is sent on opening)
   const [briefs] = useState<BriefCache>(() => createBriefCache());
+  /** The evidence videos of the home's briefs, as they are read (the home's source picture). */
+  const [evidence, setEvidence] = useState<Record<string, HomeEvidence[]>>({});
+  const keepEvidence = (cell: string, pg: MorningPage | null): void => {
+    if (pg && alive.current) setEvidence((was) => ({ ...was, [cell]: evidenceOf(pg) }));
+  };
   /** Read ahead; the shown domain's text pieces of the body font too (a swap would move the text). */
   const readAhead = (cell: string): void => {
     const h = home?.pages[cell];
     if (!h) return;
-    briefs.load(cell, h.seenDate).catch(() => undefined);
+    briefs
+      .load(cell, h.seenDate)
+      .then((pg) => keepEvidence(cell, pg))
+      .catch(() => undefined);
   };
   const readAheadFonts = (cell: string): void => {
     const h = home?.pages[cell];
     if (!h) return;
     briefs
       .load(cell, h.seenDate)
-      .then((pg) => pg && loadBriefFonts(briefText(pg)))
+      .then((pg) => {
+        keepEvidence(cell, pg);
+        if (pg) loadBriefFonts(briefText(pg));
+      })
       .catch(() => undefined);
   };
   const onHome = screen.kind === 'input';
@@ -593,6 +605,18 @@ export function MorningWatch({
           onSwitch={(from, to, how) =>
             recordBriefEvent('field_switch', { cell: to, from, to, value: how })
           }
+          evidence={evidence}
+          onOpenEvidence={(cell, videoId) => {
+            const h = home.pages[cell];
+            if (!h) return;
+            recordBriefEvent('headline_select', {
+              cell,
+              seenDate: h.seenDate,
+              videoId,
+              value: 'evidence',
+            });
+            openPage(cell, h.seenDate, h.headline);
+          }}
           onOpenPage={(cell) => {
             const h = home.pages[cell];
             if (!h) return;

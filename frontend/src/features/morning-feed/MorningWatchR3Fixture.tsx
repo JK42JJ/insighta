@@ -18,6 +18,7 @@ import {
 import type { BootStage } from '@/features/morning-feed/watch-boot-stage';
 import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 import { WatchHome } from '@/features/morning-feed/WatchHome';
+import { evidenceOf } from '@/features/morning-feed/home-source-model';
 import { PageWithWatch } from '@/features/morning-feed/PageWithWatch';
 import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
@@ -492,6 +493,11 @@ export function MorningWatchR3Fixture({
         onOpen={() => setScreen('feed')}
         onOpenPage={() => setScreen('page')}
         onPast={() => setScreen('past')}
+        // the source picture: the article fixture's evidence videos under every domain
+        evidence={Object.fromEntries(
+          Object.keys(pages).map((c) => [c, evidenceOf(articleFixture as unknown as MorningPage)])
+        )}
+        onOpenEvidence={() => setScreen('page')}
       />
     );
   } else if (screen === 'boot') {

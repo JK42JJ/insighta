@@ -25,7 +25,8 @@ export const BRIEF_PERSONA_COPY = {
     {
       value: 'general',
       label: '일반',
-      description: '모두에게 같은 글',
+      // James, 2026-12-01 (in place of the earlier line)
+      description: '기본 8개 분야',
     },
     {
       value: 'independent',

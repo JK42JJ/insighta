@@ -1559,9 +1559,8 @@ button.mf-w3-navy-card {
   cursor: default;
 }
 
-/* 일에 관한 글 맞춤 in the account sheet (brief persona, 2026-11-30): one grouped list on the navy
-   sheet, rows split by hairlines, the chosen row marked by a filled check at the right (no light
-   tint on the dark sheet). */
+/* 일에 관한 글 맞춤 in the account sheet (brief persona, 2026-11-30; side by side with characters
+   since 2026-12-01): three columns on the navy sheet, the chosen one marked by a ring. */
 .mf-persona {
   margin-top: 22px;
 }
@@ -1580,33 +1579,25 @@ button.mf-w3-navy-card {
 }
 .mf-persona-list {
   display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-  border-radius: 14px;
-  background: var(--w3-on-faint);
-  overflow: hidden;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 18px;
 }
 .mf-persona-opt {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 60px;
-  padding: 12px 16px;
+  padding: 6px 0;
   border: 0;
-  border-top: 1px solid var(--w3-on-line);
+  border-radius: 14px;
   background: var(--w3-clear);
   color: var(--w3-on);
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
-  transition: background 0.15s var(--w3-ease);
-}
-.mf-persona-opt:first-child {
-  border-top: 0;
-}
-.mf-persona-opt:active:not(:disabled) {
-  background: var(--w3-on-line);
 }
 .mf-persona-opt:disabled {
   cursor: default;
@@ -1614,43 +1605,121 @@ button.mf-w3-navy-card {
 .mf-persona-opt:disabled:not([data-on]) {
   opacity: 0.55;
 }
+/* the persona's character (design 2026-12-01): a pale round ground, the logo's body and head */
+.mf-persona-fig {
+  --pf-ground: #f7f5f0;
+  --pf-body: #141a24;
+  --pf-eye: #fbf9f5;
+  --pf-shine: #ffffff;
+  --pf-general: #4d68a8;
+  --pf-independent: oklch(0.68 0.14 50);
+  --pf-company: oklch(0.62 0.11 160);
+  --pf-hue: var(--pf-general);
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--pf-ground);
+  display: block;
+  transition: box-shadow 0.2s var(--w3-ease);
+}
+/* the chosen one: a ring off the ground, in the sheet's colour and then white */
+.mf-persona-opt[data-on] .mf-persona-fig {
+  box-shadow:
+    0 0 0 3px var(--w3-navy),
+    0 0 0 5px var(--w3-on);
+}
+.mf-persona-fig[data-persona='independent'] {
+  --pf-hue: var(--pf-independent);
+}
+.mf-persona-fig[data-persona='company'] {
+  --pf-hue: var(--pf-company);
+}
+.mf-persona-fig svg {
+  display: block;
+}
+.mf-persona-fig-ink {
+  fill: var(--pf-body);
+}
+.mf-persona-fig-white {
+  fill: var(--pf-eye);
+}
+.mf-persona-fig-hue {
+  fill: var(--pf-hue);
+}
+.mf-persona-fig-page {
+  opacity: 0.7;
+}
+.mf-persona-fig-shadow {
+  fill: var(--pf-body);
+  opacity: 0.12;
+}
+.mf-persona-fig-shine {
+  fill: var(--pf-shine);
+  opacity: 0.22;
+}
+.mf-persona-fig-arm {
+  fill: none;
+  stroke: var(--pf-body);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.mf-persona-fig-handle {
+  fill: none;
+  stroke: var(--pf-hue);
+  stroke-width: 1.7;
+}
+/* a blink every 5.2 s, each character at its own moment */
+.mf-persona-fig-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mf-persona-blink 5.2s infinite;
+}
+.mf-persona-fig[data-persona='independent'] .mf-persona-fig-eyes {
+  animation-delay: 1.3s;
+}
+.mf-persona-fig[data-persona='company'] .mf-persona-fig-eyes {
+  animation-delay: 2.6s;
+}
+@keyframes mf-persona-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-persona-fig-eyes {
+    animation: none;
+  }
+}
 .mf-persona-text {
   display: flex;
-  flex: 1;
-  min-width: 0;
   flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin-top: 10px;
 }
 .mf-persona-label {
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.mf-persona-opt[data-on] .mf-persona-label {
-  font-weight: 800;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .mf-persona-desc {
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--w3-navy-body);
-  overflow: hidden;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.mf-persona-word {
   white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.mf-persona-radio {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--w3-on-border);
-  border-radius: 50%;
-  color: var(--w3-navy);
-}
-.mf-persona-opt[data-on] .mf-persona-radio {
-  border-color: var(--w3-navy-kicker);
-  background: var(--w3-navy-kicker);
 }
 
 /* 제안하기 in the account sheet, in the place of the test controls (participants) */

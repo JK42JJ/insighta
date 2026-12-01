@@ -16,6 +16,13 @@
   /* the sentence whose source is shown */
   --h-lit: rgba(58, 110, 165, 0.14);
   --h-clear: transparent;
+  /* the source picture (design 2026-12-01): pale and middle dots, the evidence dot, the video card */
+  --h-dot-pale: #c9c4b6;
+  --h-dot-mid: #8c93a0;
+  --h-dot-dark: #4d68a8;
+  --h-card: #ffffff;
+  --h-card-shadow: rgba(20, 26, 36, 0.4);
+  --h-thumb: #ece8df;
   /* the ground's colour per domain (design 2026-11-25) */
   --h-tint-tech: #a9b8da;
   --h-tint-biz: #a7c2c9;
@@ -234,4 +241,114 @@ button.mf-home-date {
   border-color: var(--h-accent);
   color: var(--h-accent);
   font-weight: 700;
+}
+
+/*
+ * The source picture (design "Insighta Home Concept v5", 2026-12-01): it begins under the button
+ * and runs to the bottom of the screen, the full width, with the chips on top of it. Its box is
+ * the gap under the button (the home's layout is as it was).
+ */
+.mf-home-disc {
+  position: relative;
+  flex: 6 1 0;
+  min-height: 20px;
+}
+/* past the column's side margins and down past the chips; the height is set to what is seen */
+.mf-home-disc-layer {
+  position: absolute;
+  top: 0;
+  left: -22px;
+  right: -22px;
+}
+.mf-home-disc-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+.mf-home-disc ~ .mf-home-chips {
+  position: relative;
+  z-index: 1;
+}
+.mf-home-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.mf-home-evidence {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--h-card);
+  box-shadow:
+    0 0 0 1px var(--h-chip-line),
+    0 16px 36px -18px var(--h-card-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: mf-home-evidence-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes mf-home-evidence-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-evidence {
+    animation: none;
+  }
+}
+.mf-home-evidence-thumb {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  border-radius: 8px;
+  background: var(--h-thumb);
+  object-fit: cover;
+  display: block;
+}
+.mf-home-evidence-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mf-home-evidence-title {
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-evidence-sub {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--h-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-evidence-go {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--h-solid);
+  color: var(--h-on-solid);
+  font-size: 18px;
+  cursor: pointer;
 }
