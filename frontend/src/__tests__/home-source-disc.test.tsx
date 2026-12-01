@@ -67,6 +67,23 @@ describe('HomeSourceDisc', () => {
     expect(screen.queryByTestId('mf-home-evidence')).toBeNull();
   });
 
+  it('a touch anywhere else on the home puts the shown video away', () => {
+    boxHeight(240);
+    render(
+      <HomeSourceDisc
+        briefKey="기술/개발|2026-11-26"
+        evidence={EVIDENCE}
+        onOpen={() => undefined}
+      />
+    );
+    expect(screen.queryByTestId('mf-home-evidence-away')).toBeNull();
+    fireEvent.click(screen.getAllByTestId('mf-home-evidence-pick')[0]!);
+    expect(screen.getByTestId('mf-home-evidence')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('mf-home-evidence-away'));
+    expect(screen.queryByTestId('mf-home-evidence')).toBeNull();
+    expect(screen.queryByTestId('mf-home-evidence-away')).toBeNull();
+  });
+
   it('another brief starts with nothing chosen', () => {
     boxHeight(240);
     const { rerender } = render(

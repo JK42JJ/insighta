@@ -19,7 +19,8 @@ import './watch-home.css';
  * The home's source picture (design "Insighta Home Concept v5" 6a/6b, 2026-12-01): a wide disc of
  * pale dots seen from above, turning slowly, with one dark dot per evidence video of the shown
  * brief. A dark dot under the finger turns to the far side, clear of its card, and shows its
- * video (title, channel, second); the arrow opens the brief.
+ * video (title, channel, second); the arrow opens the brief. While a video is shown, a touch
+ * anywhere else on the home puts it away.
  *
  * Place and size (James 2026-12-01, after the first try on a phone): the disc is as wide as the
  * screen whatever height is left (it was shrunk to the room under the button and read as a smear
@@ -298,9 +299,10 @@ export function HomeSourceDisc(p: HomeSourceDiscProps): JSX.Element {
     };
   }, [room, roomy, hidden, paused, dots]);
 
-  const tap = (e: React.MouseEvent<HTMLCanvasElement>): void => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const hit = hitEvidence(places.current, e.clientX - r.left, e.clientY - r.top);
+  /** A touch at this place of the screen: a dark dot there is chosen, anything else lets go. */
+  const tapAt = (x: number, y: number): void => {
+    const r = canvas.current?.getBoundingClientRect();
+    const hit = r ? hitEvidence(places.current, x - r.left, y - r.top) : null;
     setSel((was) => (hit == null || hit === was ? null : hit));
   };
 
@@ -323,7 +325,7 @@ export function HomeSourceDisc(p: HomeSourceDiscProps): JSX.Element {
               data-testid="mf-home-disc-canvas"
               role="img"
               aria-label="이 한 줄이 어디서 왔는지"
-              onClick={tap}
+              onClick={(e) => tapAt(e.clientX, e.clientY)}
             />
           </div>
           {/* the same choice without the picture (screen readers, keyboards) */}
@@ -340,6 +342,16 @@ export function HomeSourceDisc(p: HomeSourceDiscProps): JSX.Element {
               </button>
             ))}
           </div>
+          {/* while a video is shown, a touch anywhere else on the home puts it away (and does
+              nothing else); a touch on another dark dot shows that one */}
+          {shown ? (
+            <div
+              className="mf-home-evidence-away"
+              data-testid="mf-home-evidence-away"
+              aria-hidden="true"
+              onClick={(e) => tapAt(e.clientX, e.clientY)}
+            />
+          ) : null}
           {shown ? (
             <div className="mf-home-evidence" data-testid="mf-home-evidence">
               {thumb ? (

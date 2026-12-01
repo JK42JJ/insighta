@@ -281,9 +281,15 @@ button.mf-home-date {
   white-space: nowrap;
   border: 0;
 }
+/* over the whole home while a video is shown: a touch there puts the video away */
+.mf-home-evidence-away {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+}
 .mf-home-evidence {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   left: 0;
   right: 0;
   bottom: 12px;
