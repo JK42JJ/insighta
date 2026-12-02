@@ -21,8 +21,10 @@ export interface HomeEvidence {
 export const EVIDENCE_MAX = 6;
 
 /**
- * The evidence videos of a brief: those stored as `support`; a brief from before the roles
- * (2026-11-22) gives the videos its core sentences cite. In the brief's own video order.
+ * The videos of a brief shown under its number: every video on the page, whatever its role
+ * (James 2026-12-03: all cards show when the number is tapped; `support` alone gave 2 of 4-6).
+ * A brief from before the roles (2026-11-22) gives the videos its core sentences cite. In the
+ * brief's own video order.
  */
 export function evidenceOf(page: MorningPage): HomeEvidence[] {
   const first = new Map<string, number>();
@@ -34,7 +36,7 @@ export function evidenceOf(page: MorningPage): HomeEvidence[] {
   }
   const withRole = page.videos.some((v) => v.role !== undefined);
   return page.videos
-    .filter((v) => (withRole ? v.role === 'support' : first.has(v.video_id)))
+    .filter((v) => withRole || first.has(v.video_id))
     .slice(0, EVIDENCE_MAX)
     .map((v) => {
       const t = first.get(v.video_id);

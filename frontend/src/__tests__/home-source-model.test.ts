@@ -30,7 +30,7 @@ const page = (videos: MorningPage['videos'], core: MorningPage['core']): Morning
 });
 
 describe('evidenceOf', () => {
-  it('gives the support videos in the brief order, with the first cited second', () => {
+  it('gives every video of the brief in its order, whatever the role, with the first cited second (2026-12-03)', () => {
     const p = page(
       [video('a', 'support'), video('b', 'condition'), video('c', 'support'), video('d', 'other')],
       [
@@ -54,7 +54,9 @@ describe('evidenceOf', () => {
     );
     expect(evidenceOf(p)).toEqual([
       { videoId: 'a', title: '제목 a', channel: '채널 a', t: 12 },
+      { videoId: 'b', title: '제목 b', channel: '채널 b', t: 5 },
       { videoId: 'c', title: '제목 c', channel: '채널 c', t: 90 },
+      { videoId: 'd', title: '제목 d', channel: '채널 d' },
     ]);
   });
 
