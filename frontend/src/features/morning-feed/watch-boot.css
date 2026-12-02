@@ -5,6 +5,8 @@
   --boot-steel: #3a6ea5;
   --boot-line: #e2dfd6;
   --boot-white: #ffffff;
+  --boot-breathe-low: 0.45;
+  --boot-breathe-ms: 1.4s;
 
   position: fixed;
   inset: 0;
@@ -67,6 +69,24 @@
   width: 40%;
   background: var(--boot-steel);
   animation: mf-boot-slide 1s linear infinite;
+}
+/* the placeholders breathe together while the home is on its way */
+@keyframes mf-boot-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: var(--boot-breathe-low);
+  }
+}
+.mf-boot-av,
+.mf-boot-date,
+.mf-boot-field,
+.mf-boot-h,
+.mf-boot-btn,
+.mf-boot-chip {
+  animation: mf-boot-breathe var(--boot-breathe-ms) ease-in-out infinite;
 }
 /* the home's own measures (watch-home.css), so nothing moves when the home takes its place */
 .mf-boot-skel {
@@ -153,7 +173,13 @@
   background: var(--boot-line);
 }
 @media (prefers-reduced-motion: reduce) {
-  .mf-boot-run {
+  .mf-boot-run,
+  .mf-boot-av,
+  .mf-boot-date,
+  .mf-boot-field,
+  .mf-boot-h,
+  .mf-boot-btn,
+  .mf-boot-chip {
     animation: none;
   }
 }

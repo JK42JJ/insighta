@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -24,5 +26,17 @@ describe('WatchBoot skeleton', () => {
   it('shows the logo, not a screen, while it is not known who is there', () => {
     render(<WatchBoot fixed="line" />);
     expect(screen.queryByTestId('mf-boot-headline')).toBeNull();
+  });
+
+  it('the placeholders move while waiting, and stay still when motion is reduced', () => {
+    // bug 2026-12-02: the home-shaped skeleton was plain grey boxes with no motion
+    const css = readFileSync('src/features/morning-feed/watch-boot.css', 'utf8');
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const cls of ['av', 'date', 'field', 'h', 'btn', 'chip']) {
+      const rule = new RegExp('\\.mf-boot-' + cls + '[,\\s][^}]*animation: mf-boot-breathe');
+      expect(css).toMatch(rule);
+      expect(reduced).toMatch(new RegExp('\\.mf-boot-' + cls + '[,\\s]'));
+    }
+    expect(reduced).toMatch(/animation: none/);
   });
 });
