@@ -175,8 +175,9 @@ button.mf-home-date {
   margin-top: -14px;
   padding: 14px 0 26px;
   cursor: pointer;
-  /* sideways moves are the headline's own (a swipe changes the domain) */
-  touch-action: pan-y;
+  /* up and down moves are the headline's own (a swipe changes the domain): no scroll or
+     pull-to-refresh takes them */
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }

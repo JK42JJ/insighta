@@ -16,6 +16,7 @@ import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import {
   headlineSize,
   HEADLINE_SWIPE_PX,
+  HEADLINE_TAP_SLOP_PX,
   HOME_BUTTON_LABEL,
   homeTint,
   nextWithPage,
@@ -39,9 +40,10 @@ import './watch-home.css';
  * chip, the domain name and the date change at once (the chip's colour in 0.2 s), the headline
  * fades out 180 ms ease-in, the text changes and settles while the domain name and the button
  * slide from where they were in 300 ms cubic-bezier(.2,.8,.2,1). Taps during a switch are
- * ignored, except on the headline (below). A tap on the headline opens its brief; a sideways swipe
- * moves to the next domain with a brief (to the left) or the one before, round again; a swipe
- * during a switch is kept and done after it (James 2026-12-02; it was a tap that rolled). The ground carries the domain's colour from the bottom up,
+ * ignored, except on the headline (below). A tap on the headline opens its brief; a swipe up moves
+ * to the next domain with a brief, a swipe down to the one before, round again; a swipe during a
+ * switch is kept and done after it (James 2026-12-02: tap opens, swipe up/down; it was a tap that
+ * rolled, then for a few hours a sideways swipe). The ground carries the domain's colour from the bottom up,
  * changing in 1 s (design "Insighta App Prototype", 2026-11-25). Reduced motion: no motion at all. The motion waits for the fonts at most 1.5 s.
  */
 
@@ -314,7 +316,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     [sel, ready, p]
   );
 
-  /** A swipe on the headline: the next domain with a brief (to the left), or the one before. */
+  /** A swipe on the headline: the next domain with a brief (upwards), or the one before (down). */
   const roll = (steps: 1 | -1): void => {
     if (busy.current) {
       rolls.current += steps;
@@ -333,9 +335,10 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     if (!from) return;
     const dx = e.clientX - from.x;
     const dy = e.clientY - from.y;
-    if (Math.abs(dx) < HEADLINE_SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    swiped.current = true;
-    roll(dx < 0 ? 1 : -1);
+    // a finger that moved is not a tap, whether or not the move was a swipe
+    if (Math.hypot(dx, dy) > HEADLINE_TAP_SLOP_PX) swiped.current = true;
+    if (Math.abs(dy) < HEADLINE_SWIPE_PX || Math.abs(dy) <= Math.abs(dx)) return;
+    roll(dy < 0 ? 1 : -1);
   };
   /** A tap on the headline opens its brief (James 2026-12-02); the end of a swipe does not. */
   const onTapHeadline = (): void => {

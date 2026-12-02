@@ -80,8 +80,10 @@ const HOME_TINTS: Readonly<Record<string, string>> = {
   '창작/예술': 'art',
   '라이프스타일/여행': 'life',
 };
-/** A sideways move of the headline at least this long (px), and more sideways than up or down, is a swipe. */
+/** An up or down move of the headline at least this long (px), and more up-down than sideways, is a swipe. */
 export const HEADLINE_SWIPE_PX = 36;
+/** A touch on the headline that moved further than this (px) does not open the brief. */
+export const HEADLINE_TAP_SLOP_PX = 10;
 
 /** The domain's colour name; a domain without one has the plain ground. */
 export function homeTint(cell: string): string | undefined {

@@ -12,10 +12,10 @@ import { WatchHome } from '@/features/morning-feed/WatchHome';
 import { WatchPage } from '@/features/morning-feed/WatchPage';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 
-/** A sideways swipe on the headline; a mouse also sends a click at its end (ignored). */
-function swipe(el: Element, dx: number, dy = 0): void {
-  fireEvent.pointerDown(el, { clientX: 200, clientY: 100 });
-  fireEvent.pointerUp(el, { clientX: 200 + dx, clientY: 100 + dy });
+/** An up (dy < 0) or down swipe on the headline; a mouse also sends a click at its end (ignored). */
+function swipe(el: Element, dy: number, dx = 0): void {
+  fireEvent.pointerDown(el, { clientX: 200, clientY: 300 });
+  fireEvent.pointerUp(el, { clientX: 200 + dx, clientY: 300 + dy });
   fireEvent.click(el);
 }
 
@@ -283,7 +283,7 @@ describe('daily home routing', () => {
     fireEvent.click(screen.getByTestId('mf-home-headline'));
     expect(onOpenPage).toHaveBeenLastCalledWith('재테크/투자', 'headline');
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    // a swipe to the left goes to the next domain with a brief (학습 has none), after the last the first
+    // a swipe up goes to the next domain with a brief (학습 has none), after the last the first
     const opened = onOpenPage.mock.calls.length;
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('fin');
     swipe(screen.getByTestId('mf-home-headline'), -80);
@@ -291,13 +291,13 @@ describe('daily home routing', () => {
     expect(screen.getByTestId('mf-home-domain').textContent).toBe('기술·개발');
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('tech');
     expect(chips[0]!.hasAttribute('data-on')).toBe(true);
-    // to the right: the one before, round again
+    // down: the one before, round again
     swipe(screen.getByTestId('mf-home-headline'), 80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    // a short move, or one more up-down than sideways, is not a swipe (and not a tap either)
+    // a move more sideways than up-down is not a swipe (and not a tap either)
     swipe(screen.getByTestId('mf-home-headline'), -60, 90);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    expect(onOpenPage).toHaveBeenCalledTimes(opened + 1);
+    expect(onOpenPage).toHaveBeenCalledTimes(opened);
     onOpenPage.mockClear();
     expect(onOpen).toHaveBeenCalledTimes(1);
     // every pressable on the home has a pressed look
@@ -388,7 +388,7 @@ describe('rolling the headline fast', () => {
       vi.useRealTimers();
     }
   });
-  it('a swipe back during a switch takes back one forward', () => {
+  it('a swipe down during a switch takes back one up', () => {
     vi.useFakeTimers();
     try {
       draw(three);
