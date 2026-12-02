@@ -12,7 +12,7 @@ import { WatchHome } from '@/features/morning-feed/WatchHome';
 import { WatchPage } from '@/features/morning-feed/WatchPage';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 
-/** An up (dy < 0) or down swipe on the headline; a mouse also sends a click at its end (ignored). */
+/** A down (dy > 0) or up swipe on the headline; a mouse also sends a click at its end (ignored). */
 function swipe(el: Element, dy: number, dx = 0): void {
   fireEvent.pointerDown(el, { clientX: 200, clientY: 300 });
   fireEvent.pointerUp(el, { clientX: 200 + dx, clientY: 300 + dy });
@@ -283,16 +283,16 @@ describe('daily home routing', () => {
     fireEvent.click(screen.getByTestId('mf-home-headline'));
     expect(onOpenPage).toHaveBeenLastCalledWith('재테크/투자', 'headline');
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    // a swipe up goes to the next domain with a brief (학습 has none), after the last the first
+    // a swipe down goes to the next domain with a brief (학습 has none), after the last the first
     const opened = onOpenPage.mock.calls.length;
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('fin');
-    swipe(screen.getByTestId('mf-home-headline'), -80);
+    swipe(screen.getByTestId('mf-home-headline'), 80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('첫 헤드라인');
     expect(screen.getByTestId('mf-home-domain').textContent).toBe('기술·개발');
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('tech');
     expect(chips[0]!.hasAttribute('data-on')).toBe(true);
-    // down: the one before, round again
-    swipe(screen.getByTestId('mf-home-headline'), 80);
+    // up: the one before, round again
+    swipe(screen.getByTestId('mf-home-headline'), -80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
     // a move more sideways than up-down is not a swipe (and not a tap either)
     swipe(screen.getByTestId('mf-home-headline'), -60, 90);
@@ -337,8 +337,8 @@ describe('rolling the headline fast', () => {
     vi.useFakeTimers();
     try {
       const onSwitch = draw(three);
-      swipe(head(), -80);
-      swipe(head(), -80);
+      swipe(head(), 80);
+      swipe(head(), 80);
       expect(head().textContent).toBe('하나');
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).toBe('셋');
@@ -370,7 +370,7 @@ describe('rolling the headline fast', () => {
       const area = screen.getByTestId('mf-home-roll');
       expect(area.getAttribute('data-press')).toBe('head');
       expect(head().hasAttribute('data-press')).toBe(false);
-      swipe(area, -80);
+      swipe(area, 80);
       expect(calls.map((c) => [c.el, c.to, c.o.duration])).toEqual([[head(), 0, 180]]);
       calls.length = 0;
       act(() => void vi.advanceTimersByTime(250));
@@ -388,13 +388,13 @@ describe('rolling the headline fast', () => {
       vi.useRealTimers();
     }
   });
-  it('a swipe down during a switch takes back one up', () => {
+  it('a swipe up during a switch takes back one down', () => {
     vi.useFakeTimers();
     try {
       draw(three);
-      swipe(head(), -80);
-      swipe(head(), -80);
       swipe(head(), 80);
+      swipe(head(), 80);
+      swipe(head(), -80);
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).toBe('둘');
     } finally {
@@ -406,14 +406,14 @@ describe('rolling the headline fast', () => {
     try {
       const { '재테크/투자': _gone, ...two } = three;
       draw(two);
-      swipe(head(), -80);
-      swipe(head(), -80);
+      swipe(head(), 80);
+      swipe(head(), 80);
       act(() => void vi.advanceTimersByTime(250));
-      swipe(head(), -80);
+      swipe(head(), 80);
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).toMatch(/하나|둘/);
       const was = head().textContent;
-      swipe(head(), -80);
+      swipe(head(), 80);
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).not.toBe(was);
     } finally {
