@@ -41,7 +41,7 @@ export function PersonaFigure({ persona }: { persona: BriefPersona }): JSX.Eleme
       data-persona={persona}
       aria-hidden="true"
     >
-      <svg width="72" height="72" viewBox="0 0 72 72">
+      <svg viewBox="0 0 72 72">
         {persona === 'independent' ? (
           <>
             <ellipse className="mf-persona-fig-shadow" cx="34" cy="64" rx="14" ry="2.4" />

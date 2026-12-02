@@ -163,6 +163,8 @@ interface Preset {
   /** page: the article format example (2026-11-22, 재테크 11-22 sample; not in the DB). */
   article?: boolean;
   boot?: BootStage;
+  /** home: the briefs have no count of videos looked at (the number picture is not drawn). */
+  homeNoSeen?: boolean;
   /** home: how many domains have a brief (default HOME_PAGE_CHIPS). */
   homeChips?: number;
   idx?: number;
@@ -183,6 +185,8 @@ interface Preset {
   doneToday?: boolean;
   carry?: boolean;
 }
+/** Fixture counts for the home's number picture (design v9 used 1,695 and 670). */
+const FIXTURE_SEEN = [1695, 670, 12] as const;
 const F = 'feed' as const;
 const SND = { screen: F, mode: 'imm' as const, sound: true, prog: 34 };
 /** WatchPhone.dc.html (수정 4) PRESETS, same names (watch screen; input/done unchanged here). */
@@ -198,6 +202,7 @@ const R3_PRESETS: Record<string, Preset> = {
   'home-today': { screen: 'home', homeToday: true },
   // every domain with a brief, as participants have: two rows of chips
   'home-8': { screen: 'home', homeFirst: 2, homeChips: 8 },
+  'home-noseen': { screen: 'home', homeNoSeen: true },
   page: { screen: 'page' },
   'page-article': { screen: 'page', article: true },
   past: { screen: 'past' },
@@ -501,7 +506,13 @@ export function MorningWatchR3Fixture({
         evidence={Object.fromEntries(
           Object.keys(pages).map((c) => [c, evidenceOf(articleFixture as unknown as MorningPage)])
         )}
-        onOpenEvidence={() => setScreen('page')}
+        // fixture counts only (not a real brief's): a long, a short and a two-digit number
+        seen={
+          pr.homeNoSeen
+            ? undefined
+            : Object.fromEntries(Object.keys(pages).map((c, i) => [c, FIXTURE_SEEN[i % 3]!]))
+        }
+        onOpenEvidence={() => undefined}
       />
     );
   } else if (screen === 'boot') {

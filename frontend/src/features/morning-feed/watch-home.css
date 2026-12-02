@@ -23,6 +23,12 @@
   --h-card: #ffffff;
   --h-card-shadow: rgba(20, 26, 36, 0.4);
   --h-thumb: #ece8df;
+  /* the number picture (design v9 10a, 2026-12-02) */
+  --h-fig-cell: #ccd1d9;
+  --h-fig-cell-foot: #b9c0cc;
+  --h-fig-ev-light: #93a9dd;
+  --h-fig-cap: #ffffff;
+  --h-fig-cap-bg: rgba(20, 26, 36, 0.74);
   /* the ground's colour per domain (design 2026-11-25) */
   --h-tint-tech: #a9b8da;
   --h-tint-biz: #a7c2c9;
@@ -169,6 +175,10 @@ button.mf-home-date {
   margin-top: -14px;
   padding: 14px 0 26px;
   cursor: pointer;
+  /* sideways moves are the headline's own (a swipe changes the domain) */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 /* a word is one piece: it appears as a whole and the lines break between words only */
 .mf-home-roll .mf-home-headline > span {
@@ -357,4 +367,71 @@ button.mf-home-date {
   color: var(--h-on-solid);
   font-size: 18px;
   cursor: pointer;
+}
+
+/* The number picture (design "Insighta Home Concept v9" 10a, 2026-12-02): under the button, the
+   screen's full width, its own 170 px at the bottom of the room above the chips */
+.mf-home-fig {
+  flex: 0 1 170px;
+  min-height: 0;
+  margin: 0 -22px;
+  position: relative;
+}
+.mf-home-fig-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 170px;
+}
+.mf-home-fig-canvas {
+  display: block;
+  width: 100%;
+  height: 170px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-fig-thumb {
+  position: absolute;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--h-thumb);
+  box-shadow: 0 0 0 1.5px var(--h-dot-dark);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.mf-home-fig[data-stage='1'] .mf-home-fig-thumb {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 300ms;
+}
+.mf-home-fig-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.6);
+}
+.mf-home-fig-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--h-fig-cap);
+  background: var(--h-fig-cap-bg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-fig-thumb {
+    transition: none;
+  }
 }

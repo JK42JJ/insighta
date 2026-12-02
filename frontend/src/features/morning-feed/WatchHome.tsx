@@ -6,14 +6,16 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 
 import { ensureHomeFonts, waitHomeFonts } from '@/features/morning-feed/watch-home-fonts';
 import { HomeHead } from '@/features/morning-feed/HomeHead';
-import { HomeSourceDisc } from '@/features/morning-feed/HomeSourceDisc';
+import { HomeSourceFigure } from '@/features/morning-feed/HomeSourceFigure';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import {
   headlineSize,
+  HEADLINE_SWIPE_PX,
   HOME_BUTTON_LABEL,
   homeTint,
   nextWithPage,
@@ -37,8 +39,9 @@ import './watch-home.css';
  * chip, the domain name and the date change at once (the chip's colour in 0.2 s), the headline
  * fades out 180 ms ease-in, the text changes and settles while the domain name and the button
  * slide from where they were in 300 ms cubic-bezier(.2,.8,.2,1). Taps during a switch are
- * ignored, except on the headline (below). The headline rolls to the next domain with a brief, after the last one the
- * first; a tap during a switch is kept and done after it. The ground carries the domain's colour from the bottom up,
+ * ignored, except on the headline (below). A tap on the headline opens its brief; a sideways swipe
+ * moves to the next domain with a brief (to the left) or the one before, round again; a swipe
+ * during a switch is kept and done after it (James 2026-12-02; it was a tap that rolled). The ground carries the domain's colour from the bottom up,
  * changing in 1 s (design "Insighta App Prototype", 2026-11-25). Reduced motion: no motion at all. The motion waits for the fonts at most 1.5 s.
  */
 
@@ -63,8 +66,8 @@ export interface WatchHomeProps {
   initial: string;
   /** A chip of a domain without a brief (none are shown to participants). */
   onOpen: (cell: string) => void;
-  /** The button: that domain's brief. */
-  onOpenPage: (cell: string) => void;
+  /** The button or a tap on the headline: that domain's brief. */
+  onOpenPage: (cell: string, via?: 'headline') => void;
   /** The date in the head: past briefs, from the shown brief's date (absent = date text only). */
   onPast?: (cell: string, date: string) => void;
   /** A domain was chosen with its chip. */
@@ -77,14 +80,16 @@ export interface WatchHomeProps {
   onTop?: boolean;
   /** A headline is on screen. */
   onHeadline?: (cell: string) => void;
-  /** The domain was changed, with a chip or by rolling the headline. */
+  /** The domain was changed, with a chip or by swiping the headline. */
   onSwitch?: (from: string, to: string, how: 'chip' | 'headline') => void;
   /**
-   * The source picture under the button (design 2026-12-01): the evidence videos of each domain's
-   * shown brief, as far as they are read. Absent = no picture, the home as before.
+   * The number picture under the button (design v9, 2026-12-02): the evidence videos of each
+   * domain's shown brief, as far as they are read. Absent = no picture, the home as before.
    */
   evidence?: Record<string, HomeEvidence[]>;
-  /** The arrow of an evidence video shown from the picture. */
+  /** Videos each domain's shown brief was made from (the server's count), where known. */
+  seen?: Record<string, number>;
+  /** An evidence thumbnail of the picture was opened (its video on YouTube). */
   onOpenEvidence?: (cell: string, videoId: string) => void;
 }
 
@@ -132,8 +137,11 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   const chipsEl = useRef<HTMLDivElement>(null);
   const anims = useRef<Animation[]>([]);
   const busy = useRef(false);
-  /** Headline taps that came during a switch. */
+  /** Headline swipes that came during a switch (+1 next, -1 back). */
   const rolls = useRef(0);
+  /** Where a touch on the headline began; a swipe is not also a tap. */
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const entrance = useRef(false);
   const swap = useRef<{ meta: number | null; btn: number | null } | null>(null);
   const timer = useRef<number | null>(null);
@@ -289,9 +297,9 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
           meta: meta.current ? meta.current.getBoundingClientRect().top : null,
           btn: btn.current ? btn.current.getBoundingClientRect().top : null,
         };
-        // taps on the headline meanwhile: the text changes once, to where they lead
+        // swipes on the headline meanwhile: the text changes once, to where they lead
         const to =
-          (rolls.current > 0 && nextWithPage(cellsOf(p), p.pages, cell, rolls.current)) || cell;
+          (rolls.current !== 0 && nextWithPage(cellsOf(p), p.pages, cell, rolls.current)) || cell;
         rolls.current = 0;
         if (to !== cell) {
           p.onShow?.(to);
@@ -306,13 +314,36 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     [sel, ready, p]
   );
 
-  const roll = (): void => {
+  /** A swipe on the headline: the next domain with a brief (to the left), or the one before. */
+  const roll = (steps: 1 | -1): void => {
     if (busy.current) {
-      rolls.current += 1;
+      rolls.current += steps;
       return;
     }
-    const to = nextWithPage(cellsOf(p), p.pages, sel);
+    const to = nextWithPage(cellsOf(p), p.pages, sel, steps);
     if (to) pick(to, 'headline');
+  };
+  const onPressDown = (e: ReactPointerEvent): void => {
+    press.current = { x: e.clientX, y: e.clientY };
+    swiped.current = false;
+  };
+  const onPressUp = (e: ReactPointerEvent): void => {
+    const from = press.current;
+    press.current = null;
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.abs(dx) < HEADLINE_SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    swiped.current = true;
+    roll(dx < 0 ? 1 : -1);
+  };
+  /** A tap on the headline opens its brief (James 2026-12-02); the end of a swipe does not. */
+  const onTapHeadline = (): void => {
+    if (swiped.current) {
+      swiped.current = false;
+      return;
+    }
+    p.onOpenPage(sel, 'headline');
   };
 
   const text = p.pages[shown]?.headline ?? '';
@@ -361,7 +392,11 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
               className="mf-home-roll"
               data-testid="mf-home-roll"
               data-press="head"
-              onClick={roll}
+              role="link"
+              onPointerDown={onPressDown}
+              onPointerUp={onPressUp}
+              onPointerCancel={() => (press.current = null)}
+              onClick={onTapHeadline}
             >
               <h1
                 ref={head}
@@ -396,17 +431,16 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             </div>
           </div>
         </div>
+        <div className="mf-home-gap-bottom" />
         {p.evidence ? (
-          <HomeSourceDisc
+          <HomeSourceFigure
             briefKey={shown + '|' + (p.pages[shown]?.seenDate ?? '')}
+            seen={p.seen?.[shown]}
             evidence={p.evidence[shown] ?? []}
             hidden={!ready}
-            paused={!onTop}
-            onOpen={(videoId) => p.onOpenEvidence?.(shown, videoId)}
+            onOpenVideo={(videoId) => p.onOpenEvidence?.(shown, videoId)}
           />
-        ) : (
-          <div className="mf-home-gap-bottom" />
-        )}
+        ) : null}
         <div className="mf-home-chips" ref={chipsEl} style={{ visibility: vis }}>
           {p.chips.map((c) => (
             <button

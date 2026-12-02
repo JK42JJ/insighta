@@ -348,6 +348,11 @@ export interface MorningPage {
   }>;
   /** Single page read only (GET /pages): this viewer's answer on the brief, or null. */
   feedback?: BriefFeedbackValue | null;
+  /**
+   * How the brief was made, as counted by the runner (2026-12-02, the home's number picture):
+   * `seen` = videos looked at for it. Absent on briefs without the count.
+   */
+  funnel?: { seen: number } | null;
 }
 
 export type BriefFeedbackValue = 'useful' | 'not_useful';

@@ -1,0 +1,140 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { HomeSourceFigure } from '@/features/morning-feed/HomeSourceFigure';
+import {
+  evidenceCells,
+  numberCells,
+  numberText,
+  sideFade,
+  thumbBoxes,
+} from '@/features/morning-feed/home-figure-model';
+import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
+
+/*
+ * The home's number picture (design v9 10a, 2026-12-02): the number of videos the brief was made
+ * from, written with one cell per video; the evidence videos are cells that grow into thumbnails.
+ */
+
+/** Two solid blocks as "letters": 0..100 x 20..120 and 150..250 x 20..120 (px). */
+const blocks = (x: number, y: number): number =>
+  y >= 20 && y < 120 && ((x >= 0 && x < 100) || (x >= 150 && x < 250)) ? 255 : 0;
+
+describe('number cells', () => {
+  it('writes exactly n cells inside the letters', () => {
+    for (const n of [12, 300, 1695]) {
+      const nc = numberCells(blocks, 390, 170, n);
+      expect(nc.cells).toHaveLength(n);
+      for (const [x, y, w, h] of nc.cells) {
+        expect(blocks(x + w / 2, y + h / 2)).toBe(255);
+        expect(w / h).toBeCloseTo(16 / 9, 0);
+      }
+    }
+  });
+  it('none for nothing', () => {
+    expect(numberCells(blocks, 390, 170, 0).cells).toEqual([]);
+  });
+  it('the number is written with a comma', () => {
+    expect(numberText(1695)).toBe('1,695');
+    expect(numberText(12)).toBe('12');
+  });
+});
+
+describe('evidence cells', () => {
+  const nc = numberCells(blocks, 390, 170, 600);
+  it('one distinct cell per video, spread along the number from left to right', () => {
+    const ev = evidenceCells(nc, 6);
+    expect(new Set(ev).size).toBe(6);
+    const xs = ev.map((i) => nc.cells[i]![0]);
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    // both "letters" carry evidence
+    expect(xs.some((x) => x < 100)).toBe(true);
+    expect(xs.some((x) => x >= 150)).toBe(true);
+  });
+  it('never more than the cells there are, none without videos', () => {
+    const few = numberCells(blocks, 390, 170, 3);
+    expect(evidenceCells(few, 6)).toHaveLength(3);
+    expect(evidenceCells(nc, 0)).toEqual([]);
+  });
+  it('the same brief gives the same places', () => {
+    expect(evidenceCells(nc, 4)).toEqual(evidenceCells(nc, 4));
+  });
+});
+
+describe('thumbnail places', () => {
+  it('three to a row inside the side margins; a short last row is centred', () => {
+    const six = thumbBoxes(6, 390, 170, 22);
+    expect(six[0]![0]).toBeCloseTo(22);
+    expect(six[2]![0] + six[2]![2]).toBeCloseTo(390 - 22);
+    expect(six[3]![1]).toBeGreaterThan(six[0]![1]);
+    const four = thumbBoxes(4, 390, 170, 22);
+    const last = four[3]!;
+    expect(last[0] + last[2] / 2).toBeCloseTo(195);
+  });
+  it('rows sit in the middle of the picture', () => {
+    const one = thumbBoxes(2, 390, 170, 22)[0]!;
+    expect(one[1] + one[3] / 2).toBeCloseTo(85);
+  });
+});
+
+describe('side fade', () => {
+  it('clear at the edges, full in the middle', () => {
+    expect(sideFade(2, 390)).toBe(0);
+    expect(sideFade(195, 390)).toBe(1);
+    expect(sideFade(30, 390)).toBeGreaterThan(0);
+    expect(sideFade(30, 390)).toBeLessThan(1);
+  });
+});
+
+const EVIDENCE: HomeEvidence[] = [
+  { videoId: 'vidA', title: '첫 근거 영상', channel: '채널 가', t: 95 },
+  { videoId: 'vidB', title: '둘째 근거 영상', channel: '채널 나' },
+];
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('HomeSourceFigure', () => {
+  it('each evidence thumbnail opens its video at the cited second', () => {
+    const onOpenVideo = vi.fn();
+    render(
+      <HomeSourceFigure
+        briefKey="기술/개발|2026-12-02"
+        seen={1695}
+        evidence={EVIDENCE}
+        onOpenVideo={onOpenVideo}
+      />
+    );
+    const thumbs = screen.getAllByTestId('mf-home-fig-thumb');
+    expect(thumbs).toHaveLength(2);
+    expect(thumbs[0]!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=vidA&t=95s');
+    expect(thumbs[0]!.getAttribute('target')).toBe('_blank');
+    expect(thumbs[0]!.textContent).toBe('채널 가 · 1:35');
+    expect(thumbs[1]!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=vidB');
+    fireEvent.click(thumbs[1]!);
+    expect(onOpenVideo).toHaveBeenCalledWith('vidB');
+  });
+
+  it('with the count, the picture is the number and says it', () => {
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
+    const fig = screen.getByTestId('mf-home-fig');
+    const canvas = screen.getByTestId('mf-home-fig-canvas');
+    expect(canvas.getAttribute('aria-label')).toBe('670편');
+    expect(fig.hasAttribute('data-known')).toBe(true);
+  });
+
+  it('without the count there is no number, only the thumbnails', () => {
+    render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} />);
+    expect(screen.queryByTestId('mf-home-fig-canvas')).toBeNull();
+    expect(screen.getByTestId('mf-home-fig').getAttribute('data-stage')).toBe('1');
+    expect(screen.getAllByTestId('mf-home-fig-thumb')).toHaveLength(2);
+  });
+
+  it('no room (a short screen): nothing is shown', () => {
+    render(<HomeSourceFigure briefKey="k" seen={12} evidence={EVIDENCE} />);
+    // jsdom lays nothing out: the room is 0 px
+    expect(screen.getByTestId('mf-home-fig').getAttribute('aria-hidden')).toBe('true');
+  });
+});

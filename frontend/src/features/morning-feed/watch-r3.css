@@ -981,35 +981,59 @@
   background: var(--w3-scrim);
 }
 .mf-w3-acct {
+  /* design "Insighta Home Concept v9" 10b (2026-12-02): a paper sheet; the sheet's own words
+     and lines (and those of what sits in it: 제안하기, the test controls) take the paper's tones */
+  --w3-on: var(--w3-text);
+  --w3-navy-body: var(--w3-sub);
+  --w3-navy-kicker: var(--w3-sub);
+  --w3-navy-line: var(--w3-line);
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 5;
-  background: var(--w3-navy);
-  color: var(--w3-on);
-  border-radius: 14px 14px 0 0;
-  padding: 4px 18px calc(var(--w3-safe-bottom, 0px) + 22px);
+  background: var(--w3-paper);
+  color: var(--w3-text);
+  border-radius: 28px 28px 0 0;
+  padding: 10px 22px calc(var(--w3-safe-bottom, 0px) + 22px);
   animation: mf-w3-rise 0.28s ease;
+}
+.mf-w3-acct-grip {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--w3-line-strong);
+  margin: 0 auto;
 }
 .mf-w3-acct-top {
   height: 44px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  margin-right: -14px;
+  margin-right: -12px;
 }
 .mf-w3-acct-who {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin: 14px -12px 0 0;
 }
 .mf-w3-acct-text {
   min-width: 0;
+  flex: 1;
+}
+.mf-w3-acct-close {
+  color: var(--w3-sub);
+}
+/* white on the coloured grounds inside the sheet */
+.mf-w3-acct .mf-w3-avatar,
+.mf-w3-acct .mf-suggest-send:not(:disabled) {
+  color: var(--w3-card);
 }
 .mf-w3-acct-name {
   font-size: 16px;
-  font-weight: 800;
+  line-height: 21px;
+  font-weight: 700;
 }
 .mf-w3-acct-email {
   font-size: 13px;
@@ -1023,13 +1047,16 @@
   width: 100%;
   height: 52px;
   margin-top: 18px;
-  border: 1px solid var(--w3-navy-line);
-  border-radius: 12px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--w3-line);
+  border-radius: 0;
   background: var(--w3-clear);
-  color: var(--w3-on);
+  color: var(--w3-sub);
   font: inherit;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
 }
 .mf-w3-brand {
@@ -1578,26 +1605,31 @@ button.mf-w3-navy-card {
   color: var(--w3-navy-body);
 }
 .mf-persona-list {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
+/* a white card each (design v9 10b); the chosen one has a dark ring */
 .mf-persona-opt {
-  flex: 1 1 0;
   min-width: 0;
+  min-height: 122px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 0;
+  padding: 10px 4px 10px;
   border: 0;
-  border-radius: 14px;
-  background: var(--w3-clear);
-  color: var(--w3-on);
+  border-radius: 16px;
+  background: var(--w3-card);
+  box-shadow: 0 0 0 1px var(--w3-line);
+  color: var(--w3-text);
   font: inherit;
   text-align: center;
   cursor: pointer;
+  transition: box-shadow 0.2s var(--w3-ease);
+}
+.mf-persona-opt[data-on] {
+  box-shadow: 0 0 0 2px var(--w3-navy);
 }
 .mf-persona-opt:disabled {
   cursor: default;
@@ -1616,19 +1648,13 @@ button.mf-w3-navy-card {
   --pf-company: oklch(0.62 0.11 160);
   --pf-hue: var(--pf-general);
   flex: none;
-  width: 72px;
-  height: 72px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--pf-ground);
   display: block;
   transition: box-shadow 0.2s var(--w3-ease);
-}
-/* the chosen one: a ring off the ground, in the sheet's colour and then white */
-.mf-persona-opt[data-on] .mf-persona-fig {
-  box-shadow:
-    0 0 0 3px var(--w3-navy),
-    0 0 0 5px var(--w3-on);
 }
 .mf-persona-fig[data-persona='independent'] {
   --pf-hue: var(--pf-independent);
@@ -1638,6 +1664,8 @@ button.mf-w3-navy-card {
 }
 .mf-persona-fig svg {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 .mf-persona-fig-ink {
   fill: var(--pf-body);
@@ -1703,16 +1731,16 @@ button.mf-w3-navy-card {
   align-items: center;
   gap: 2px;
   min-width: 0;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 .mf-persona-label {
   font-size: 14px;
   line-height: 19px;
   font-weight: 700;
-  white-space: nowrap;
+  word-break: keep-all;
 }
 .mf-persona-desc {
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 16px;
   color: var(--w3-navy-body);
   word-break: keep-all;

@@ -65,6 +65,13 @@ describe('home headline roll and ground colour (2026-11-25)', () => {
     expect(nextWithPage(cells, { '기술/개발': 1 }, '기술/개발')).toBeNull();
     expect(nextWithPage(cells, {}, '기술/개발')).toBeNull();
   });
+  it('goes back with negative steps, round again (a swipe to the right)', () => {
+    const cells = ['기술/개발', '비즈니스/커리어', '재테크/투자'];
+    const pages = { '기술/개발': 1, '비즈니스/커리어': 1, '재테크/투자': 1 };
+    expect(nextWithPage(cells, pages, '기술/개발', -1)).toBe('재테크/투자');
+    expect(nextWithPage(cells, pages, '재테크/투자', -1)).toBe('비즈니스/커리어');
+    expect(nextWithPage(cells, pages, '기술/개발', -4)).toBe('재테크/투자');
+  });
   it('every shown domain has its own colour', () => {
     const all = [
       '기술/개발',

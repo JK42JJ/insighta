@@ -84,8 +84,9 @@ export interface R3AccountView {
 }
 
 /**
- * 일에 관한 글 맞춤 in the account sheet: the three personas side by side, each its character with
- * the name and what it is for under it; the chosen one has a ring (decision 2026-12-01).
+ * 일에 관한 글 맞춤 in the account sheet: the three personas side by side, each a card with its
+ * character, the name and what it is for; the chosen card has a dark ring (decision 2026-12-01,
+ * cards from design v9 10b, 2026-12-02).
  */
 export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.Element {
   const copy = BRIEF_PERSONA_COPY;
@@ -195,38 +196,24 @@ export function AccountSheet({
     >
       {(close) => (
         <>
-          <div className="mf-w3-acct-top">
-            <button
-              type="button"
-              className="mf-w3-icon-btn"
-              data-press="icon"
-              aria-label="닫기"
-              onClick={close}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </div>
+          <div className="mf-w3-acct-grip" aria-hidden="true" />
           {suggesting ? (
-            <SuggestForm where={where} onSent={close} />
+            <>
+              <div className="mf-w3-acct-top">
+                <CloseButton onClick={close} />
+              </div>
+              <SuggestForm where={where} onSent={close} />
+            </>
           ) : (
             <>
+              {/* design "Insighta Home Concept v9" 10b (2026-12-02): the close in the account's row */}
               <div className="mf-w3-acct-who">
                 <Avatar url={account.avatarUrl} size={44} icon={24} />
                 <div className="mf-w3-acct-text">
                   <div className="mf-w3-acct-name ph-mask">{account.name}</div>
                   <div className="mf-w3-acct-email ph-mask">{account.email}</div>
                 </div>
+                <CloseButton onClick={close} />
               </div>
               {account.persona ? <PersonaSection persona={account.persona} /> : null}
               {account.extra}
@@ -255,6 +242,31 @@ export function AccountSheet({
         </>
       )}
     </BottomSheet>
+  );
+}
+
+function CloseButton({ onClick }: { onClick: () => void }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className="mf-w3-icon-btn mf-w3-acct-close"
+      data-press="icon"
+      aria-label="닫기"
+      onClick={onClick}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
   );
 }
 

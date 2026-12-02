@@ -368,8 +368,13 @@ export function MorningWatch({
   const [briefs] = useState<BriefCache>(() => createBriefCache());
   /** The evidence videos of the home's briefs, as they are read (the home's source picture). */
   const [evidence, setEvidence] = useState<Record<string, HomeEvidence[]>>({});
+  /** Videos each of those briefs was made from, where the server has the count. */
+  const [seen, setSeen] = useState<Record<string, number>>({});
   const keepEvidence = (cell: string, pg: MorningPage | null): void => {
-    if (pg && alive.current) setEvidence((was) => ({ ...was, [cell]: evidenceOf(pg) }));
+    if (!pg || !alive.current) return;
+    setEvidence((was) => ({ ...was, [cell]: evidenceOf(pg) }));
+    const n = pg.funnel?.seen;
+    if (n != null && n > 0) setSeen((was) => ({ ...was, [cell]: n }));
   };
   /** Read ahead; the shown domain's text pieces of the body font too (a swap would move the text). */
   const readAhead = (cell: string): void => {
@@ -606,21 +611,23 @@ export function MorningWatch({
             recordBriefEvent('field_switch', { cell: to, from, to, value: how })
           }
           evidence={evidence}
+          seen={seen}
           onOpenEvidence={(cell, videoId) => {
             const h = home.pages[cell];
             if (!h) return;
-            recordBriefEvent('headline_select', {
+            // a thumbnail of the home's number picture opens its video on YouTube (design v9)
+            void postUsageEvent({
+              kind: 'evidence_open',
               cell,
-              seenDate: h.seenDate,
-              videoId,
-              value: 'evidence',
+              date: h.seenDate,
+              video_id: videoId,
+              value: 'home',
             });
-            openPage(cell, h.seenDate, h.headline);
           }}
-          onOpenPage={(cell) => {
+          onOpenPage={(cell, via) => {
             const h = home.pages[cell];
             if (!h) return;
-            recordBriefEvent('headline_select', { cell, seenDate: h.seenDate });
+            recordBriefEvent('headline_select', { cell, seenDate: h.seenDate, value: via });
             openPage(cell, h.seenDate, h.headline);
           }}
           onPast={openPast}

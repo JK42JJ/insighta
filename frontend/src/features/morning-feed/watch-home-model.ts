@@ -80,12 +80,18 @@ const HOME_TINTS: Readonly<Record<string, string>> = {
   '창작/예술': 'art',
   '라이프스타일/여행': 'life',
 };
+/** A sideways move of the headline at least this long (px), and more sideways than up or down, is a swipe. */
+export const HEADLINE_SWIPE_PX = 36;
+
 /** The domain's colour name; a domain without one has the plain ground. */
 export function homeTint(cell: string): string | undefined {
   return HOME_TINTS[cell];
 }
 
-/** The domain `steps` further among those with a brief, in chip order, round again; null = only this one. */
+/**
+ * The domain `steps` further among those with a brief, in chip order, round again (negative =
+ * back); null = only this one.
+ */
 export function nextWithPage(
   cells: string[],
   pages: Record<string, unknown>,
@@ -94,6 +100,7 @@ export function nextWithPage(
 ): string | null {
   const open = cells.filter((c) => c in pages);
   if (open.length === 0) return null;
-  const to = open[(Math.max(0, open.indexOf(from)) + steps) % open.length];
+  const n = open.length;
+  const to = open[(((Math.max(0, open.indexOf(from)) + steps) % n) + n) % n];
   return to === undefined || to === from ? null : to;
 }

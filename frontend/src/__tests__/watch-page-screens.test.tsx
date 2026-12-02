@@ -12,6 +12,13 @@ import { WatchHome } from '@/features/morning-feed/WatchHome';
 import { WatchPage } from '@/features/morning-feed/WatchPage';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 
+/** A sideways swipe on the headline; a mouse also sends a click at its end (ignored). */
+function swipe(el: Element, dx: number, dy = 0): void {
+  fireEvent.pointerDown(el, { clientX: 200, clientY: 100 });
+  fireEvent.pointerUp(el, { clientX: 200 + dx, clientY: 100 + dy });
+  fireEvent.click(el);
+}
+
 const FRAME = { vh: 844, safeTop: 47, safeBottom: 34, playerH: 219, width: 390 };
 const PAGE: MorningPage = {
   domain: '기술/개발',
@@ -272,17 +279,26 @@ describe('daily home routing', () => {
     expect(screen.getByTestId('mf-home-enter').textContent).toContain('브리프 읽기');
     fireEvent.click(screen.getByTestId('mf-home-enter'));
     expect(onOpenPage).toHaveBeenLastCalledWith('재테크/투자');
-    // the headline rolls to the next domain with a brief (학습 has none), after the last the first
+    // a tap on the headline opens its brief (James 2026-12-02)
+    fireEvent.click(screen.getByTestId('mf-home-headline'));
+    expect(onOpenPage).toHaveBeenLastCalledWith('재테크/투자', 'headline');
+    expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
+    // a swipe to the left goes to the next domain with a brief (학습 has none), after the last the first
     const opened = onOpenPage.mock.calls.length;
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('fin');
-    fireEvent.click(screen.getByTestId('mf-home-headline'));
+    swipe(screen.getByTestId('mf-home-headline'), -80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('첫 헤드라인');
     expect(screen.getByTestId('mf-home-domain').textContent).toBe('기술·개발');
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('tech');
     expect(chips[0]!.hasAttribute('data-on')).toBe(true);
-    fireEvent.click(screen.getByTestId('mf-home-headline'));
+    // to the right: the one before, round again
+    swipe(screen.getByTestId('mf-home-headline'), 80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    expect(onOpenPage).toHaveBeenCalledTimes(opened);
+    // a short move, or one more up-down than sideways, is not a swipe (and not a tap either)
+    swipe(screen.getByTestId('mf-home-headline'), -60, 90);
+    expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
+    expect(onOpenPage).toHaveBeenCalledTimes(opened + 1);
+    onOpenPage.mockClear();
     expect(onOpen).toHaveBeenCalledTimes(1);
     // every pressable on the home has a pressed look
     for (const b of Array.from(document.querySelectorAll('button'))) {
@@ -317,12 +333,12 @@ describe('rolling the headline fast', () => {
   const real = Element.prototype.animate;
   beforeAll(() => void Reflect.set(Element.prototype, 'animate', undefined));
   afterAll(() => void Reflect.set(Element.prototype, 'animate', real));
-  it('taps during a switch change the text once, to where they lead', () => {
+  it('swipes during a switch change the text once, to where they lead', () => {
     vi.useFakeTimers();
     try {
       const onSwitch = draw(three);
-      fireEvent.click(head());
-      fireEvent.click(head());
+      swipe(head(), -80);
+      swipe(head(), -80);
       expect(head().textContent).toBe('하나');
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).toBe('셋');
@@ -354,7 +370,7 @@ describe('rolling the headline fast', () => {
       const area = screen.getByTestId('mf-home-roll');
       expect(area.getAttribute('data-press')).toBe('head');
       expect(head().hasAttribute('data-press')).toBe(false);
-      fireEvent.click(area);
+      swipe(area, -80);
       expect(calls.map((c) => [c.el, c.to, c.o.duration])).toEqual([[head(), 0, 180]]);
       calls.length = 0;
       act(() => void vi.advanceTimersByTime(250));
@@ -372,19 +388,32 @@ describe('rolling the headline fast', () => {
       vi.useRealTimers();
     }
   });
+  it('a swipe back during a switch takes back one forward', () => {
+    vi.useFakeTimers();
+    try {
+      draw(three);
+      swipe(head(), -80);
+      swipe(head(), -80);
+      swipe(head(), 80);
+      act(() => void vi.advanceTimersByTime(250));
+      expect(head().textContent).toBe('둘');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('a roll that ends where it began is not stuck', () => {
     vi.useFakeTimers();
     try {
       const { '재테크/투자': _gone, ...two } = three;
       draw(two);
-      fireEvent.click(head());
-      fireEvent.click(head());
+      swipe(head(), -80);
+      swipe(head(), -80);
       act(() => void vi.advanceTimersByTime(250));
-      fireEvent.click(head());
+      swipe(head(), -80);
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).toMatch(/하나|둘/);
       const was = head().textContent;
-      fireEvent.click(head());
+      swipe(head(), -80);
       act(() => void vi.advanceTimersByTime(250));
       expect(head().textContent).not.toBe(was);
     } finally {

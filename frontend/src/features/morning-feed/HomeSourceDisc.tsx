@@ -15,6 +15,10 @@ import {
 } from '@/features/morning-feed/home-source-model';
 import './watch-home.css';
 
+/**
+ * @deprecated 2026-12-02: the home draws HomeSourceFigure (design v9, the number picture) instead.
+ * Kept with its tests until the number picture has been on a phone.
+ */
 /*
  * The home's source picture (design "Insighta Home Concept v5" 6a/6b, 2026-12-01): a wide disc of
  * pale dots seen from above, turning slowly, with one dark dot per evidence video of the shown
