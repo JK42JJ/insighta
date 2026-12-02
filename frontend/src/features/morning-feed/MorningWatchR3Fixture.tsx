@@ -128,6 +128,13 @@ const HOME_SENTENCES = [
   '에이전트의 성패는 모델보다 평가 체계에서 갈린다',
   '2026년의 에이전트 서비스는 모델 크기가 아니라 기억과 검증의 설계로 나뉘고 있다',
 ];
+/** Published 12-01/12-02 headlines, for checking the headline setting (preset home-real). */
+const REAL_HEADLINES = [
+  '갤럭시 전화 앱 설정에서 켜면 통화 내용으로 보이스피싱을 경고한다',
+  '서울 고가 아파트값은 내리고, 외곽 아파트값은 올랐다',
+  '2027년 창업지원 공고는 1~2월께 날 전망, 정책자금도 미리 준비해야 한다',
+  '기준금리 인상 기조 속에도 시장금리는 이미 고점을 찍었다',
+];
 /** The page handoff's past-list samples (README: examples only). */
 const PAST_ROWS = [
   { seen_date: '2026-11-14', headline: '값싼 모델이 비싼 모델보다 비용이 더 많이 들 수 있다' },
@@ -165,6 +172,8 @@ interface Preset {
   boot?: BootStage;
   /** home: the briefs have no count of videos looked at (the number picture is not drawn). */
   homeNoSeen?: boolean;
+  /** home: published headlines (the headline setting check). */
+  homeReal?: boolean;
   /** home: the design v9 10a sample (1,695 videos, its six evidence videos) for a side-by-side check. */
   homeV9?: boolean;
   /** home: how many domains have a brief (default HOME_PAGE_CHIPS). */
@@ -220,6 +229,7 @@ const R3_PRESETS: Record<string, Preset> = {
   'home-8': { screen: 'home', homeFirst: 2, homeChips: 8 },
   'home-noseen': { screen: 'home', homeNoSeen: true },
   'home-v9': { screen: 'home', homeV9: true, homeChips: 8 },
+  'home-real': { screen: 'home', homeReal: true, homeChips: 4 },
   page: { screen: 'page' },
   'page-article': { screen: 'page', article: true },
   past: { screen: 'past' },
@@ -499,7 +509,9 @@ export function MorningWatchR3Fixture({
       CHIPS.slice(0, pr.homeChips ?? HOME_PAGE_CHIPS).map((c, i) => [
         c,
         {
-          headline: HOME_SENTENCES[(first + i) % HOME_SENTENCES.length]!,
+          headline: pr.homeReal
+            ? REAL_HEADLINES[i % REAL_HEADLINES.length]!
+            : HOME_SENTENCES[(first + i) % HOME_SENTENCES.length]!,
           seenDate: i === 0 ? (pr.homeToday ? '2026-11-14' : '2026-11-13') : '2026-11-12',
         },
       ])

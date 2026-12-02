@@ -8,6 +8,9 @@ import {
   HOME_BUTTON_LABEL,
   homeTint,
   nextWithPage,
+  fitCost,
+  fitScale,
+  FIT_MIN,
 } from '@/features/morning-feed/watch-home-model';
 
 const S21 = '에이전트의 성패는 모델보다 평가 체계에서 갈린다';
@@ -86,5 +89,24 @@ describe('home headline roll and ground colour (2026-11-25)', () => {
     expect(all.every(Boolean)).toBe(true);
     expect(new Set(all).size).toBe(8);
     expect(homeTint('오늘 전체')).toBeUndefined();
+  });
+});
+
+describe('headline set like a newspaper title (option B, 2026-12-02)', () => {
+  it('full lines cost less than short ones; a lone last word costs extra', () => {
+    expect(fitCost([346, 340, 200], 346)).toBeLessThan(fitCost([236, 224, 223, 214, 142], 346));
+    expect(fitCost([346, 100], 346)).toBeGreaterThan(fitCost([346, 200], 346));
+  });
+  it('picks the size whose lines fill the width, within FIT_MIN..1', () => {
+    // five short lines at full size, three full lines at 0.89
+    const ends = (s: number) => (s > 0.9 ? [236, 224, 223, 214, 142] : [343, 271, 324]);
+    expect(fitScale(ends, 346)).toBe(0.9);
+    expect(fitScale(() => [339, 200, 295], 346)).toBe(1);
+    let lowest = 1;
+    fitScale((s) => {
+      lowest = Math.min(lowest, s);
+      return [300];
+    }, 346);
+    expect(lowest).toBeCloseTo(FIT_MIN);
   });
 });

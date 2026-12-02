@@ -14,6 +14,7 @@ import { HomeHead } from '@/features/morning-feed/HomeHead';
 import { HomeSourceFigure } from '@/features/morning-feed/HomeSourceFigure';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import {
+  fitScale,
   headlineSize,
   HEADLINE_SWIPE_PX,
   HEADLINE_TAP_SLOP_PX,
@@ -352,6 +353,31 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   const text = p.pages[shown]?.headline ?? '';
   const day = p.pages[sel]?.seenDate ?? '';
   const size = headlineSize(p.frame.width, text);
+  // newspaper-title setting (James 2026-12-02, option B): the size, within FIT_MIN..1 of the
+  // rule above, whose lines fill the width best; measured on the headline itself before paint
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = head.current;
+    if (!el) return;
+    const words = Array.from(el.children);
+    const width = el.getBoundingClientRect().width;
+    if (!words.length || width <= 0) return;
+    const was = el.style.fontSize;
+    const ends = (scale: number): number[] => {
+      el.style.fontSize = size.fontPx * scale + 'px';
+      const left = el.getBoundingClientRect().left;
+      const lines = new Map<number, number>();
+      for (const w of words) {
+        const r = w.getBoundingClientRect();
+        const top = Math.round(r.top);
+        lines.set(top, Math.max(lines.get(top) ?? 0, r.right - left));
+      }
+      return Array.from(lines.values());
+    };
+    const scale = fitScale(ends, width);
+    el.style.fontSize = was;
+    setFit(scale);
+  }, [text, size.fontPx, ready, p.frame.width]);
   const vis = ready ? 'visible' : 'hidden';
   const skeleton = useSkeleton(ready);
   const rootStyle = {
@@ -406,7 +432,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                 className="mf-home-headline"
                 data-testid="mf-home-headline"
                 style={{
-                  fontSize: size.fontPx + 'px',
+                  fontSize: size.fontPx * fit + 'px',
                   letterSpacing: size.trackEm + 'em',
                   lineHeight: size.lineHeight,
                 }}

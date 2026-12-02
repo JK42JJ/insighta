@@ -193,7 +193,8 @@ button.mf-home-date {
   color: var(--h-fg);
   word-break: keep-all;
   overflow-wrap: normal;
-  text-wrap: balance;
+  /* lines fill the width (the size is fitted per headline in WatchHome); balance made them short */
+  text-wrap: wrap;
   font-variant-numeric: lining-nums;
   font-synthesis: none;
 }

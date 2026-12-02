@@ -34,6 +34,47 @@ export function headlineSize(width: number, text: string): HeadlineSize {
   };
 }
 
+/**
+ * Headline set like a newspaper title (James 2026-12-02, option B): words are never split, and
+ * the font size is chosen per headline, within FIT_MIN..1 of headlineSize, so the lines fill the
+ * width. `lineEnds(scale)` gives where each line ends (px from the left) at that size.
+ */
+export const FIT_MIN = 0.8;
+const FIT_STEP = 0.01;
+/** A last line shorter than this share of the width costs extra (a lone word at the end). */
+const FIT_SHORT_LAST = 0.4;
+const FIT_SHORT_LAST_COST = 0.3;
+/** Each line costs a little, so of two equal fits the one with fewer lines wins. */
+const FIT_LINE_COST = 0.02;
+
+/** How badly lines fill `width`: the gaps at the end of every line but the last, squared. */
+export function fitCost(ends: readonly number[], width: number): number {
+  if (!ends.length || width <= 0) return 0;
+  const body = ends.slice(0, -1);
+  const last = ends[ends.length - 1]!;
+  return (
+    body.reduce((a, x) => a + Math.pow((width - x) / width, 2), 0) +
+    (ends.length > 1 && last < width * FIT_SHORT_LAST ? FIT_SHORT_LAST_COST : 0) +
+    ends.length * FIT_LINE_COST
+  );
+}
+
+/** The scale (FIT_MIN..1) whose lines fill `width` best; the largest of equal ones. */
+export function fitScale(lineEnds: (scale: number) => readonly number[], width: number): number {
+  let best = Infinity;
+  let pick = 1;
+  for (let k = 0; ; k++) {
+    const scale = Math.round((1 - k * FIT_STEP) * 100) / 100;
+    if (scale < FIT_MIN - 1e-9) break;
+    const cost = fitCost(lineEnds(scale), width);
+    if (cost < best - 1e-6) {
+      best = cost;
+      pick = scale;
+    }
+  }
+  return pick;
+}
+
 const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'] as const;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
