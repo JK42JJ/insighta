@@ -18,7 +18,7 @@ import {
 import type { BootStage } from '@/features/morning-feed/watch-boot-stage';
 import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 import { WatchHome } from '@/features/morning-feed/WatchHome';
-import { evidenceOf } from '@/features/morning-feed/home-source-model';
+import { evidenceOf, type HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { PageWithWatch } from '@/features/morning-feed/PageWithWatch';
 import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
@@ -165,6 +165,8 @@ interface Preset {
   boot?: BootStage;
   /** home: the briefs have no count of videos looked at (the number picture is not drawn). */
   homeNoSeen?: boolean;
+  /** home: the design v9 10a sample (1,695 videos, its six evidence videos) for a side-by-side check. */
+  homeV9?: boolean;
   /** home: how many domains have a brief (default HOME_PAGE_CHIPS). */
   homeChips?: number;
   idx?: number;
@@ -185,6 +187,20 @@ interface Preset {
   doneToday?: boolean;
   carry?: boolean;
 }
+/** The design v9 10a sample's evidence videos (channel, cited time), for the side-by-side check. */
+const V9_EVIDENCE: HomeEvidence[] = [
+  { videoId: 'QHBjufYK8TA', title: 'The State of Model Routing', channel: 'AI Engineer', t: 961 },
+  {
+    videoId: 'YkhmBOctzWE',
+    title: 'AI Agent Observability & Eval',
+    channel: 'Sean‘s AI Stories',
+    t: 210,
+  },
+  { videoId: '2qgOrnopDEY', title: 'LLMOps 11강', channel: '코딩하는초롱', t: 46 },
+  { videoId: 'uuZ5DvC7bSA', title: 'Self-Improving AI Agents', channel: 'Arize AI', t: 77 },
+  { videoId: 'jDdgfTp_PXw', title: '자기 개선 에이전트', channel: 'Tech Bridge', t: 431 },
+  { videoId: 'iNCOuMCzzDg', title: '멀티 에이전트 시스템', channel: 'AI 치트키' },
+];
 /** Fixture counts for the home's number picture (design v9 used 1,695 and 670). */
 const FIXTURE_SEEN = [1695, 670, 12] as const;
 const F = 'feed' as const;
@@ -203,6 +219,7 @@ const R3_PRESETS: Record<string, Preset> = {
   // every domain with a brief, as participants have: two rows of chips
   'home-8': { screen: 'home', homeFirst: 2, homeChips: 8 },
   'home-noseen': { screen: 'home', homeNoSeen: true },
+  'home-v9': { screen: 'home', homeV9: true, homeChips: 8 },
   page: { screen: 'page' },
   'page-article': { screen: 'page', article: true },
   past: { screen: 'past' },
@@ -504,13 +521,18 @@ export function MorningWatchR3Fixture({
         onPast={() => setScreen('past')}
         // the source picture: the article fixture's evidence videos under every domain
         evidence={Object.fromEntries(
-          Object.keys(pages).map((c) => [c, evidenceOf(articleFixture as unknown as MorningPage)])
+          Object.keys(pages).map((c) => [
+            c,
+            pr.homeV9 ? V9_EVIDENCE : evidenceOf(articleFixture as unknown as MorningPage),
+          ])
         )}
         // fixture counts only (not a real brief's): a long, a short and a two-digit number
         seen={
           pr.homeNoSeen
             ? undefined
-            : Object.fromEntries(Object.keys(pages).map((c, i) => [c, FIXTURE_SEEN[i % 3]!]))
+            : Object.fromEntries(
+                Object.keys(pages).map((c, i) => [c, pr.homeV9 ? 1695 : FIXTURE_SEEN[i % 3]!])
+              )
         }
         onOpenEvidence={() => undefined}
       />

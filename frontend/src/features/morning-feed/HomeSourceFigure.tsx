@@ -28,8 +28,9 @@ import './watch-home.css';
  * (1.3 s) and go back into the number (750 ms); then it stands still. A later brief only fades
  * in. A tap on the picture changes between the number and the thumbnails. A thumbnail opens its
  * video on YouTube at the second the brief cites. Reduced motion: drawn at once. A brief without
- * the number (the server gives none) shows its evidence thumbnails only. Colours are the home's
- * tokens (watch-home.css), read from the element.
+ * the number (the server gives none) shows nothing here: the design has no other screen for it
+ * (James 2026-12-02; a thumbnails-only stand-in was shipped for a few hours and taken out).
+ * Colours are the home's tokens (watch-home.css), read from the element.
  */
 
 /** The picture's height (design); its width is the screen's. */
@@ -45,8 +46,6 @@ const SHORT_GROWTH = 0.07;
 const FONT_WEIGHT = 700;
 const FONT_TRY_PX = 150;
 const FONT_WAIT_MS = 1500;
-/** The thumbnails' side margin (the column's). */
-const THUMB_SIDE = 22;
 const INTRO_MS = 450;
 const HOLD_BEFORE_MS = 450;
 const MORPH_MS = 750;
@@ -159,7 +158,7 @@ function figureOf(el: Element, n: number, evidence: number, w: number, h: number
     x < 0 || y < 0 || x >= w || y >= h ? 0 : data[((y | 0) * w + (x | 0)) * 4 + 3]!;
   const nc = numberCells(sample, w, h, n);
   const evIdx = evidenceCells(nc, evidence);
-  const thumbs = thumbBoxes(evIdx.length, w, h, THUMB_SIDE);
+  const thumbs = thumbBoxes(evIdx.length, w);
   const isEv = new Set(evIdx);
   const grow = nc.cw * EVIDENCE_GROW;
   return {
@@ -307,7 +306,7 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   useEffect(() => {
     stop();
     shown.current = 0;
-    setStage(known ? 0 : 1);
+    setStage(0);
     const cv = canvas.current;
     if (!known || !roomy || p.hidden || !cv || !box.current) return undefined;
     const id = seq.current;
@@ -375,7 +374,21 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
         go
       );
     else go();
-    return stop;
+    // the number's font may come after the picture was laid out (a slow network, or the font's
+    // stylesheet declared late): then lay the number out again in it, where the picture stands
+    const relayout = (): void => {
+      if (seq.current !== id || !fig.current) return;
+      const k = p.briefKey + '|' + p.seen + '|' + count + '|' + w;
+      figures.current.set(k, figureOf(host, p.seen!, count, w, FIGURE_H));
+      fig.current = figures.current.get(k) ?? null;
+      // a running motion draws its next frame from the new layout over this one
+      draw({ a: shown.current, b: shown.current, u: 1, intro: 1 });
+    };
+    document.fonts?.addEventListener?.('loadingdone', relayout);
+    return () => {
+      document.fonts?.removeEventListener?.('loadingdone', relayout);
+      stop();
+    };
     // the brief, its numbers and the room; the callbacks are read when called
   }, [p.briefKey, p.seen, count, w, roomy, p.hidden, known]);
 
@@ -407,8 +420,8 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     raf.current = requestAnimationFrame(step);
   };
 
-  const thumbs = size && count ? thumbBoxes(count, w, FIGURE_H, THUMB_SIDE) : [];
-  const show = roomy && !p.hidden && (known || count > 0);
+  const thumbs = size && count && known ? thumbBoxes(count, w) : [];
+  const show = roomy && !p.hidden && known;
 
   return (
     <div

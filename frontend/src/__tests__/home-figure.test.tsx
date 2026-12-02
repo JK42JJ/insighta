@@ -61,19 +61,24 @@ describe('evidence cells', () => {
   });
 });
 
-describe('thumbnail places', () => {
-  it('three to a row inside the side margins; a short last row is centred', () => {
-    const six = thumbBoxes(6, 390, 170, 22);
-    expect(six[0]![0]).toBeCloseTo(22);
-    expect(six[2]![0] + six[2]![2]).toBeCloseTo(390 - 22);
-    expect(six[3]![1]).toBeGreaterThan(six[0]![1]);
-    const four = thumbBoxes(4, 390, 170, 22);
-    const last = four[3]!;
-    expect(last[0] + last[2] / 2).toBeCloseTo(195);
+describe('thumbnail places (design v9 10a)', () => {
+  it('110 x 52 at x = 22 + col * 118, y = 29 + row * 60', () => {
+    expect(thumbBoxes(6, 390)).toEqual([
+      [22, 29, 110, 52],
+      [140, 29, 110, 52],
+      [258, 29, 110, 52],
+      [22, 89, 110, 52],
+      [140, 89, 110, 52],
+      [258, 89, 110, 52],
+    ]);
   });
-  it('rows sit in the middle of the picture', () => {
-    const one = thumbBoxes(2, 390, 170, 22)[0]!;
-    expect(one[1] + one[3] / 2).toBeCloseTo(85);
+  it('a wider screen keeps the design block in the middle; fewer videos fill from the left', () => {
+    expect(thumbBoxes(4, 430)).toEqual([
+      [42, 29, 110, 52],
+      [160, 29, 110, 52],
+      [278, 29, 110, 52],
+      [42, 89, 110, 52],
+    ]);
   });
 });
 
@@ -128,11 +133,11 @@ describe('HomeSourceFigure', () => {
     expect(fig.hasAttribute('data-known')).toBe(true);
   });
 
-  it('without the count there is no number, only the thumbnails', () => {
+  it('without the count nothing is shown: no number and no thumbnails of their own (2026-12-02)', () => {
     render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} />);
     expect(screen.queryByTestId('mf-home-fig-canvas')).toBeNull();
-    expect(screen.getByTestId('mf-home-fig').getAttribute('data-stage')).toBe('1');
-    expect(screen.getAllByTestId('mf-home-fig-thumb')).toHaveLength(2);
+    expect(screen.queryAllByTestId('mf-home-fig-thumb')).toHaveLength(0);
+    expect(screen.getByTestId('mf-home-fig').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('no room (a short screen): nothing is shown', () => {

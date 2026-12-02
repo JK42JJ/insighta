@@ -27,6 +27,7 @@
   --h-fig-cell: #ccd1d9;
   --h-fig-cell-foot: #b9c0cc;
   --h-fig-ev-light: #93a9dd;
+  --h-fig-thumb: #e2dfd6;
   --h-fig-cap: #ffffff;
   --h-fig-cap-bg: rgba(20, 26, 36, 0.74);
   /* the ground's colour per domain (design 2026-11-25) */
@@ -398,7 +399,7 @@ button.mf-home-date {
   position: absolute;
   border-radius: 5px;
   overflow: hidden;
-  background: var(--h-thumb);
+  background: var(--h-fig-thumb);
   box-shadow: 0 0 0 1.5px var(--h-dot-dark);
   opacity: 0;
   pointer-events: none;

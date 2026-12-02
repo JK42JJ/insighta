@@ -138,28 +138,31 @@ export function evidenceCells(nc: NumberCells, count: number): number[] {
   return out;
 }
 
-/** The thumbnails' places: three to a row, rows centred in the picture's height. */
+/**
+ * The thumbnails' places, as the design draws them (v9 10a: 110 x 52 px, three to a row from the
+ * left at x = 22 + col * 118, rows at y = 29 + row * 60 in the 390 px picture). A wider screen
+ * keeps the design's 390 px block in the middle.
+ */
 export const THUMB_COLS = 3;
+export const THUMB_W = 110;
 export const THUMB_H = 52;
-const THUMB_GAP = 8;
-const THUMB_ROW_GAP = 8;
+const THUMB_LEFT = 22;
+const THUMB_TOP = 29;
+const THUMB_STEP_X = 118;
+const THUMB_STEP_Y = 60;
+const DESIGN_W = 390;
 
-export function thumbBoxes(count: number, w: number, h: number, side: number): Box[] {
-  const tw = (w - 2 * side - (THUMB_COLS - 1) * THUMB_GAP) / THUMB_COLS;
-  const rows = Math.ceil(count / THUMB_COLS);
-  const top = (h - (rows * THUMB_H + (rows - 1) * THUMB_ROW_GAP)) / 2;
-  return Array.from({ length: count }, (_x, k): Box => {
-    const row = Math.floor(k / THUMB_COLS);
-    const inRow = Math.min(THUMB_COLS, count - row * THUMB_COLS);
-    // a short last row is centred
-    const left = side + ((THUMB_COLS - inRow) * (tw + THUMB_GAP)) / 2;
-    return [
-      left + (k % THUMB_COLS) * (tw + THUMB_GAP),
-      top + row * (THUMB_H + THUMB_ROW_GAP),
-      tw,
+export function thumbBoxes(count: number, w: number): Box[] {
+  const offset = Math.max(0, (w - DESIGN_W) / 2);
+  return Array.from(
+    { length: count },
+    (_x, k): Box => [
+      offset + THUMB_LEFT + (k % THUMB_COLS) * THUMB_STEP_X,
+      THUMB_TOP + Math.floor(k / THUMB_COLS) * THUMB_STEP_Y,
+      THUMB_W,
       THUMB_H,
-    ];
-  });
+    ]
+  );
 }
 
 /** From one box to another, u 0..1 (already eased). */
