@@ -440,7 +440,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
               key={v.videoId}
               className="mf-home-fig-thumb"
               data-testid="mf-home-fig-thumb"
-              data-press="btn"
               href={youtubeAt(v.videoId, v.t)}
               target="_blank"
               rel="noopener noreferrer"

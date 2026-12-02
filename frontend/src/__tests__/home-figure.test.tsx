@@ -115,6 +115,9 @@ describe('HomeSourceFigure', () => {
     expect(thumbs[1]!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=vidB');
     fireEvent.click(thumbs[1]!);
     expect(onOpenVideo).toHaveBeenCalledWith('vidB');
+    // regression 2026-12-02: the app's press layer ([data-press]) sets position: relative and the
+    // thumbnails fell to 0 px inside the app; a thumbnail carries none
+    for (const t of thumbs) expect(t.hasAttribute('data-press')).toBe(false);
   });
 
   it('with the count, the picture is the number and says it', () => {

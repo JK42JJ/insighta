@@ -391,7 +391,9 @@ button.mf-home-date {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.mf-home-fig-thumb {
+/* no [data-press] on a thumbnail: the app's press layer makes it position: relative (regression
+   2026-12-02, the thumbnails fell to 0 px in the app); its own pressed look is here */
+.mf-home-fig .mf-home-fig-thumb {
   position: absolute;
   border-radius: 5px;
   overflow: hidden;
@@ -405,6 +407,9 @@ button.mf-home-date {
   opacity: 1;
   pointer-events: auto;
   transition-duration: 300ms;
+}
+.mf-home-fig[data-stage='1'] .mf-home-fig-thumb:active {
+  opacity: 0.7;
 }
 .mf-home-fig-thumb img {
   position: absolute;
