@@ -185,6 +185,8 @@ describe('source sheet', () => {
     const yt = FakeYt.all[0]!;
     expect(yt.opts.videoId).toBe(A);
     expect(yt.opts.playerVars).toMatchObject({ start: 200, controls: 1, playsinline: 1 });
+    // captions off by default (James 2026-12-02)
+    expect(yt.opts.playerVars).toMatchObject({ cc_load_policy: 0 });
     act(() => yt.opts.events.onReady!({ target: yt }));
     // nothing plays before the sheet is in view; the thumbnail gives way to the ready player
     expect(shownYt()).toBe(true);

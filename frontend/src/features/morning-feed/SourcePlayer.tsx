@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { PlayRanges, type PlayRange } from '@/features/morning-feed/play-range';
 import { PlaySeconds } from '@/features/morning-feed/play-seconds';
 import { useWatchReporter, YT_STATE_PLAYING } from '@/features/morning-feed/use-watch-reporter';
-import { loadYouTubeApi, type YtPlayer } from '@/features/morning-feed/youtube-iframe-api';
+import {
+  CAPTIONS_OFF_VARS,
+  loadYouTubeApi,
+  takeCaptionsOff,
+  type YtPlayer,
+} from '@/features/morning-feed/youtube-iframe-api';
 
 /*
  * The source sheet's one YouTube player: the same iframe for every source tapped in this article,
@@ -172,6 +177,7 @@ export function SourcePlayer({ target, live, handle, onWatched, onRange }: Props
             autoplay: 0,
             start: Math.max(0, Math.floor(first.t)),
             origin: window.location.origin,
+            ...CAPTIONS_OFF_VARS,
           },
           events: {
             onReady: (e) => {
@@ -195,6 +201,7 @@ export function SourcePlayer({ target, live, handle, onWatched, onRange }: Props
               if (!alive) return;
               if (e.data === YT_STATE_CUED) arrived();
               if (e.data === YT_STATE_PLAYING) {
+                takeCaptionsOff(instance);
                 // a start that was on its way while the sheet got small or left
                 if (!liveRef.current) {
                   instance?.pauseVideo();

@@ -102,27 +102,23 @@ afterEach(() => {
 });
 
 describe('HomeSourceFigure', () => {
-  it('each evidence thumbnail opens its video at the cited second', () => {
-    const onOpenVideo = vi.fn();
-    render(
-      <HomeSourceFigure
-        briefKey="기술/개발|2026-12-02"
-        seen={1695}
-        evidence={EVIDENCE}
-        onOpenVideo={onOpenVideo}
-      />
-    );
+  it('thumbnails carry no words and do not leave the app (James 2026-12-02)', () => {
+    render(<HomeSourceFigure briefKey="기술/개발|2026-12-02" seen={1695} evidence={EVIDENCE} />);
     const thumbs = screen.getAllByTestId('mf-home-fig-thumb');
     expect(thumbs).toHaveLength(2);
-    expect(thumbs[0]!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=vidA&t=95s');
-    expect(thumbs[0]!.getAttribute('target')).toBe('_blank');
-    expect(thumbs[0]!.textContent).toBe('채널 가 · 1:35');
-    expect(thumbs[1]!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=vidB');
-    fireEvent.click(thumbs[1]!);
-    expect(onOpenVideo).toHaveBeenCalledWith('vidB');
-    // regression 2026-12-02: the app's press layer ([data-press]) sets position: relative and the
-    // thumbnails fell to 0 px inside the app; a thumbnail carries none
-    for (const t of thumbs) expect(t.hasAttribute('data-press')).toBe(false);
+    for (const t of thumbs) {
+      expect(t.tagName).toBe('SPAN');
+      expect(t.hasAttribute('href')).toBe(false);
+      expect(t.textContent).toBe('');
+      expect(t.hasAttribute('aria-label')).toBe(false);
+      // regression 2026-12-02: the app's press layer ([data-press]) sets position: relative
+      expect(t.hasAttribute('data-press')).toBe(false);
+    }
+  });
+
+  it('the number stands at first: the thumbnails wait for a tap (James 2026-12-02)', () => {
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
+    expect(screen.getByTestId('mf-home-fig').getAttribute('data-stage')).toBe('0');
   });
 
   it('with the count, the picture is the number and says it', () => {

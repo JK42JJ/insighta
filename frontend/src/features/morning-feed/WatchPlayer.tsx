@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useWatchReporter } from '@/features/morning-feed/use-watch-reporter';
-import { loadYouTubeApi, type YtPlayer } from '@/features/morning-feed/youtube-iframe-api';
+import {
+  CAPTIONS_OFF_VARS,
+  loadYouTubeApi,
+  takeCaptionsOff,
+  type YtPlayer,
+} from '@/features/morning-feed/youtube-iframe-api';
 
 /*
  * The one YouTube IFrame player of the watch screen (design 수정 4). It is created once and kept
@@ -133,6 +138,7 @@ export function WatchPlayer({
             controls: 1,
             autoplay: 0,
             origin: window.location.origin,
+            ...CAPTIONS_OFF_VARS,
           },
           events: {
             onReady: (e) => {
@@ -222,6 +228,7 @@ export function WatchPlayer({
             onStateChange: (e) => {
               if (!alive) return;
               reporterRef.current.onState(e.data);
+              if (e.data === YT_PLAYING) takeCaptionsOff(instance);
               if (e.data === YT_PLAYING && loaded) cb.current.onPlaying?.(loaded);
             },
             onAutoplayBlocked: () => {

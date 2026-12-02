@@ -612,18 +612,6 @@ export function MorningWatch({
           }
           evidence={evidence}
           seen={seen}
-          onOpenEvidence={(cell, videoId) => {
-            const h = home.pages[cell];
-            if (!h) return;
-            // a thumbnail of the home's number picture opens its video on YouTube (design v9)
-            void postUsageEvent({
-              kind: 'evidence_open',
-              cell,
-              date: h.seenDate,
-              video_id: videoId,
-              value: 'home',
-            });
-          }}
           onOpenPage={(cell, via) => {
             const h = home.pages[cell];
             if (!h) return;

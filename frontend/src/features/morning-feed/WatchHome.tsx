@@ -92,8 +92,6 @@ export interface WatchHomeProps {
   evidence?: Record<string, HomeEvidence[]>;
   /** Videos each domain's shown brief was made from (the server's count), where known. */
   seen?: Record<string, number>;
-  /** An evidence thumbnail of the picture was opened (its video on YouTube). */
-  onOpenEvidence?: (cell: string, videoId: string) => void;
 }
 
 /** One word of the headline. */
@@ -467,7 +465,6 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             seen={p.seen?.[shown]}
             evidence={p.evidence[shown] ?? []}
             hidden={!ready}
-            onOpenVideo={(videoId) => p.onOpenEvidence?.(shown, videoId)}
           />
         ) : null}
         <div className="mf-home-chips" ref={chipsEl} style={{ visibility: vis }}>

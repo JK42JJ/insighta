@@ -17,6 +17,23 @@ export interface YtPlayer {
   playVideo(): void;
   pauseVideo(): void;
   destroy(): void;
+  /** Not in the documented API; present on the player and used to take the captions off. */
+  unloadModule?(name: string): void;
+}
+
+/**
+ * Captions off by default in every player of the app (James 2026-12-02). cc_load_policy 0 asks
+ * for no captions; an account or language setting can still turn them on when the video starts,
+ * so takeCaptionsOff is called again whenever a video starts playing.
+ */
+export const CAPTIONS_OFF_VARS = { cc_load_policy: 0 } as const;
+export function takeCaptionsOff(p: { unloadModule?(name: string): void } | null | undefined): void {
+  try {
+    p?.unloadModule?.('captions');
+    p?.unloadModule?.('cc');
+  } catch {
+    // the player may be gone; captions are then not shown either
+  }
 }
 
 export interface YtApi {

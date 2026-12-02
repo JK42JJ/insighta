@@ -28,8 +28,6 @@
   --h-fig-cell-foot: #b9c0cc;
   --h-fig-ev-light: #93a9dd;
   --h-fig-thumb: #e2dfd6;
-  --h-fig-cap: #ffffff;
-  --h-fig-cap-bg: rgba(20, 26, 36, 0.74);
   /* the ground's colour per domain (design 2026-11-25) */
   --h-tint-tech: #a9b8da;
   --h-tint-biz: #a7c2c9;
@@ -421,22 +419,6 @@ button.mf-home-date {
   height: 100%;
   object-fit: cover;
   filter: saturate(0.6);
-}
-.mf-home-fig-cap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 2px 6px;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 500;
-  color: var(--h-fig-cap);
-  background: var(--h-fig-cap-bg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {
   .mf-home-fig-thumb {

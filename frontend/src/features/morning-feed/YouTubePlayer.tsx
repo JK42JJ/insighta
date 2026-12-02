@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useWatchReporter } from '@/features/morning-feed/use-watch-reporter';
+import { CAPTIONS_OFF_VARS, takeCaptionsOff } from '@/features/morning-feed/youtube-iframe-api';
 
 /*
  * The video area of a live card: one YouTube IFrame player (16:9), muted autoplay once the card
@@ -18,6 +19,7 @@ interface YtPlayer {
   playVideo(): void;
   pauseVideo(): void;
   destroy(): void;
+  unloadModule?(name: string): void;
 }
 interface YtApi {
   Player: new (
@@ -161,6 +163,7 @@ export function YouTubePlayer({
             mute: 1,
             autoplay: 1,
             origin: window.location.origin,
+            ...CAPTIONS_OFF_VARS,
           },
           events: {
             onReady: (e) => {
@@ -225,6 +228,7 @@ export function YouTubePlayer({
             onError: () => alive && setFailed(true),
             onStateChange: (e) => {
               if (alive) reporter.onState(e.data);
+              if (e.data === PLAYING) takeCaptionsOff(player.current);
             },
           },
         });

@@ -546,7 +546,6 @@ export function MorningWatchR3Fixture({
                 Object.keys(pages).map((c, i) => [c, pr.homeV9 ? 1695 : FIXTURE_SEEN[i % 3]!])
               )
         }
-        onOpenEvidence={() => undefined}
       />
     );
   } else if (screen === 'boot') {

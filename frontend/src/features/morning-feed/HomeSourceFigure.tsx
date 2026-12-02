@@ -12,8 +12,7 @@ import {
   thumbBoxes,
   type Box,
 } from '@/features/morning-feed/home-figure-model';
-import { secondLabel, type HomeEvidence } from '@/features/morning-feed/home-source-model';
-import { youtubeAt } from '@/features/morning-feed/watch-page-model';
+import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import './watch-home.css';
 
 /*
@@ -23,11 +22,11 @@ import './watch-home.css';
  * to both sides and downwards like a ground. The brief's evidence videos are coloured cells among
  * them, spread along the number.
  *
- * Motion: when a brief is first shown on this visit the number appears (450 ms), then the other
- * cells fade and the coloured cells grow into the evidence videos' thumbnails (750 ms), stay
- * (1.3 s) and go back into the number (750 ms); then it stands still. A later brief only fades
- * in. A tap on the picture changes between the number and the thumbnails. A thumbnail opens its
- * video on YouTube at the second the brief cites. Reduced motion: drawn at once. A brief without
+ * Motion: the number fades in (450 ms) and stands; nothing moves by itself (James 2026-12-02:
+ * the design's automatic number -> thumbnails -> number is not used). A tap on the picture
+ * changes between the number and the evidence thumbnails (750 ms). The thumbnails carry no words
+ * and do not leave the app (not to YouTube); what a tap on one opens is not decided yet.
+ * Reduced motion: drawn at once. A brief without
  * the number (the server gives none) shows nothing here: the design has no other screen for it
  * (James 2026-12-02; a thumbnails-only stand-in was shipped for a few hours and taken out).
  * Colours are the home's tokens (watch-home.css), read from the element.
@@ -49,9 +48,7 @@ const FONT_WAIT_MS = 1500;
 /** The design starts the picture this long after the screen opened (componentDidMount 350 ms). */
 const START_MS = 350;
 const INTRO_MS = 450;
-const HOLD_BEFORE_MS = 450;
 const MORPH_MS = 750;
-const HOLD_MS = 1300;
 /** Under the number's foot: the cells fade to this, and a short reflection. */
 const FOOT_ALPHA = 0.55;
 const REFLECT_ALPHA = 0.34;
@@ -72,8 +69,6 @@ export interface HomeSourceFigureProps {
   evidence: HomeEvidence[];
   /** The home is not drawn yet (its fonts): the picture waits with it. */
   hidden?: boolean;
-  /** A thumbnail was opened (its video on YouTube). */
-  onOpenVideo?: (videoId: string) => void;
 }
 
 interface Tones {
@@ -351,22 +346,10 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
         draw({ a: 0, b: 0, u: 1, intro: 1 });
         return;
       }
-      const full = !played.current && count > 0;
+      // the number fades in and stands; no automatic number -> thumbnails -> number, the reader
+      // taps the number to see the thumbnails (James 2026-12-02)
       played.current = true;
-      run(0, 0, INTRO_MS, true, () => {
-        if (!full) return;
-        wait(HOLD_BEFORE_MS, () => {
-          shown.current = 1;
-          setStage(1);
-          run(0, 1, MORPH_MS, false, () =>
-            wait(HOLD_MS, () => {
-              shown.current = 0;
-              setStage(0);
-              run(1, 0, MORPH_MS, false);
-            })
-          );
-        });
-      });
+      run(0, 0, INTRO_MS, true);
     };
     const font = fontOf(host, 100);
     const loaded = document.fonts?.load ? document.fonts.load(font, '0123456789,') : null;
@@ -450,17 +433,13 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
           const b = thumbs[k];
           if (!b) return null;
           const thumb = youtubeThumb(v.videoId);
-          const cap = v.channel + (v.t != null ? ' · ' + secondLabel(v.t) : '');
           return (
-            <a
+            // a thumbnail does not leave the app (James 2026-12-02: not to YouTube); what a tap on
+            // it opens is not decided yet, so for now it does nothing of its own
+            <span
               key={v.videoId}
               className="mf-home-fig-thumb"
               data-testid="mf-home-fig-thumb"
-              href={youtubeAt(v.videoId, v.t)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={v.title}
-              tabIndex={stage === 1 ? 0 : -1}
               style={{
                 left: b[0] + 'px',
                 top: b[1] + 'px',
@@ -468,11 +447,10 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
                 height: b[3] + 'px',
                 transitionDelay: stage === 1 && known ? 400 + k * 30 + 'ms' : '0ms',
               }}
-              onClick={() => p.onOpenVideo?.(v.videoId)}
             >
+              {/* no words on the thumbnail (James 2026-12-02) */}
               {thumb ? <img src={thumb} alt="" draggable={false} /> : null}
-              <span className="mf-home-fig-cap">{cap}</span>
-            </a>
+            </span>
           );
         })}
       </div>
