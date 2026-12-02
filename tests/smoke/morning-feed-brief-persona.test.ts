@@ -113,10 +113,11 @@ describe('brief persona', () => {
       }
     });
 
-    it('offered only to the morning-cards test accounts', () => {
+    it('offered to every signed-in reader (James 2026-12-02), never without one', () => {
       expect(isBriefPersonaOffered(USER)).toBe(true);
-      expect(isBriefPersonaOffered(OTHER)).toBe(false);
+      expect(isBriefPersonaOffered(OTHER)).toBe(true);
       expect(isBriefPersonaOffered(null)).toBe(false);
+      expect(isBriefPersonaOffered('')).toBe(false);
     });
 
     it('persona_change is a usage event kind', () => {
@@ -161,15 +162,19 @@ describe('brief persona', () => {
       expect(await createBriefOwnerResolver(db, USER).ownerFor(BIZ, DATE, NOW)).toBe(GENERAL);
     });
 
-    it('nothing configured or not offered: no db read at all', async () => {
+    it('nothing configured: no db read at all', async () => {
       delete process.env['MORNING_BRIEF_PERSONA_OWNERS'];
       const a = fakeDb({ persona: 'independent', pages: { [INDEPENDENT]: { [BIZ]: [DATE] } } });
       expect(await createBriefOwnerResolver(a.db, USER).ownerFor(BIZ, DATE, NOW)).toBe(GENERAL);
       expect(a.calls).toHaveLength(0);
+    });
+
+    it('any signed-in reader who chose a persona reads its brief (2026-12-02)', async () => {
       process.env['MORNING_BRIEF_PERSONA_OWNERS'] = JSON.stringify({ independent: INDEPENDENT });
       const b = fakeDb({ persona: 'independent', pages: { [INDEPENDENT]: { [BIZ]: [DATE] } } });
-      expect(await createBriefOwnerResolver(b.db, OTHER).ownerFor(BIZ, DATE, NOW)).toBe(GENERAL);
-      expect(b.calls).toHaveLength(0);
+      expect(await createBriefOwnerResolver(b.db, OTHER).ownerFor(BIZ, DATE, NOW)).toBe(
+        INDEPENDENT
+      );
     });
 
     it('reads the persona once per resolver', async () => {
@@ -295,13 +300,12 @@ describe('brief persona', () => {
       await app.close();
     });
 
-    it('not offered: GET general/false without a read, PUT 404', async () => {
-      const { db, calls } = fakeDb({ persona: 'company' });
+    it('any signed-in reader: GET their persona and offered, PUT saves (2026-12-02)', async () => {
+      const { db } = fakeDb({ persona: 'company' });
       const app = await build(db, OTHER);
       const res = await app.inject({ method: 'GET', url: `${BASE}/persona` });
-      expect(res.json()).toEqual({ status: 'ok', data: { persona: 'general', offered: false } });
-      expect((await put(app, 'company')).statusCode).toBe(404);
-      expect(calls).toHaveLength(0);
+      expect(res.json()).toEqual({ status: 'ok', data: { persona: 'company', offered: true } });
+      expect((await put(app, 'independent')).statusCode).toBe(200);
       await app.close();
     });
 

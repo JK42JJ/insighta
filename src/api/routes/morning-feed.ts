@@ -533,8 +533,8 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
       }
     );
 
-    // Brief persona (decision 2026-11-30): offered to the test accounts only; everyone else reads
-    // 'general' with offered false and may not change it (PUT 404).
+    // Brief persona: offered to every signed-in reader (James 2026-12-02; the test accounts only
+    // before). Not offered = 'general' with offered false and no change (PUT 404).
     fastify.get(
       '/persona',
       { onRequest: [flagGate, fastify.authenticate] },

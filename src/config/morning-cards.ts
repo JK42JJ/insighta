@@ -166,14 +166,15 @@ export function briefOwnerFor(viewerId: string, env: NodeJS.ProcessEnv = process
 }
 
 /**
- * The brief persona setting is offered (decision 2026-11-30) only to the morning-cards test
- * accounts for now; nobody else sees it or is read by it.
+ * The brief persona setting is offered to every signed-in reader (James 2026-12-02: "모든 사용자가
+ * 확인 가능해야함. 페르소나 포함"; it was the morning-cards test accounts only, decision 2026-11-30).
+ * A persona cell without a persona brief still shows the general one (createBriefOwnerResolver).
  */
 export function isBriefPersonaOffered(
   userId: string | null | undefined,
-  env: NodeJS.ProcessEnv = process.env
+  _env: NodeJS.ProcessEnv = process.env
 ): boolean {
-  return isMorningCardsTestUser(userId, env);
+  return typeof userId === 'string' && userId.length > 0;
 }
 
 export function isBriefPersona(v: unknown): v is BriefPersona {

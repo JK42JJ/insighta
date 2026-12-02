@@ -113,7 +113,8 @@ async function main(): Promise<void> {
       page.headline,
       JSON.stringify(page.core),
       JSON.stringify(page.note),
-      JSON.stringify(page.videos)
+      JSON.stringify(page.videos),
+      page.funnel ? JSON.stringify(page.funnel) : null
     );
     const back = await db.$queryRawUnsafe<ExistingRow[]>(
       `SELECT headline, core, note, videos FROM public.morning_pages

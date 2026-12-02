@@ -75,6 +75,18 @@ describe('validatePage', () => {
       bad((q) => (q['videos'][0].duration_sec = v), /duration_sec/);
     }
   });
+  it('keeps the runner count of the brief (funnel.seen), refuses another shape', () => {
+    const p = goodPage();
+    p['funnel'] = { seen: 675 };
+    expect(validatePage(p)).toEqual(p);
+    const none = goodPage();
+    none['funnel'] = null;
+    expect(validatePage(none)).toEqual(goodPage());
+    for (const v of [0, -3, 1.5, '675', null, 100_001]) {
+      bad((q) => (q['funnel'] = { seen: v }), /funnel\.seen/);
+    }
+    bad((q) => (q['funnel'] = 675), /funnel must be an object/);
+  });
 });
 
 function fakeDb(handler: (sql: string, params: unknown[]) => unknown[]) {
@@ -238,6 +250,7 @@ describe('page readers', () => {
   it('readPage and listPages', async () => {
     const one = fakeDb(() => [pageRow(CELL, '2026-11-13', 'tech')]);
     expect((await readPage(one.db, USER, CELL, '2026-11-13'))?.domain).toBe(CELL);
+    expect((await readPage(one.db, USER, CELL, '2026-11-13'))?.funnel).toBeUndefined();
     const none = fakeDb(() => []);
     expect(await readPage(none.db, USER, CELL, '2026-11-13')).toBeNull();
     await expect(readPage(none.db, USER, 'x', '2026-11-13')).rejects.toThrow(FeedValidationError);
@@ -570,5 +583,20 @@ describe('shared brief: owner vs viewer, participants, feedback, events', () => 
     expect((await post(app, '/events', { kind: 'home_open' })).statusCode).toBe(404);
     expect((await post(app, '/pages/feedback', {})).statusCode).toBe(404);
     await app.close();
+  });
+});
+
+describe('the runner count on a read page (home number picture, 2026-12-02)', () => {
+  it('is read with the page, and left out when it does not read as a count', async () => {
+    const counted = fakeDb(() => [
+      { ...pageRow(CELL, '2026-11-13', 'tech'), funnel: { seen: 604 } },
+    ]);
+    const page = await readPage(counted.db, USER, CELL, '2026-11-13');
+    expect(page?.funnel).toEqual({ seen: 604 });
+    expect(counted.queries[0]!.sql).toContain('p.funnel');
+    const odd = fakeDb(() => [{ ...pageRow(CELL, '2026-11-13', 'tech'), funnel: { seen: 'x' } }]);
+    const kept = await readPage(odd.db, USER, CELL, '2026-11-13');
+    expect(kept?.headline).toBe('tech');
+    expect(kept?.funnel).toBeUndefined();
   });
 });

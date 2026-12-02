@@ -25,13 +25,13 @@ export interface HiddenState {
 /**
  * Re-import of a page: INSERT ... ON CONFLICT DO UPDATE. hidden_at / hidden_reason are deliberately
  * absent from the SET list, so re-importing a hidden page leaves it hidden.
- * Params: user_id, cell, seen_date, headline, core, note, videos.
+ * Params: user_id, cell, seen_date, headline, core, note, videos, funnel (jsonb or null).
  */
-export const UPSERT_PAGE_SQL = `INSERT INTO public.morning_pages (user_id, cell, seen_date, headline, core, note, videos, origin)
-       VALUES ($1::uuid, $2, $3::date, $4, $5::jsonb, $6::jsonb, $7::jsonb, 'import')
+export const UPSERT_PAGE_SQL = `INSERT INTO public.morning_pages (user_id, cell, seen_date, headline, core, note, videos, funnel, origin)
+       VALUES ($1::uuid, $2, $3::date, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'import')
        ON CONFLICT (user_id, cell, seen_date) DO UPDATE SET
          headline = EXCLUDED.headline, core = EXCLUDED.core, note = EXCLUDED.note,
-         videos = EXCLUDED.videos, origin = 'import', updated_at = now()`;
+         videos = EXCLUDED.videos, funnel = EXCLUDED.funnel, origin = 'import', updated_at = now()`;
 
 const STATE_COLUMNS = `user_id::text AS user_id, cell, to_char(seen_date, 'YYYY-MM-DD') AS seen_date,
        headline, to_char(hidden_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS hidden_at, hidden_reason`;

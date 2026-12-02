@@ -106,6 +106,8 @@ APPLY_FILES=(
   "prisma/migrations/morning-feed/011_brief_events.sql"
   # Brief persona per reader (no row = general; RLS on, no policy). IF NOT EXISTS -- idempotent.
   "prisma/migrations/morning-feed/012_brief_persona.sql"
+  # The runner's counts per brief (nullable jsonb, home number picture). IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/013_pages_funnel.sql"
   # Per-mandala learner context column (nullable jsonb, no reader/writer yet). IF NOT EXISTS -- idempotent.
   "prisma/migrations/mandala-context/001_context.sql"
   "prisma/migrations/mandala_embeddings/001_add_ivfflat_index.sql"

@@ -3579,6 +3579,8 @@ model morning_pages {
   core       Json
   note       Json
   videos     Json
+  /// Runner's counts for the brief, { seen } = videos its searches found (2026-12-02). Raw SQL DDL: prisma/migrations/morning-feed/013_pages_funnel.sql
+  funnel     Json?
   origin     String   @default("import") @db.VarChar(32)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)

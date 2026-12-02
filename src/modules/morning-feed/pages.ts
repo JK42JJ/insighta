@@ -71,6 +71,16 @@ export interface PageVideo {
   /** Length in whole seconds (YouTube contentDetails.duration); older pages may not have it. */
   duration_sec?: number;
 }
+/**
+ * How a brief was made, counted by the runner (2026-12-02, the home's number picture). `seen` =
+ * the videos its field's searches found (deduplicated), the source population (James).
+ */
+export interface PageFunnel {
+  seen: number;
+}
+/** A count larger than any day's searches can give: a mistake, not a number to draw. */
+export const FUNNEL_SEEN_MAX = 100_000;
+
 export interface Page {
   domain: string;
   seen_date: string;
@@ -78,6 +88,8 @@ export interface Page {
   core: PageCoreItem[];
   note: PageNoteSection[];
   videos: PageVideo[];
+  /** Absent on pages without the count (every page before 2026-12-02). */
+  funnel?: PageFunnel;
 }
 export interface PageSummary {
   domain: string;
@@ -258,7 +270,19 @@ export function validatePage(input: unknown): Page {
     };
   });
 
-  return { domain, seen_date: seen, headline, core, note, videos };
+  const funnel = validateFunnel(input['funnel']);
+  return { domain, seen_date: seen, headline, core, note, videos, ...(funnel ? { funnel } : {}) };
+}
+
+/** Optional `funnel`: { seen: whole number 1..FUNNEL_SEEN_MAX }; absent or null = none. */
+export function validateFunnel(raw: unknown): PageFunnel | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isObj(raw)) throw new FeedValidationError('funnel must be an object');
+  const seen = raw['seen'];
+  if (typeof seen !== 'number' || !Number.isInteger(seen) || seen < 1 || seen > FUNNEL_SEEN_MAX) {
+    throw new FeedValidationError(`funnel.seen must be a whole number 1..${FUNNEL_SEEN_MAX}`);
+  }
+  return { seen };
 }
 
 interface PageRow {
@@ -268,9 +292,17 @@ interface PageRow {
   core?: unknown;
   note?: unknown;
   videos?: unknown;
+  funnel?: unknown;
 }
 
 function rowToPage(r: PageRow): Page {
+  // a stored count that does not read as one is left out rather than failing the page
+  let funnel: PageFunnel | undefined;
+  try {
+    funnel = validateFunnel(r.funnel);
+  } catch {
+    funnel = undefined;
+  }
   return {
     domain: r.cell,
     seen_date: String(r.seen_date),
@@ -278,6 +310,7 @@ function rowToPage(r: PageRow): Page {
     core: (r.core ?? []) as PageCoreItem[],
     note: (r.note ?? []) as PageNoteSection[],
     videos: (r.videos ?? []) as PageVideo[],
+    ...(funnel ? { funnel } : {}),
   };
 }
 
@@ -295,7 +328,7 @@ export const HOME_DOMAIN_EVENT_KINDS: readonly string[] = [
   'past_open',
 ];
 
-const PAGE_COLUMNS = `p.cell, to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p.headline, p.core, p.note, p.videos`;
+const PAGE_COLUMNS = `p.cell, to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p.headline, p.core, p.note, p.videos, p.funnel`;
 
 /**
  * Watch home (decision 2026-11-14): `lastDomain` is the domain of the user's most recent watch
