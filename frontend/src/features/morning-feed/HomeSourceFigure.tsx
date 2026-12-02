@@ -46,6 +46,8 @@ const SHORT_GROWTH = 0.07;
 const FONT_WEIGHT = 700;
 const FONT_TRY_PX = 150;
 const FONT_WAIT_MS = 1500;
+/** The design starts the picture this long after the screen opened (componentDidMount 350 ms). */
+const START_MS = 350;
 const INTRO_MS = 450;
 const HOLD_BEFORE_MS = 450;
 const MORPH_MS = 750;
@@ -368,12 +370,13 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     };
     const font = fontOf(host, 100);
     const loaded = document.fonts?.load ? document.fonts.load(font, '0123456789,') : null;
+    const start = (): void => wait(played.current ? 0 : START_MS, go);
     if (loaded)
       void Promise.race([loaded, new Promise((r) => window.setTimeout(r, FONT_WAIT_MS))]).then(
-        go,
-        go
+        start,
+        start
       );
-    else go();
+    else start();
     // the number's font may come after the picture was laid out (a slow network, or the font's
     // stylesheet declared late): then lay the number out again in it, where the picture stands
     const relayout = (): void => {
