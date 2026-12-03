@@ -439,11 +439,13 @@ export function MorningWatchR3Fixture({
   const [fxPersona, setFxPersona] = useState<BriefPersona>('general');
   const [screen, setScreen] = useState(pr.screen);
   const [reacts, setReacts] = useState<Reaction[]>(pr.reacts ?? []);
+  /** A home thumbnail opened the article fixture at this video (design v9 2026-12-03). */
+  const [openAt, setOpenAt] = useState<string | undefined>(undefined);
 
   let body: JSX.Element;
   const account = { name: '[이름]', email: '[이메일]', onLogout: () => undefined };
   if (screen === 'page') {
-    const pg = (pr.article ? articleFixture : pageFixture) as MorningPage;
+    const pg = (pr.article || openAt ? articleFixture : pageFixture) as MorningPage;
     body = (
       <PageWithWatch
         frame={frame}
@@ -458,6 +460,7 @@ export function MorningWatchR3Fixture({
           onPick: () => setScreen('feed'),
         }))}
         shareUrl={window.location.href}
+        openAt={openAt}
         today={pg.seen_date}
         back={{ label: '홈', onBack: () => setScreen('home') }}
         onPast={() => setScreen('past')}
@@ -531,6 +534,12 @@ export function MorningWatchR3Fixture({
         onOpen={() => setScreen('feed')}
         onOpenPage={() => setScreen('page')}
         onPast={() => setScreen('past')}
+        onEvidence={(_cell, v) => {
+          setOpenAt(v.videoId);
+          setScreen('page');
+        }}
+        // fixture: no message is sent (Kakao checks the page's domain)
+        onKakao={(cell) => console.info('[fixture] kakao share', cell)}
         // the source picture: the article fixture's evidence videos under every domain
         evidence={Object.fromEntries(
           Object.keys(pages).map((c) => [

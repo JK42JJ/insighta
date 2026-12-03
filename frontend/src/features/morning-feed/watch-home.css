@@ -28,6 +28,10 @@
   --h-fig-cell-foot: #b9c0cc;
   --h-fig-ev-light: #93a9dd;
   --h-fig-thumb: #e2dfd6;
+  --h-thumb-line: rgba(20, 26, 36, 0.12);
+  --h-line: #e2dfd6;
+  --h-menu-shadow: rgba(20, 26, 36, 0.5);
+  --h-menu-on: #f7f5f0;
   /* the ground's colour per domain (design 2026-11-25) */
   --h-tint-tech: #a9b8da;
   --h-tint-biz: #a7c2c9;
@@ -152,27 +156,180 @@ button.mf-home-date {
 .mf-home-block {
   flex: none;
 }
-.mf-home-meta {
-  height: 18px;
-  margin-bottom: 14px;
-  font-size: 13px;
-  line-height: 18px;
-  white-space: nowrap;
-  display: flex;
-  gap: 8px;
-}
-.mf-home-meta-k {
-  font-weight: 700;
-  color: var(--h-accent);
+/* the empty home keeps the earlier gaps */
+.mf-home-gap-bottom {
+  flex: 6 1 0;
+  min-height: 20px;
 }
 .mf-home-meta-d {
   font-weight: 500;
   color: var(--h-sub);
 }
-/* what rolls the headline: from under the name to the button, the whole width */
+.mf-home-block-in {
+  display: flex;
+  flex-direction: column;
+  min-height: inherit;
+}
+/* the domain row (design v9 2026-12-03): persona menu, domain name, the date at the right end */
+.mf-home-meta {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 4;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.mf-home-meta-k {
+  font-weight: 600;
+  color: var(--h-accent);
+}
+.mf-home-day {
+  margin-left: auto;
+  margin-right: -10px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--h-sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-day:disabled {
+  cursor: default;
+}
+.mf-home-pd {
+  position: relative;
+  flex: none;
+}
+.mf-home-pd-btn {
+  height: 44px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  background: var(--h-clear);
+  color: var(--h-sub);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-pd-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--h-card);
+  box-shadow: 0 0 0 1px var(--h-line);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-pd-av .mf-persona-fig,
+.mf-home-pd-item-av .mf-persona-fig {
+  width: 100%;
+  height: 100%;
+}
+.mf-home-pd-chev {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+.mf-home-pd-chev[data-open] {
+  transform: rotate(180deg);
+}
+.mf-home-pd-menu {
+  position: absolute;
+  left: -10px;
+  top: 42px;
+  /* the design's 172 px; the app's longer persona names widen it */
+  min-width: 172px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--h-card);
+  box-shadow:
+    0 0 0 1px var(--h-line),
+    0 18px 34px -16px var(--h-menu-shadow);
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-pd-menu[data-open] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.mf-home-pd-item {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--h-clear);
+  font-family: inherit;
+  color: var(--h-fg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.mf-home-pd-item[data-on] {
+  background: var(--h-menu-on);
+}
+.mf-home-pd-item-av {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 17px;
+  background: var(--h-bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-pd-item-t {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-pd-item[data-on] .mf-home-pd-item-t {
+  font-weight: 700;
+}
+.mf-home-pd-item-ck {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--h-solid);
+}
+/* over the home while the persona menu is open: a touch elsewhere closes it */
+.mf-home-pd-away {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+/* the headline: from under the domain row to the end of its block, the whole width */
 .mf-home-roll {
-  margin-top: -14px;
-  padding: 14px 0 26px;
+  flex: 1 1 auto;
+  margin-top: 6px;
   cursor: pointer;
   /* up and down moves are the headline's own (a swipe changes the domain): no scroll or
      pull-to-refresh takes them */
@@ -196,31 +353,83 @@ button.mf-home-date {
   font-variant-numeric: lining-nums;
   font-synthesis: none;
 }
+/* the button row (design v9 2026-12-03): a dark line above, a pale one under */
+.mf-home-cta {
+  flex: none;
+  border-top: 1px solid var(--h-fg);
+  border-bottom: 1px solid var(--h-line);
+  display: flex;
+  align-items: center;
+}
 .mf-home-btn {
-  height: 54px;
-  min-width: 58%;
-  padding: 0 22px 0 26px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 0;
   border: 0;
-  border-radius: 27px;
-  background: var(--h-solid);
-  color: var(--h-on-solid);
+  background: var(--h-clear);
   font-family: inherit;
   font-size: 17px;
   font-weight: 700;
+  color: var(--h-fg);
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-start;
+  gap: 12px;
+  -webkit-tap-highlight-color: transparent;
 }
 .mf-home-arrow {
-  font-size: 20px;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 17px;
+  background: var(--h-solid);
+  color: var(--h-on-solid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
   font-weight: 500;
 }
-.mf-home-gap-bottom {
-  flex: 6 1 0;
-  min-height: 20px;
+.mf-home-cta-sep {
+  width: 1px;
+  height: 24px;
+  flex: none;
+  background: var(--h-line);
 }
+.mf-home-kakao {
+  height: 100%;
+  flex: none;
+  margin-right: -10px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--h-fg);
+  white-space: nowrap;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-kakao svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+}
+.mf-home-gap {
+  flex: 1 1 0;
+  min-height: 8px;
+}
+/* the domains (design v9 2026-12-03): words with a line under the chosen one, four to a row; on a
+   short screen one row of four and an arrow to the other four */
+/* the past list's domain chips (as before 2026-12-03) */
 .mf-home-chips {
   flex: none;
   display: grid;
@@ -252,6 +461,90 @@ button.mf-home-date {
   border-color: var(--h-accent);
   color: var(--h-accent);
   font-weight: 700;
+}
+/* the home's domains (design v9 2026-12-03): words with a line under the chosen one, four to a
+   row; on a short screen one row of four and an arrow to the other four */
+.mf-home-chips[data-rows] {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.mf-home-chips-view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.mf-home-chips-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-chips[data-rows='1'] .mf-home-chips-track {
+  width: 200%;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.mf-home-chips[data-rows] .mf-home-chip,
+.mf-home[data-narrow] .mf-home-chips[data-rows] .mf-home-chip {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-chips[data-rows] .mf-home-chip > span {
+  display: inline-block;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid var(--h-clear);
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--h-sub);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.mf-home-chips[data-rows] .mf-home-chip[data-on] > span {
+  font-weight: 700;
+  color: var(--h-fg);
+  border-bottom-color: var(--h-fg);
+}
+.mf-home-chips-more {
+  flex: none;
+  width: 32px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  color: var(--h-fg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-chips-more svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-chips-more[data-turned] svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-pd-menu,
+  .mf-home-pd-chev,
+  .mf-home-chips-track,
+  .mf-home-chips-more svg {
+    transition: none;
+  }
 }
 
 /*
@@ -370,47 +663,96 @@ button.mf-home-date {
   cursor: pointer;
 }
 
-/* The number picture (design "Insighta Home Concept v9" 10a, 2026-12-02): under the button, the
-   screen's full width, its own 170 px at the bottom of the room above the chips */
+/* The number picture (design "Insighta Home Concept v9" 10a, 2026-12-03 version): under the
+   button row, the screen's full width, its height from home-layout-model, the thumbnail row under
+   it */
 .mf-home-fig {
-  flex: 0 1 170px;
-  min-height: 0;
+  flex: none;
   margin: 0 -22px;
   position: relative;
 }
 .mf-home-fig-layer {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 170px;
+  inset: 0;
 }
 .mf-home-fig-canvas {
   display: block;
   width: 100%;
-  height: 170px;
+}
+.mf-home-strip {
+  height: 44px;
+  margin: 2px 22px 0;
+  display: flex;
+  align-items: center;
+}
+.mf-home-strip-view {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px;
+  margin: -4px;
+  box-sizing: border-box;
+}
+.mf-home-strip-row {
+  display: flex;
+  gap: 6px;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-strip-arrow {
+  flex: none;
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  color: var(--h-fg);
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: opacity 0.25s ease;
   -webkit-tap-highlight-color: transparent;
 }
+.mf-home-strip-arrow:first-child {
+  justify-content: flex-start;
+}
+.mf-home-strip-arrow:last-child {
+  justify-content: flex-end;
+}
+.mf-home-strip-arrow:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
+.mf-home-strip-arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* no [data-press] on a thumbnail: the app's press layer makes it position: relative (regression
-   2026-12-02, the thumbnails fell to 0 px in the app); its own pressed look is here */
+   2026-12-02); its own pressed look is here */
 .mf-home-fig .mf-home-fig-thumb {
-  position: absolute;
+  flex: none;
+  position: relative;
+  padding: 0;
+  border: 0;
   border-radius: 5px;
   overflow: hidden;
   background: var(--h-fig-thumb);
-  box-shadow: 0 0 0 1.5px var(--h-dot-dark);
+  box-shadow: 0 0 0 1px var(--h-thumb-line);
+  cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease;
+  transition-property: opacity;
+  transition-timing-function: ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.mf-home-fig[data-stage='1'] .mf-home-fig-thumb {
+.mf-home-fig .mf-home-fig-thumb[data-on] {
   opacity: 1;
   pointer-events: auto;
-  transition-duration: 300ms;
 }
-.mf-home-fig[data-stage='1'] .mf-home-fig-thumb:active {
-  opacity: 0.7;
+.mf-home-fig .mf-home-fig-thumb[data-on]:active {
+  transform: scale(0.95);
 }
 .mf-home-fig-thumb img {
   position: absolute;
@@ -418,10 +760,11 @@ button.mf-home-date {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.6);
+  filter: saturate(0.75);
 }
 @media (prefers-reduced-motion: reduce) {
-  .mf-home-fig-thumb {
+  .mf-home-fig-thumb,
+  .mf-home-strip-row {
     transition: none;
   }
 }

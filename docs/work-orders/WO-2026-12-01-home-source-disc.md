@@ -1,6 +1,6 @@
 ---
 id: WO-2026-12-01-home-source-disc
-status: in-progress
+status: in-progress  # 12-02 16:50 handoff: docs/handoffs/home-v9-number-picture-2026-12-02.md (main checkout)
 owner: insighta-session
 opened: 2026-12-01
 ---

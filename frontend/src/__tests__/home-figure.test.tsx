@@ -107,18 +107,20 @@ describe('HomeSourceFigure', () => {
     const thumbs = screen.getAllByTestId('mf-home-fig-thumb');
     expect(thumbs).toHaveLength(2);
     for (const t of thumbs) {
-      expect(t.tagName).toBe('SPAN');
+      expect(t.tagName).toBe('BUTTON');
       expect(t.hasAttribute('href')).toBe(false);
       expect(t.textContent).toBe('');
-      expect(t.hasAttribute('aria-label')).toBe(false);
       // regression 2026-12-02: the app's press layer ([data-press]) sets position: relative
       expect(t.hasAttribute('data-press')).toBe(false);
     }
   });
 
-  it('the number stands at first: the thumbnails wait for a tap (James 2026-12-02)', () => {
+  it('the number stands; a tap on it changes nothing (design 2026-12-03: the row is always there)', () => {
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
-    expect(screen.getByTestId('mf-home-fig').getAttribute('data-stage')).toBe('0');
+    const canvas = screen.getByTestId('mf-home-fig-canvas');
+    fireEvent.click(canvas);
+    expect(screen.getAllByTestId('mf-home-fig-thumb')).toHaveLength(2);
+    expect(canvas.getAttribute('role')).toBe('img');
   });
 
   it('with the count, the picture is the number and says it', () => {
@@ -136,9 +138,9 @@ describe('HomeSourceFigure', () => {
     expect(screen.getByTestId('mf-home-fig').getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('no room (a short screen): nothing is shown', () => {
+  it('no room (not laid out yet): nothing is shown', () => {
     render(<HomeSourceFigure briefKey="k" seen={12} evidence={EVIDENCE} />);
-    // jsdom lays nothing out: the room is 0 px
+    // jsdom lays nothing out: the width is 0 px
     expect(screen.getByTestId('mf-home-fig').getAttribute('aria-hidden')).toBe('true');
   });
 });

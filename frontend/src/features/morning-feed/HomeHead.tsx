@@ -17,6 +17,7 @@ export function HomeHead({
   onDate,
   hidden = false,
   dateRef,
+  withDate = true,
 }: {
   account?: R3AccountView;
   onAccount: () => void;
@@ -27,6 +28,8 @@ export function HomeHead({
   /** The date row keeps its place until the fonts are in. */
   hidden?: boolean;
   dateRef?: Ref<HTMLDivElement>;
+  /** false = the date is drawn elsewhere (the home's domain row, design v9 2026-12-03). */
+  withDate?: boolean;
 }): JSX.Element {
   const label = <span data-testid="mf-home-seen">{seenDateLabel(day)}</span>;
   return (
@@ -43,38 +46,40 @@ export function HomeHead({
         </button>
         {account ? <AccountButton account={account} onOpen={onAccount} /> : null}
       </div>
-      <div
-        className="mf-home-date-row"
-        ref={dateRef}
-        style={{ visibility: hidden ? 'hidden' : 'visible' }}
-      >
-        {onDate ? (
-          <button
-            type="button"
-            className="mf-home-date"
-            data-press="soft"
-            data-testid="mf-home-past"
-            onClick={onDate}
-          >
-            {label}
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 14 14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+      {withDate ? (
+        <div
+          className="mf-home-date-row"
+          ref={dateRef}
+          style={{ visibility: hidden ? 'hidden' : 'visible' }}
+        >
+          {onDate ? (
+            <button
+              type="button"
+              className="mf-home-date"
+              data-press="soft"
+              data-testid="mf-home-past"
+              onClick={onDate}
             >
-              <path d="M3 5l4 4 4-4" />
-            </svg>
-          </button>
-        ) : (
-          <div className="mf-home-date">{label}</div>
-        )}
-      </div>
+              {label}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 5l4 4 4-4" />
+              </svg>
+            </button>
+          ) : (
+            <div className="mf-home-date">{label}</div>
+          )}
+        </div>
+      ) : null}
     </>
   );
 }

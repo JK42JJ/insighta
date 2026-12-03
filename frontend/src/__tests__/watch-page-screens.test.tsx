@@ -249,7 +249,8 @@ describe('daily home routing', () => {
     fireEvent.click(screen.getByTestId('mf-home-past'));
     expect(onPast).toHaveBeenLastCalledWith('기술/개발', '2026-11-14');
     // above the headline: the chosen domain's name alone
-    expect(screen.getByTestId('mf-home-meta').textContent).toBe('기술·개발');
+    // the domain row also carries the date and the persona (design v9 2026-12-03): the name itself
+    expect(screen.getByTestId('mf-home-domain').textContent).toBe('기술·개발');
     expect(document.body.textContent).not.toContain('오늘 ·');
     expect(document.body.textContent).not.toContain('지난 브리프');
     // Insighta is a button with the head's press feel and stays on the home

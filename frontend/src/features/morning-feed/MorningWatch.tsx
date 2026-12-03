@@ -52,6 +52,9 @@ import {
   type BriefAddress,
 } from '@/features/morning-feed/brief-address';
 import { recordBriefEvent } from '@/features/morning-feed/brief-events';
+import { toast } from '@/shared/ui/sonner';
+import { shareToKakao } from '@/features/morning-feed/kakao-share';
+import { SHARE_COPIED, SHARE_FAILED, shareBrief } from '@/features/morning-feed/share-brief';
 import { createBriefCache, type BriefCache } from '@/features/morning-feed/brief-cache';
 import { useBriefPersona } from '@/features/morning-feed/brief-persona';
 import { loadBriefFonts } from '@/features/morning-feed/watch-home-fonts';
@@ -137,8 +140,11 @@ type Screen =
       positions: number[];
     }
   | { kind: 'insight'; goal: FeedCell }
-  /** 한 장 of a domain and seen date (from the home or the past list, with its headline). */
-  | { kind: 'page'; cell: string; date: string; headline: string }
+  /**
+   * 한 장 of a domain and seen date (from the home or the past list, with its headline); `video` =
+   * opened from a home thumbnail: the first line citing it, with the player (James 2026-12-03).
+   */
+  | { kind: 'page'; cell: string; date: string; headline: string; video?: string }
   /** 지난 장 목록, starting at a domain; `from` = the date being looked at when it was opened. */
   | { kind: 'past'; cell: string; from: string };
 
@@ -185,9 +191,9 @@ export function MorningWatch({
   }, []);
   /** The domain of the brief opened last: what the home shows when it is back. */
   const [lastRead, setLastRead] = useState<string | undefined>(linked?.cell);
-  const openPage = (cell: string, date: string, headline: string): void => {
+  const openPage = (cell: string, date: string, headline: string, video?: string): void => {
     setLastRead(cell);
-    setScreen({ kind: 'page', cell, date, headline });
+    setScreen({ kind: 'page', cell, date, headline, ...(video ? { video } : {}) });
   };
   const [connecting, setConnecting] = useState(false);
   // today's state per goal, moved on locally with each batch and answer so no reload is needed
@@ -612,6 +618,40 @@ export function MorningWatch({
           }
           evidence={evidence}
           seen={seen}
+          onEvidence={(cell, v) => {
+            const h = home.pages[cell];
+            if (!h) return;
+            recordBriefEvent('headline_select', {
+              cell,
+              seenDate: h.seenDate,
+              value: 'evidence',
+              videoId: v.videoId,
+            });
+            openPage(cell, h.seenDate, h.headline, v.videoId);
+          }}
+          onKakao={(cell) => {
+            const h = home.pages[cell];
+            if (!h) return;
+            const url = shareUrlOf(cell, h.seenDate);
+            void shareToKakao({
+              headline: h.headline,
+              domain: shortOf(cell),
+              date: h.seenDate,
+              url,
+            }).then((sent) => {
+              if (sent) {
+                recordBriefEvent('share', { cell, seenDate: h.seenDate, value: 'kakao' });
+                return;
+              }
+              // the SDK could not be read (offline, blocked): the system's share sheet or a copy
+              void shareBrief(h.headline, url).then((r) => {
+                if (r === 'shared' || r === 'copied')
+                  recordBriefEvent('share', { cell, seenDate: h.seenDate, value: r });
+                if (r === 'copied') toast(SHARE_COPIED);
+                else if (r === 'failed') toast(SHARE_FAILED);
+              });
+            });
+          }}
           onOpenPage={(cell, via) => {
             const h = home.pages[cell];
             if (!h) return;
@@ -682,6 +722,7 @@ export function MorningWatch({
           title={shortOf(screen.cell)}
           date={screen.date}
           headline={screen.headline}
+          video={screen.video}
           briefs={briefs}
           today={dayToday}
           shortOf={shortOf}
@@ -1004,6 +1045,7 @@ function LivePage({
   title,
   date,
   headline,
+  video,
   briefs,
   today,
   shortOf,
@@ -1021,6 +1063,8 @@ function LivePage({
   date: string;
   /** The headline handed over by the home or the past list: drawn before the brief is read. */
   headline: string;
+  /** Opened from a home thumbnail: the first line citing this video, with the player. */
+  video?: string;
   /** Briefs kept for the visit: a kept one is shown at once and not read again. */
   briefs: BriefCache;
   today: string;
@@ -1075,6 +1119,7 @@ function LivePage({
       order={order}
       {...other}
       shareUrl={shareUrlOf(cell, date)}
+      openAt={video}
       today={today}
       back={back}
       onPast={onPast}

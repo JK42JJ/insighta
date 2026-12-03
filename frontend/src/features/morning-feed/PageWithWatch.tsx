@@ -13,7 +13,11 @@ import type { WatchVerdict, WatchVideo } from '@/features/morning-feed/watch-lis
 import { MOTION, prefersReducedMotion } from '@/features/morning-feed/motion-tokens';
 import { PageWatch, type PageWatchCards } from '@/features/morning-feed/PageWatch';
 import { recordBriefEvent } from '@/features/morning-feed/brief-events';
-import { usedParts, type SentenceSource } from '@/features/morning-feed/brief-sentences';
+import {
+  firstCitation,
+  usedParts,
+  type SentenceSource,
+} from '@/features/morning-feed/brief-sentences';
 import type { PlayRange } from '@/features/morning-feed/play-range';
 import type { SourcePlayerHandle } from '@/features/morning-feed/SourcePlayer';
 import {
@@ -65,11 +69,18 @@ export interface PageWithWatchProps extends Omit<
   onEvidence?: (videoId: string, from: OpenFrom) => void;
   /** The source sheet's own usage records. */
   onSheet?: (e: SheetUsage) => void;
+  /**
+   * Opened from a home thumbnail (James 2026-12-03): once the brief is drawn, the first line
+   * citing this video is opened as if tapped, with that video in the player.
+   */
+  openAt?: string;
 }
 
 const shownOf = (s: Sheet): SentenceSource => s.sources[s.at]!;
 
 const WATCH_KEY = 'mfPageWatch';
+/** Frames to wait for the brief's sentences when it opens at a cited video. */
+const OPEN_AT_TRIES = 60;
 const SHEET_KEY = 'mfSourceSheet';
 
 /** The entry names the screen underneath, so the screens' own history sees no move. */
@@ -109,6 +120,7 @@ export function PageWithWatch({
   onJudge,
   onEvidence,
   onSheet,
+  openAt,
   ...page
 }: PageWithWatchProps): JSX.Element {
   const [watch, setWatch] = useState<{ videoId: string; t: number; key: number } | null>(null);
@@ -370,7 +382,7 @@ export function PageWithWatch({
       const cur = sheetRef.current;
       if (cur?.frozen) return;
       const { sources, sid, from } = tap;
-      const first = sources[0];
+      const first = sources[Math.min(Math.max(0, tap.at ?? 0), sources.length - 1)];
       if (!first) return;
       seq.current += 1;
       const key = seq.current;
@@ -389,7 +401,7 @@ export function PageWithWatch({
         key,
         tap: key,
         sources,
-        at: 0,
+        at: Math.min(Math.max(0, tap.at ?? 0), sources.length - 1),
         from,
         sid,
         form: 'base',
@@ -403,6 +415,39 @@ export function PageWithWatch({
     },
     [onEvidence, setSheet]
   );
+
+  // from a home thumbnail: the first line citing the video, as if it was tapped, once the brief
+  // is drawn (its sentence elements are there); a brief that cites it nowhere just opens
+  const opened = useRef(false);
+  const brief = page.page;
+  useEffect(() => {
+    if (!openAt || opened.current || !brief) return undefined;
+    const c = firstCitation(brief, openAt);
+    if (!c) {
+      opened.current = true;
+      return undefined;
+    }
+    let tries = 0;
+    let raf = 0;
+    const find = (): void => {
+      const el = scroll.current?.querySelector<HTMLElement>('[data-sid="' + c.sentence.id + '"]');
+      if (el) {
+        opened.current = true;
+        openSource({
+          sources: c.sentence.sources,
+          scope: c.sentence.scope,
+          from: c.from,
+          sid: c.sentence.id,
+          el,
+          at: c.at,
+        });
+        return;
+      }
+      if ((tries += 1) < OPEN_AT_TRIES) raf = requestAnimationFrame(find);
+    };
+    raf = requestAnimationFrame(find);
+    return () => cancelAnimationFrame(raf);
+  }, [openAt, brief, openSource]);
 
   /** The next or previous source of the same sentence, in the same player. */
   const turn = useCallback(

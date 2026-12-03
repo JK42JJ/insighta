@@ -174,6 +174,36 @@ export function briefSentences(page: Pick<MorningPage, 'core' | 'note'>): BriefS
   return [...t.core, ...t.note.flatMap((s) => s.paragraphs)].flatMap((p) => p.sentences);
 }
 
+/** The first sentence that cites a video, where it is and which of its sources the video is. */
+export interface Citation {
+  sentence: BriefSentence;
+  /** 'body' in the core, 'note' in the note (as a tap there would say). */
+  from: 'body' | 'note';
+  /** Index of the video among the sentence's sources. */
+  at: number;
+}
+
+/**
+ * Where a brief first cites a video, in reading order (home thumbnail -> that line with the
+ * player under it, James 2026-12-03); null when no sentence cites it.
+ */
+export function firstCitation(
+  page: Pick<MorningPage, 'core' | 'note'>,
+  videoId: string
+): Citation | null {
+  const t = briefText(page);
+  const parts: Array<{ p: BriefParagraph; from: 'body' | 'note' }> = [
+    ...t.core.map((p) => ({ p, from: 'body' as const })),
+    ...t.note.flatMap((n) => n.paragraphs.map((p) => ({ p, from: 'note' as const }))),
+  ];
+  for (const { p, from } of parts)
+    for (const sentence of p.sentences) {
+      const at = sentence.sources.findIndex((s) => s.video_id === videoId);
+      if (at >= 0) return { sentence, from, at };
+    }
+  return null;
+}
+
 export interface UsedPart {
   sentenceId: string;
   /**

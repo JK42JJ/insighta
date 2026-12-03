@@ -25,7 +25,7 @@ import { formatDuration, youtubeThumb } from '@/features/morning-feed/feed-forma
 import { BackButton } from '@/features/morning-feed/BackButton';
 import { haptic, popIcon } from '@/features/morning-feed/motion-tokens';
 import { briefDateLabel, headlineSize } from '@/features/morning-feed/watch-home-model';
-import { shareBrief } from '@/features/morning-feed/share-brief';
+import { SHARE_COPIED, SHARE_FAILED, shareBrief } from '@/features/morning-feed/share-brief';
 import {
   markSentenceHintSeen,
   SENTENCE_HINT,
@@ -130,6 +130,8 @@ export interface SourceTap {
   sid: string;
   /** The tapped sentence: gets the focus back when the sheet is gone. */
   el: HTMLElement;
+  /** Which of the sources to show first (absent = the first). */
+  at?: number;
 }
 type OpenSource = (tap: SourceTap) => void;
 
@@ -551,8 +553,6 @@ export function WatchPage(p: WatchPageProps): JSX.Element {
   );
 }
 
-const SHARE_COPIED = '링크를 복사했어요';
-const SHARE_FAILED = '링크를 복사하지 못했어요';
 /** This much of the list in view counts as seen. */
 const OTHERS_VIEW_SHARE = 0.5;
 

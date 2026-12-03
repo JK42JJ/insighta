@@ -12,7 +12,10 @@ import {
 import { ensureHomeFonts, waitHomeFonts } from '@/features/morning-feed/watch-home-fonts';
 import { HomeHead } from '@/features/morning-feed/HomeHead';
 import { HomeSourceFigure } from '@/features/morning-feed/HomeSourceFigure';
+import { chipHalf, homeDims, homeHeadlinePx } from '@/features/morning-feed/home-layout-model';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
+import { BRIEF_PERSONA_COPY } from '@/features/morning-feed/brief-persona';
+import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
 import {
   fitScale,
   headlineSize,
@@ -92,6 +95,10 @@ export interface WatchHomeProps {
   evidence?: Record<string, HomeEvidence[]>;
   /** Videos each domain's shown brief was made from (the server's count), where known. */
   seen?: Record<string, number>;
+  /** A thumbnail under the number: that brief, at the line citing the video (James 2026-12-03). */
+  onEvidence?: (cell: string, video: HomeEvidence) => void;
+  /** The 카톡 button: send the shown brief to KakaoTalk (absent = no button). */
+  onKakao?: (cell: string) => void;
 }
 
 /** One word of the headline. */
@@ -111,7 +118,13 @@ const SLIDE_MS = 300;
 const SLIDE_EASE = 'cubic-bezier(.2,.8,.2,1)';
 /** Below this width the chips use 12.5 px (README §배치 5). */
 const NARROW_W = 360;
-const UI_TEXT = '브리프 읽기 →0123456789월일화수목금토요';
+const UI_TEXT = '브리프 읽기 →0123456789월일화수목금토요카톡';
+/** The column's own top and bottom padding (watch-home.css .mf-home-col). */
+const COL_PAD_TOP = 4;
+const COL_PAD_BOTTOM = 12;
+/** The design's headline spacing (v9, 2026-12-03). */
+const HEADLINE_TRACK_EM = -0.035;
+const HEADLINE_LINE_HEIGHT = 1.24;
 
 function reducedMotion(): boolean {
   return (
@@ -131,8 +144,12 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   const [turn, setTurn] = useState(0);
   const [ready, setReady] = useState(!!p.settled);
   const [acct, setAcct] = useState(false);
+  /** The persona menu in the domain row (design v9 2026-12-03). */
+  const [menu, setMenu] = useState(false);
+  /** One chip row: the half shown, once the reader turned it (null = the chosen domain's). */
+  const [half, setHalf] = useState<0 | 1 | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
-  const date = useRef<HTMLDivElement>(null);
+  const date = useRef<HTMLButtonElement>(null);
   const meta = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLDivElement>(null);
   const chipsEl = useRef<HTMLDivElement>(null);
@@ -350,7 +367,15 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
 
   const text = p.pages[shown]?.headline ?? '';
   const day = p.pages[sel]?.seenDate ?? '';
-  const size = headlineSize(p.frame.width, text);
+  const dims = homeDims(p.frame.width, p.frame.vh, {
+    top: p.frame.safeTop + COL_PAD_TOP,
+    bottom: p.frame.safeBottom + COL_PAD_BOTTOM,
+  });
+  const size = {
+    fontPx: homeHeadlinePx(text, dims.fsS),
+    trackEm: HEADLINE_TRACK_EM,
+    lineHeight: HEADLINE_LINE_HEIGHT,
+  };
   // newspaper-title setting (James 2026-12-02, option B): the size, within FIT_MIN..1 of the
   // rule above, whose lines fill the width best; measured on the headline itself before paint
   const [fit, setFit] = useState(1);
@@ -378,6 +403,14 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   }, [text, size.fontPx, ready, p.frame.width]);
   const vis = ready ? 'visible' : 'hidden';
   const skeleton = useSkeleton(ready);
+  const persona = p.account?.persona;
+  const personaLabel =
+    BRIEF_PERSONA_COPY.options.find((o) => o.value === persona?.value)?.label ?? '';
+  const selIndex = Math.max(
+    0,
+    p.chips.findIndex((c) => c.cell === sel)
+  );
+  const chipPage = half ?? chipHalf(selIndex);
   const rootStyle = {
     '--w3-safe-top': p.frame.safeTop + 'px',
     '--w3-safe-bottom': p.frame.safeBottom + 'px',
@@ -402,18 +435,95 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
           account={p.account}
           onAccount={() => setAcct(true)}
           day={day}
-          onDate={p.onPast ? () => p.onPast?.(sel, day) : undefined}
           hidden={!ready}
-          dateRef={date}
+          withDate={false}
         />
-        <div className="mf-home-gap-top" />
-        <div className="mf-home-block" style={{ position: 'relative' }}>
+        <div style={{ flex: 'none', height: dims.gapT + 'px' }} />
+        <div
+          className="mf-home-block"
+          style={{ position: 'relative', minHeight: dims.blockH + 'px' }}
+        >
           {skeleton ? <SkeletonLines testId="mf-home-skeleton" /> : null}
-          <div style={{ visibility: vis }}>
+          <div className="mf-home-block-in" style={{ visibility: vis }}>
             <div className="mf-home-meta" ref={meta} data-testid="mf-home-meta">
+              {persona ? (
+                <div className="mf-home-pd">
+                  <button
+                    type="button"
+                    className="mf-home-pd-btn"
+                    data-press="link"
+                    data-testid="mf-home-persona"
+                    aria-label={'페르소나 바꾸기, 지금 ' + personaLabel}
+                    aria-expanded={menu}
+                    aria-haspopup="menu"
+                    onClick={() => setMenu((v) => !v)}
+                  >
+                    <span className="mf-home-pd-av">
+                      <PersonaFigure persona={persona.value} />
+                    </span>
+                    <svg
+                      className="mf-home-pd-chev"
+                      data-open={menu ? '' : undefined}
+                      width="10"
+                      height="10"
+                      viewBox="0 0 10 10"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 3.5L5 6.5L8 3.5" />
+                    </svg>
+                  </button>
+                  <div
+                    className="mf-home-pd-menu"
+                    role="menu"
+                    data-testid="mf-home-persona-menu"
+                    data-open={menu ? '' : undefined}
+                  >
+                    {BRIEF_PERSONA_COPY.options.map((o) => {
+                      const on = o.value === persona.value;
+                      return (
+                        <button
+                          key={o.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={on}
+                          className="mf-home-pd-item"
+                          data-press="row"
+                          data-on={on ? '' : undefined}
+                          data-testid={'mf-home-persona-' + o.value}
+                          disabled={persona.busy}
+                          tabIndex={menu ? 0 : -1}
+                          onClick={() => {
+                            setMenu(false);
+                            if (!on) persona.onPick(o.value);
+                          }}
+                        >
+                          <span className="mf-home-pd-item-av">
+                            <PersonaFigure persona={o.value} />
+                          </span>
+                          <span className="mf-home-pd-item-t">{o.label}</span>
+                          <span className="mf-home-pd-item-ck" aria-hidden="true">
+                            {on ? '✓' : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               <span className="mf-home-meta-k" data-testid="mf-home-domain">
                 {p.chips.find((c) => c.cell === sel)?.title ?? ''}
               </span>
+              <button
+                type="button"
+                ref={date}
+                className="mf-home-day"
+                data-press="soft"
+                data-testid="mf-home-past"
+                disabled={!p.onPast}
+                onClick={() => p.onPast?.(sel, day)}
+              >
+                <span data-testid="mf-home-seen">{seenDateLabel(day)}</span>
+              </button>
             </div>
             <div
               className="mf-home-roll"
@@ -443,47 +553,112 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                 ))}
               </h1>
             </div>
-            <div className="mf-home-btn-row" ref={btn}>
-              <button
-                type="button"
-                className="mf-home-btn"
-                data-press="fill"
-                data-testid="mf-home-enter"
-                data-target="page"
-                onClick={() => p.onOpenPage(sel)}
-              >
-                <span>{HOME_BUTTON_LABEL}</span>
-                <span className="mf-home-arrow">→</span>
-              </button>
-            </div>
           </div>
         </div>
-        <div className="mf-home-gap-bottom" />
+        <div
+          className="mf-home-cta"
+          ref={btn}
+          style={{ marginTop: dims.ctaM + 'px', height: dims.ctaH + 'px', visibility: vis }}
+        >
+          <button
+            type="button"
+            className="mf-home-btn"
+            data-press="link"
+            data-testid="mf-home-enter"
+            data-target="page"
+            onClick={() => p.onOpenPage(sel)}
+          >
+            <span>{HOME_BUTTON_LABEL}</span>
+            <span className="mf-home-arrow" aria-hidden="true">
+              →
+            </span>
+          </button>
+          {p.onKakao ? (
+            <>
+              <span className="mf-home-cta-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="mf-home-kakao"
+                data-press="link"
+                data-testid="mf-home-kakao"
+                aria-label="카톡 보내기"
+                onClick={() => p.onKakao?.(sel)}
+              >
+                <svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4.5c-4.7 0-8.5 3-8.5 6.8 0 2.4 1.5 4.5 3.9 5.7l-.8 3 3.4-2.1c.65.13 1.3.2 2 .2 4.7 0 8.5-3 8.5-6.8S16.7 4.5 12 4.5Z" />
+                </svg>
+                <span>카톡</span>
+              </button>
+            </>
+          ) : null}
+        </div>
+        <div className="mf-home-gap" />
         {p.evidence ? (
           <HomeSourceFigure
             briefKey={shown + '|' + (p.pages[shown]?.seenDate ?? '')}
             seen={p.seen?.[shown]}
             evidence={p.evidence[shown] ?? []}
             hidden={!ready}
+            height={dims.figH}
+            onPick={(v) => p.onEvidence?.(shown, v)}
           />
         ) : null}
-        <div className="mf-home-chips" ref={chipsEl} style={{ visibility: vis }}>
-          {p.chips.map((c) => (
-            <button
-              key={c.cell}
-              type="button"
-              className="mf-home-chip"
-              data-press="btn"
-              data-testid="mf-home-chip"
-              data-on={c.cell === sel ? '' : undefined}
-              data-page={p.pages[c.cell] ? '' : undefined}
-              onClick={() => pick(c.cell)}
+        <div className="mf-home-gap" />
+        <div
+          className="mf-home-chips"
+          ref={chipsEl}
+          data-rows={dims.chipRows}
+          style={{ visibility: vis }}
+        >
+          <div className="mf-home-chips-view">
+            <div
+              className="mf-home-chips-track"
+              style={{
+                transform: dims.chipRows === 1 && chipPage === 1 ? 'translateX(-50%)' : 'none',
+              }}
             >
-              {c.title}
+              {p.chips.map((c) => (
+                <button
+                  key={c.cell}
+                  type="button"
+                  className="mf-home-chip"
+                  data-press="link"
+                  data-testid="mf-home-chip"
+                  data-on={c.cell === sel ? '' : undefined}
+                  data-page={p.pages[c.cell] ? '' : undefined}
+                  style={{ height: dims.chipH + 'px' }}
+                  onClick={() => pick(c.cell)}
+                >
+                  <span>{c.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {dims.chipRows === 1 ? (
+            <button
+              type="button"
+              className="mf-home-chips-more"
+              data-press="icon"
+              data-testid="mf-home-chips-more"
+              aria-label="다른 분야 보기"
+              data-turned={chipPage === 1 ? '' : undefined}
+              style={{ height: dims.chipH + 'px' }}
+              onClick={() => setHalf(chipPage === 1 ? 0 : 1)}
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M5 2.5L9.5 7L5 11.5" />
+              </svg>
             </button>
-          ))}
+          ) : null}
         </div>
       </div>
+      {menu ? (
+        <div
+          className="mf-home-pd-away"
+          data-testid="mf-home-persona-away"
+          onClick={() => setMenu(false)}
+        />
+      ) : null}
       {acct && p.account ? (
         <AccountSheet
           account={p.account}
