@@ -9,6 +9,8 @@ import {
   type InsightData,
   type MorningHomePages,
   type MorningPage,
+  fetchHeadlineSaves,
+  postHeadlineSave,
 } from '@/features/morning-cards/api';
 import { useAuth } from '@/features/auth/model/useAuth';
 import type { FeedCell } from '@/features/morning-feed/MorningFeed';
@@ -376,6 +378,31 @@ export function MorningWatch({
   const [evidence, setEvidence] = useState<Record<string, HomeEvidence[]>>({});
   /** Videos each of those briefs was made from, where the server has the count. */
   const [seen, setSeen] = useState<Record<string, number>>({});
+  /** Headlines the reader saved ('cell|date'), read once for the visit (home bookmark, 2026-12-04). */
+  const [saved, setSaved] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let on = true;
+    fetchHeadlineSaves()
+      .then((rows) => on && setSaved(new Set(rows.map((r) => r.cell + '|' + r.seen_date))))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, []);
+  const saveHeadline = (cell: string, date: string, to: boolean): void => {
+    const key = cell + '|' + date;
+    const put = (yes: boolean): void =>
+      setSaved((was) => {
+        const next = new Set(was);
+        if (yes) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+    put(to);
+    recordBriefEvent('headline_save', { cell, seenDate: date, value: to ? 'on' : 'off' });
+    // not stored: the mark goes back to what it was
+    postHeadlineSave({ cell, date, on: to }).catch(() => put(!to));
+  };
   const keepEvidence = (cell: string, pg: MorningPage | null): void => {
     if (!pg || !alive.current) return;
     setEvidence((was) => ({ ...was, [cell]: evidenceOf(pg) }));
@@ -618,6 +645,14 @@ export function MorningWatch({
           }
           evidence={evidence}
           seen={seen}
+          isSaved={(cell) => {
+            const h = home.pages[cell];
+            return !!h && saved.has(cell + '|' + h.seenDate);
+          }}
+          onSave={(cell, to) => {
+            const h = home.pages[cell];
+            if (h) saveHeadline(cell, h.seenDate, to);
+          }}
           onEvidence={(cell, v) => {
             const h = home.pages[cell];
             if (!h) return;

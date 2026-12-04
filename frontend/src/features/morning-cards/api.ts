@@ -570,6 +570,32 @@ export async function postBriefFeedback(input: {
   return res.data;
 }
 
+/** The reader's saved headlines (home bookmark, 2026-12-04): (cell, date) pairs, newest first. */
+export async function fetchHeadlineSaves(): Promise<Array<{ cell: string; seen_date: string }>> {
+  const res = await call<{ status: 'ok'; data: Array<{ cell: string; seen_date: string }> }>(
+    '/pages/saves',
+    {},
+    MORNING_FEED_PATH
+  );
+  return res.data;
+}
+
+/** Saves (on) or unsaves (off) one brief's headline for the reader. */
+export async function postHeadlineSave(input: {
+  cell: string;
+  date: string;
+  on: boolean;
+}): Promise<void> {
+  await call<{ status: 'ok' }>(
+    '/pages/save',
+    {
+      method: 'POST',
+      body: JSON.stringify({ cell: input.cell, date: input.date, on: input.on }),
+    },
+    MORNING_FEED_PATH
+  );
+}
+
 /** Same list as the server's USAGE_EVENT_KINDS (src/modules/morning-feed/brief-usage.ts). */
 export type UsageEventKind =
   | 'home_open'

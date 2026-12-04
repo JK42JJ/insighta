@@ -24,6 +24,7 @@ import {
   validateBriefEvent,
   validateUsageEvent,
 } from '@/modules/morning-feed/brief-usage';
+import { readHeadlineSaves, setHeadlineSave } from '@/modules/morning-feed/headline-saves';
 import {
   APP_FEEDBACK_BODY_LIMIT_BYTES,
   deviceOf,
@@ -451,6 +452,49 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         } catch (err) {
           if (err instanceof FeedValidationError) {
             return reply.code(400).send({ status: 'error', error: 'invalid_feedback' });
+          }
+          throw err;
+        }
+      }
+    );
+
+    // headlines saved from the home (design v9 bookmark, James 2026-12-04)
+    fastify.get(
+      '/pages/saves',
+      { onRequest: [flagGate, fastify.authenticate] },
+      async (request, reply) => {
+        const userId = readerGuard(request, reply);
+        if (!userId) return reply;
+        return reply.send({ status: 'ok', data: await readHeadlineSaves(deps.getDb(), userId) });
+      }
+    );
+
+    fastify.post<{ Body: { cell?: unknown; date?: unknown; on?: unknown } }>(
+      '/pages/save',
+      { onRequest: [flagGate, fastify.authenticate] },
+      async (request, reply) => {
+        const userId = readerGuard(request, reply);
+        if (!userId) return reply;
+        const body = request.body ?? {};
+        try {
+          const now = await effectiveNow(deps.getDb(), userId);
+          const owners = createBriefOwnerResolver(deps.getDb(), userId);
+          // the owner of the brief whose headline the home showed (validation stays in setHeadlineSave)
+          const owner =
+            isShownCell(body.cell) && isRealDate(body.date)
+              ? await owners.ownerFor(body.cell, body.date, now)
+              : owners.general;
+          const data = await setHeadlineSave(
+            deps.getDb(),
+            userId,
+            owner,
+            { cell: body.cell, date: body.date, on: body.on },
+            now
+          );
+          return reply.send({ status: 'ok', data });
+        } catch (err) {
+          if (err instanceof FeedValidationError) {
+            return reply.code(400).send({ status: 'error', error: 'invalid_save' });
           }
           throw err;
         }

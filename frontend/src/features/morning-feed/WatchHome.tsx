@@ -98,6 +98,10 @@ export interface WatchHomeProps {
   onEvidence?: (cell: string, video: HomeEvidence) => void;
   /** The 카톡 button: send the shown brief to KakaoTalk (absent = no button). */
   onKakao?: (cell: string) => void;
+  /** The bookmark (design v9 2026-12-04): whether the domain's shown headline is saved. */
+  isSaved?: (cell: string) => boolean;
+  /** The bookmark was tapped: save (true) or unsave the domain's shown headline (absent = no bookmark). */
+  onSave?: (cell: string, to: boolean) => void;
 }
 
 /** One word of the headline. */
@@ -387,6 +391,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     p.chips.findIndex((c) => c.cell === sel)
   );
   const chipPage = half ?? chipHalf(selIndex);
+  const savedNow = !!p.isSaved?.(sel);
   const rootStyle = {
     '--w3-safe-top': p.frame.safeTop + 'px',
     '--w3-safe-bottom': p.frame.safeBottom + 'px',
@@ -566,6 +571,22 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                 <span>카톡</span>
               </button>
             </>
+          ) : null}
+          {p.onSave ? (
+            <button
+              type="button"
+              className="mf-home-save"
+              data-press="icon"
+              data-testid="mf-home-save"
+              data-on={savedNow ? '' : undefined}
+              aria-label={savedNow ? '저장 취소' : '헤드라인 저장'}
+              aria-pressed={savedNow}
+              onClick={() => p.onSave?.(sel, !savedNow)}
+            >
+              <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5l-6.5-4.3-6.5 4.3V5A1.5 1.5 0 0 1 7 3.5Z" />
+              </svg>
+            </button>
           ) : null}
         </div>
         <div className="mf-home-gap" />

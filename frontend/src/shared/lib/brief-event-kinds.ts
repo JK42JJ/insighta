@@ -21,5 +21,7 @@ export const BRIEF_EVENT_KINDS = [
   'past_open',
   'other_fields_view',
   'other_field_select',
+  // the home's bookmark (2026-12-04): value = on / off
+  'headline_save',
 ] as const;
 export type BriefEventKind = (typeof BRIEF_EVENT_KINDS)[number];

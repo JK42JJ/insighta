@@ -441,6 +441,8 @@ export function MorningWatchR3Fixture({
   const [reacts, setReacts] = useState<Reaction[]>(pr.reacts ?? []);
   /** A home thumbnail opened the article fixture at this video (design v9 2026-12-03). */
   const [openAt, setOpenAt] = useState<string | undefined>(undefined);
+  /** The home bookmark, kept in the fixture only (nothing is stored). */
+  const [fxSaved, setFxSaved] = useState<ReadonlySet<string>>(() => new Set());
 
   let body: JSX.Element;
   const account = { name: '[이름]', email: '[이메일]', onLogout: () => undefined };
@@ -538,6 +540,15 @@ export function MorningWatchR3Fixture({
           setOpenAt(v.videoId);
           setScreen('page');
         }}
+        isSaved={(cell) => fxSaved.has(cell)}
+        onSave={(cell, to) =>
+          setFxSaved((was) => {
+            const next = new Set(was);
+            if (to) next.add(cell);
+            else next.delete(cell);
+            return next;
+          })
+        }
         // fixture: no message is sent (Kakao checks the page's domain)
         onKakao={(cell) => console.info('[fixture] kakao share', cell)}
         // the source picture: the article fixture's evidence videos under every domain

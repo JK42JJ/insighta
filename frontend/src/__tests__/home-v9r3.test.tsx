@@ -14,6 +14,7 @@ import {
 } from '@/features/morning-feed/home-layout-model';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { kakaoFeed } from '@/features/morning-feed/kakao-share';
+import { WatchHome } from '@/features/morning-feed/WatchHome';
 
 /*
  * Home design v9, 2026-12-03 version (WO-2026-12-03-home-v9r3-kakao): layout by screen height,
@@ -202,5 +203,59 @@ describe('HomeSourceFigure thumbnail row', () => {
   it('without the count, no row either (2026-12-02)', () => {
     render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} />);
     expect(screen.queryByTestId('mf-home-strip')).toBeNull();
+  });
+});
+
+describe('home bookmark (design v9, James 2026-12-04)', () => {
+  const FRAME = { vh: 844, safeTop: 47, safeBottom: 34, playerH: 219, width: 390 };
+  const draw = (saved: boolean, onSave = vi.fn()) =>
+    render(
+      <WatchHome
+        frame={FRAME}
+        chips={[
+          { cell: '기술/개발', title: '기술·개발' },
+          { cell: '재테크/투자', title: '재테크' },
+        ]}
+        pages={{
+          '기술/개발': { headline: '첫 헤드라인', seenDate: '2026-12-04' },
+          '재테크/투자': { headline: '둘째 헤드라인', seenDate: '2026-12-04' },
+        }}
+        initial="기술/개발"
+        onOpen={vi.fn()}
+        onOpenPage={vi.fn()}
+        isSaved={(cell) => saved && cell === '기술/개발'}
+        onSave={onSave}
+      />
+    );
+  it('shows the shown headline saved or not, and asks for the other state', () => {
+    const onSave = vi.fn();
+    draw(false, onSave);
+    const b = screen.getByTestId('mf-home-save');
+    expect(b.getAttribute('aria-pressed')).toBe('false');
+    expect(b.getAttribute('aria-label')).toBe('헤드라인 저장');
+    fireEvent.click(b);
+    expect(onSave).toHaveBeenCalledWith('기술/개발', true);
+  });
+  it('a saved headline: filled, and a tap unsaves it', () => {
+    const onSave = vi.fn();
+    draw(true, onSave);
+    const b = screen.getByTestId('mf-home-save');
+    expect(b.hasAttribute('data-on')).toBe(true);
+    expect(b.getAttribute('aria-label')).toBe('저장 취소');
+    fireEvent.click(b);
+    expect(onSave).toHaveBeenCalledWith('기술/개발', false);
+  });
+  it('no onSave: no bookmark', () => {
+    render(
+      <WatchHome
+        frame={FRAME}
+        chips={[{ cell: '기술/개발', title: '기술·개발' }]}
+        pages={{ '기술/개발': { headline: 'H', seenDate: '2026-12-04' } }}
+        initial="기술/개발"
+        onOpen={vi.fn()}
+        onOpenPage={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('mf-home-save')).toBeNull();
   });
 });

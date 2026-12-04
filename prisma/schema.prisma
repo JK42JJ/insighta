@@ -3605,6 +3605,17 @@ model morning_brief_feedback {
   @@schema("public")
 }
 
+/// Headlines a reader saved from the home (2026-12-04). Raw SQL DDL: prisma/migrations/morning-feed/014_headline_saves.sql
+model morning_headline_saves {
+  user_id    String   @db.Uuid
+  cell       String   @db.VarChar(50)
+  seen_date  DateTime @db.Date
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([user_id, cell, seen_date])
+  @@schema("public")
+}
+
 /// Append-only usage events of the brief screens. Raw SQL DDL: prisma/migrations/morning-feed/008_usage_events.sql
 model morning_usage_events {
   id         BigInt    @id @default(autoincrement())
