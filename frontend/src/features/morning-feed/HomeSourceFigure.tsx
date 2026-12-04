@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 
 import { youtubeThumb } from '@/features/morning-feed/feed-format';
 import {
@@ -9,7 +16,6 @@ import {
   sideFade,
   type Box,
 } from '@/features/morning-feed/home-figure-model';
-import { stripLayout, stripOffset } from '@/features/morning-feed/home-layout-model';
 import { secondLabel, type HomeEvidence } from '@/features/morning-feed/home-source-model';
 import './watch-home.css';
 
@@ -40,11 +46,9 @@ const SHORT_GROWTH = 0.07;
 const FONT_WEIGHT = 700;
 const FONT_TRY_PX = 150;
 const FONT_WAIT_MS = 1500;
-/** The thumbnail row under the picture (44 + 2). */
-export const STRIP_ROW_H = 46;
+/** The row under the picture with "n / N" while the large picture is open (24 + 2). */
+export const COUNT_ROW_H = 26;
 const FIGURE_W_DEFAULT = 390;
-/** The row's view keeps this much room around the thumbnails (their pressed scale and shadow). */
-const STRIP_VIEW_PAD = 4;
 /** The design starts the picture this long after the screen opened (componentDidMount 350 ms). */
 const START_MS = 350;
 const INTRO_MS = 450;
@@ -55,15 +59,13 @@ const HERO_MAX_H = 144;
 const HERO_TOP = 4;
 /** Room the caption under the large picture needs. */
 const HERO_CAPTION_ROOM = 26;
-/** Where a thumbnail's middle is under the picture (design closedTf). */
-const STRIP_MID_Y = 20;
-const STRIP_SIDE = 22;
-const STRIP_ARROW_W = 32;
-/** The thumbnails: each fades in this long, the first this late, the next ones a step later. */
-const THUMB_IN_MS = 400;
-const THUMB_AT_MS = 500;
-const THUMB_STEP_MS = 70;
-const THUMB_STEPS = 5;
+/** A swipe to the left brings the large picture in from this share of the width to the right. */
+const HERO_SLIDE_FROM = 0.6;
+/** The arrows beside the large picture: their touch area (px). */
+const ARROW_HIT = 44;
+/** A sideways move this long (px) is a swipe; the click that ends it is dropped this long (ms). */
+const SWIPE_PX = 28;
+const SWIPE_CLICK_MS = 350;
 /** Under the number's foot: the cells fade to this, and a short reflection. */
 const FOOT_ALPHA = 0.55;
 const REFLECT_ALPHA = 0.34;
@@ -86,8 +88,10 @@ export interface HomeSourceFigureProps {
   hidden?: boolean;
   /** The picture's height (home-layout-model); the thumbnail row comes under it. */
   height?: number;
-  /** A thumbnail was tapped. */
+  /** The large picture was tapped: that video's line in the brief. */
   onPick?: (v: HomeEvidence) => void;
+  /** A sideways swipe asks for the next (1) or previous (-1) domain. */
+  onDomain?: (steps: 1 | -1) => void;
 }
 
 interface Tones {
@@ -274,9 +278,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [w, setW] = useState(0);
-  /** The thumbnails have appeared (after the number). */
-  const [on, setOn] = useState(false);
-  const [page, setPage] = useState(0);
   /** The large picture is open, and which video it shows. */
   const [open, setOpen] = useState(false);
   const [fi, setFi] = useState(0);
@@ -315,8 +316,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   // one brief: lay it out, then the number fades in (or stands at once)
   useEffect(() => {
     stop();
-    setOn(false);
-    setPage(0);
     setOpen(false);
     setFi(0);
     drawRef.current = null;
@@ -342,7 +341,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
       if (seq.current !== id) return;
       if (!figures.current.has(key)) figures.current.set(key, figureOf(host, p.seen!, count, w, h));
       fig.current = figures.current.get(key) ?? null;
-      setOn(true);
       if (reducedMotion()) {
         draw(1);
         return;
@@ -392,29 +390,9 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   }, [p.briefKey, p.seen, count, w, h, p.hidden, known]);
 
   const show = w > 0 && !p.hidden && known;
-  const strip = stripLayout(count, w || FIGURE_W_DEFAULT);
-  const pg = Math.min(page, strip.pages - 1);
   const W = w || FIGURE_W_DEFAULT;
   const heroH = Math.max(0, Math.min((HERO_MAX_H * W) / FIGURE_W_DEFAULT, h - HERO_CAPTION_ROOM));
   const heroW = (heroH * 16) / 9;
-  const sx = stripOffset(strip, count, pg);
-  /** Where the large picture shrinks to: over thumbnail k (design closedTf). */
-  const closedTf = (k: number): string => {
-    const mid =
-      (strip.paged
-        ? STRIP_SIDE + STRIP_ARROW_W + k * strip.step + sx
-        : STRIP_SIDE + k * strip.step) +
-      strip.w / 2;
-    return (
-      'translate(' +
-      (mid - W / 2).toFixed(1) +
-      'px,' +
-      (h + STRIP_MID_Y - heroH / 2).toFixed(1) +
-      'px) scale(' +
-      (strip.w / Math.max(1, heroW)).toFixed(3) +
-      ')'
-    );
-  };
   /** The number fades out while the large picture opens, and back while it closes. */
   const morph = (to: 0 | 1): void => {
     const draw = drawRef.current;
@@ -439,17 +417,13 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     setOpen(false);
     morph(0);
   };
-  /** A thumbnail: its video large in the number's place; the open one again closes it. */
-  const pick = (k: number): void => {
-    if (open && k === fi) {
-      close();
-      return;
-    }
+  /** Opens the large picture at video k; `fromRight` = it slides in (a swipe to the left). */
+  const openAt = (k: number, fromRight = false): void => {
+    if (!count) return;
     const el = hero.current;
-    if (!open && el) {
-      // it grows from the tapped thumbnail
+    if (!open && el && fromRight && !reducedMotion()) {
       el.style.transition = 'none';
-      el.style.transform = closedTf(k);
+      el.style.transform = 'translate(' + Math.round(W * HERO_SLIDE_FROM) + 'px,0px) scale(1)';
       void el.offsetWidth;
       el.style.transition = '';
       el.style.transform = '';
@@ -460,21 +434,55 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
       morph(1);
     }
   };
-  /** The number itself: opens the large picture of the chosen video, or closes it. */
+  /** The number itself: opens the large picture, or closes it (design figTap). */
   const tapNumber = (): void => {
     if (!count || !drawRef.current) return;
     if (open) close();
-    else pick(fi);
+    else openAt(fi);
+  };
+  // a sideways swipe on the picture (design v9 2026-12-04 fgUp): closed, left opens the first
+  // video and right is the domain before; open, the next / previous video, past the last the next
+  // domain and before the first it closes. Without the number, the domain only.
+  const press = useRef<number | null>(null);
+  const swipedAt = useRef(0);
+  const onDown = (e: ReactPointerEvent): void => {
+    press.current = e.clientX;
+  };
+  const onUp = (e: ReactPointerEvent): void => {
+    const x0 = press.current;
+    press.current = null;
+    if (x0 == null) return;
+    const d = e.clientX - x0;
+    if (Math.abs(d) < SWIPE_PX) return;
+    swipedAt.current = Date.now();
+    if (!known || !count) {
+      p.onDomain?.(d < 0 ? 1 : -1);
+      return;
+    }
+    if (!open) {
+      if (d > 0) p.onDomain?.(-1);
+      else openAt(0, true);
+      return;
+    }
+    if (d < 0) {
+      if (fi < count - 1) setFi(fi + 1);
+      else p.onDomain?.(1);
+    } else if (fi > 0) setFi(fi - 1);
+    else close();
+  };
+  /** The click that ends a swipe is not a tap. */
+  const onClickCapture = (e: ReactMouseEvent): void => {
+    if (Date.now() - swipedAt.current < SWIPE_CLICK_MS) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
   };
   const cur = p.evidence[Math.min(fi, Math.max(0, count - 1))];
   const curThumb = cur ? youtubeThumb(cur.videoId) : null;
   const caption = cur
     ? (cur.channel || cur.title) + (cur.t === undefined ? '' : ' · ' + secondLabel(cur.t))
     : '';
-  const still = typeof window !== 'undefined' && reducedMotion();
-  const rowStyle = {
-    transform: 'translateX(' + stripOffset(strip, count, pg) + 'px)',
-  } as CSSProperties;
+  const arrowTop = HERO_TOP + heroH / 2 - ARROW_HIT / 2;
 
   return (
     <div
@@ -483,9 +491,16 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
       data-testid="mf-home-fig"
       data-known={known ? '' : undefined}
       aria-hidden={show ? undefined : true}
-      style={{ height: h + STRIP_ROW_H + 'px' }}
+      style={{ height: h + COUNT_ROW_H + 'px' }}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={() => (press.current = null)}
+      onClickCapture={onClickCapture}
     >
-      <div className="mf-home-fig-layer" style={{ visibility: show ? 'visible' : 'hidden' }}>
+      <div
+        className="mf-home-fig-layer"
+        style={{ visibility: show ? 'visible' : 'hidden', height: h + 'px' }}
+      >
         {known ? (
           <canvas
             ref={canvas}
@@ -514,7 +529,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
                 top: HERO_TOP + 'px',
                 width: heroW.toFixed(1) + 'px',
                 height: heroH.toFixed(1) + 'px',
-                transform: open ? 'none' : closedTf(fi),
               }}
             >
               {curThumb ? <img src={curThumb} alt="" draggable={false} /> : null}
@@ -536,15 +550,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
                   </svg>
                 </span>
               </button>
-              <span
-                className="mf-home-hero-play"
-                aria-hidden="true"
-                style={{ width: Math.round(Math.min(44, heroH * 0.42)) + 'px' }}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16">
-                  <path d="M5 2.5L13 8L5 13.5Z" />
-                </svg>
-              </span>
             </div>
             <div
               className="mf-home-hero-cap"
@@ -559,87 +564,60 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
             >
               {caption}
             </div>
-          </>
-        ) : null}
-        {known && count ? (
-          <div
-            className="mf-home-strip"
-            data-testid="mf-home-strip"
-            data-paged={strip.paged ? '' : undefined}
-          >
-            {strip.paged ? (
-              <button
-                type="button"
-                className="mf-home-strip-arrow"
-                data-press="icon"
-                data-testid="mf-home-strip-prev"
-                aria-label="이전 영상"
-                disabled={pg === 0}
-                onClick={() => setPage(Math.max(0, pg - 1))}
-              >
+            <button
+              type="button"
+              className="mf-home-hero-arrow"
+              data-press="icon"
+              data-testid="mf-home-hero-prev"
+              aria-label="이전 근거"
+              data-open={open ? '' : undefined}
+              disabled={!open || fi === 0}
+              style={{
+                left: Math.max(0, (W - heroW) / 2 - ARROW_HIT - 2).toFixed(1) + 'px',
+                top: arrowTop.toFixed(1) + 'px',
+              }}
+              onClick={() => setFi(Math.max(0, fi - 1))}
+            >
+              <span>
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                   <path d="M9 2.5L4.5 7L9 11.5" />
                 </svg>
-              </button>
-            ) : null}
-            <div
-              className="mf-home-strip-view"
-              style={
-                strip.paged
-                  ? { flex: '0 0 ' + (strip.view + 2 * STRIP_VIEW_PAD) + 'px' }
-                  : undefined
-              }
+              </span>
+            </button>
+            <button
+              type="button"
+              className="mf-home-hero-arrow"
+              data-press="icon"
+              data-testid="mf-home-hero-next"
+              aria-label="다음 근거"
+              data-open={open ? '' : undefined}
+              disabled={!open || fi >= count - 1}
+              style={{
+                left: Math.min(W - ARROW_HIT, (W + heroW) / 2 + 2).toFixed(1) + 'px',
+                top: arrowTop.toFixed(1) + 'px',
+              }}
+              onClick={() => setFi(Math.min(count - 1, fi + 1))}
             >
-              <div className="mf-home-strip-row" style={rowStyle}>
-                {p.evidence.map((v, k) => {
-                  const thumb = youtubeThumb(v.videoId);
-                  return (
-                    // no [data-press]: the app's press layer would change its position (2026-12-02)
-                    <button
-                      key={v.videoId}
-                      type="button"
-                      className="mf-home-fig-thumb"
-                      data-testid="mf-home-fig-thumb"
-                      data-on={on ? '' : undefined}
-                      data-picked={open && k === fi ? '' : undefined}
-                      aria-label={v.channel || v.title}
-                      aria-pressed={open && k === fi}
-                      onClick={() => pick(k)}
-                      style={{
-                        width: strip.w + 'px',
-                        height: (strip.w * 9) / 16 + 'px',
-                        transitionDelay:
-                          on && !still
-                            ? THUMB_AT_MS + Math.min(k, THUMB_STEPS) * THUMB_STEP_MS + 'ms'
-                            : '0ms',
-                        transitionDuration: still ? '0ms' : THUMB_IN_MS + 'ms',
-                      }}
-                    >
-                      {/* no words on the thumbnail (James 2026-12-02) */}
-                      {thumb ? <img src={thumb} alt="" draggable={false} /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            {strip.paged ? (
-              <button
-                type="button"
-                className="mf-home-strip-arrow"
-                data-press="icon"
-                data-testid="mf-home-strip-next"
-                aria-label="다음 영상"
-                disabled={pg >= strip.pages - 1}
-                onClick={() => setPage(Math.min(strip.pages - 1, pg + 1))}
-              >
+              <span>
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                   <path d="M5 2.5L9.5 7L5 11.5" />
                 </svg>
-              </button>
-            ) : null}
-          </div>
+              </span>
+            </button>
+          </>
         ) : null}
       </div>
+      {known && count ? (
+        <div
+          className="mf-home-count"
+          data-testid="mf-home-count"
+          data-open={open ? '' : undefined}
+          aria-live="polite"
+          style={{ top: h + 2 + 'px' }}
+        >
+          {open ? fi + 1 + ' / ' + count : ''}
+        </div>
+      ) : null}
     </div>
   );
 }

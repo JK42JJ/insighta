@@ -5,13 +5,7 @@ import type { MorningPage } from '@/features/morning-cards/api';
 import { briefSentences, firstCitation } from '@/features/morning-feed/brief-sentences';
 import real from '@/features/morning-feed/brief-sentences.fixture.json';
 import { HomeSourceFigure } from '@/features/morning-feed/HomeSourceFigure';
-import {
-  chipHalf,
-  homeDims,
-  homeHeadlinePx,
-  stripLayout,
-  stripOffset,
-} from '@/features/morning-feed/home-layout-model';
+import { chipHalf, homeDims, homeHeadlinePx } from '@/features/morning-feed/home-layout-model';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { kakaoFeed } from '@/features/morning-feed/kakao-share';
 import { WatchHome } from '@/features/morning-feed/WatchHome';
@@ -60,24 +54,6 @@ describe('homeDims (design dim())', () => {
     expect(chipHalf(3)).toBe(0);
     expect(chipHalf(4)).toBe(1);
     expect(chipHalf(7)).toBe(1);
-  });
-});
-
-describe('thumbnail row', () => {
-  it('up to five in one row, at most 64 px wide on the design screen', () => {
-    const s = stripLayout(4, 390);
-    expect(s.paged).toBe(false);
-    expect(s.w).toBe(64);
-    expect(stripOffset(s, 4, 3)).toBe(0);
-  });
-  it('from six, four at a time; the last page ends with the last one', () => {
-    const s = stripLayout(9, 390);
-    expect(s.paged).toBe(true);
-    expect(s.pages).toBe(3);
-    expect(s.w).toBeCloseTo((390 - 44 - 72 - 18) / 4, 5);
-    expect(stripOffset(s, 9, 0)).toBe(-0);
-    expect(stripOffset(s, 9, 1)).toBeCloseTo(-4 * s.step, 5);
-    expect(stripOffset(s, 9, 2)).toBeCloseTo(-5 * s.step, 5);
   });
 });
 
@@ -147,62 +123,75 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('HomeSourceFigure thumbnail row', () => {
-  it('a thumbnail per video, without words; a tap shows it large, and the large one opens it', () => {
-    const onPick = vi.fn();
-    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onPick={onPick} />);
-    const thumbs = screen.getAllByTestId('mf-home-fig-thumb');
-    expect(thumbs).toHaveLength(2);
-    for (const t of thumbs) {
-      expect(t.textContent).toBe('');
-      expect(t.hasAttribute('href')).toBe(false);
-      expect(t.hasAttribute('data-press')).toBe(false);
-    }
+describe('HomeSourceFigure large picture (design v9, 2026-12-04 version)', () => {
+  const swipe = (el: Element, dx: number) => {
+    fireEvent.pointerDown(el, { clientX: 200 });
+    fireEvent.pointerUp(el, { clientX: 200 + dx });
+  };
+  const layer = () => screen.getByTestId('mf-home-fig');
+  it('no thumbnail row; a swipe to the left opens the first video large with "1 / N"', () => {
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
+    expect(screen.queryByTestId('mf-home-fig-thumb')).toBeNull();
     const hero = screen.getByTestId('mf-home-hero');
     expect(hero.hasAttribute('data-open')).toBe(false);
-    // the thumbnail: large in the number's place (design v9 2026-12-03), not the brief yet
-    fireEvent.click(thumbs[1]!);
-    expect(onPick).not.toHaveBeenCalled();
+    swipe(layer(), -60);
     expect(hero.hasAttribute('data-open')).toBe(true);
-    expect(thumbs[1]!.hasAttribute('data-picked')).toBe(true);
-    expect(screen.getByTestId('mf-home-hero-cap').textContent).toBe('채널 나');
-    // the large picture: the brief at that video's line (James 2026-12-03)
-    fireEvent.click(hero);
-    expect(onPick).toHaveBeenCalledWith(EVIDENCE[1]);
-    // another thumbnail changes the large one; the chosen one again closes it
-    fireEvent.click(thumbs[0]!);
+    expect(screen.getByTestId('mf-home-count').textContent).toBe('1 / 2');
     expect(screen.getByTestId('mf-home-hero-cap').textContent).toBe('채널 가 · 1:35');
-    fireEvent.click(thumbs[0]!);
-    expect(hero.hasAttribute('data-open')).toBe(false);
   });
-  it('the close button puts the large picture away without opening the brief', () => {
+  it('open: left = next video, past the last = next domain; right = back, before the first it closes', () => {
+    const onDomain = vi.fn();
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onDomain={onDomain} />);
+    swipe(layer(), -60);
+    swipe(layer(), -60);
+    expect(screen.getByTestId('mf-home-count').textContent).toBe('2 / 2');
+    swipe(layer(), -60);
+    expect(onDomain).toHaveBeenLastCalledWith(1);
+    swipe(layer(), 60);
+    expect(screen.getByTestId('mf-home-count').textContent).toBe('1 / 2');
+    swipe(layer(), 60);
+    expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
+  });
+  it('closed: a swipe to the right is the domain before; a short move is nothing', () => {
+    const onDomain = vi.fn();
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onDomain={onDomain} />);
+    swipe(layer(), 10);
+    expect(onDomain).not.toHaveBeenCalled();
+    swipe(layer(), 60);
+    expect(onDomain).toHaveBeenLastCalledWith(-1);
+  });
+  it('the arrows move between videos; the large picture opens the brief; close puts it away', () => {
     const onPick = vi.fn();
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onPick={onPick} />);
-    fireEvent.click(screen.getAllByTestId('mf-home-fig-thumb')[0]!);
+    swipe(layer(), -60);
+    const prev = screen.getByTestId('mf-home-hero-prev') as HTMLButtonElement;
+    const next = screen.getByTestId('mf-home-hero-next') as HTMLButtonElement;
+    expect(prev.disabled).toBe(true);
+    // a click right after a swipe is the swipe's own end and is dropped; later ones count
+    fireEvent.click(next);
+    expect(screen.getByTestId('mf-home-count').textContent).toBe('1 / 2');
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 1000);
+    fireEvent.click(next);
+    expect(screen.getByTestId('mf-home-count').textContent).toBe('2 / 2');
+    expect(next.disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('mf-home-hero'));
+    expect(onPick).toHaveBeenCalledWith(EVIDENCE[1]);
     fireEvent.click(screen.getByTestId('mf-home-hero-close'));
-    expect(onPick).not.toHaveBeenCalled();
     expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
+    vi.useRealTimers();
   });
   it('the number is a picture, not a button', () => {
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
     expect(screen.getByTestId('mf-home-fig-canvas').getAttribute('role')).toBe('img');
   });
-  it('arrows only from six videos', () => {
-    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
-    expect(screen.queryByTestId('mf-home-strip-next')).toBeNull();
-    cleanup();
-    const many = Array.from({ length: 7 }, (_x, k) => ({
-      videoId: 'v' + k,
-      title: 't',
-      channel: 'c',
-    }));
-    render(<HomeSourceFigure briefKey="k" seen={670} evidence={many} />);
-    expect(screen.getByTestId('mf-home-strip-next')).toBeTruthy();
-    expect((screen.getByTestId('mf-home-strip-prev') as HTMLButtonElement).disabled).toBe(true);
-  });
-  it('without the count, no row either (2026-12-02)', () => {
-    render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} />);
-    expect(screen.queryByTestId('mf-home-strip')).toBeNull();
+  it('without the count: nothing of the picture; a swipe still changes the domain', () => {
+    const onDomain = vi.fn();
+    render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} onDomain={onDomain} />);
+    expect(screen.queryByTestId('mf-home-hero')).toBeNull();
+    expect(screen.queryByTestId('mf-home-count')).toBeNull();
+    swipe(screen.getByTestId('mf-home-fig'), -60);
+    expect(onDomain).toHaveBeenLastCalledWith(1);
   });
 });
 

@@ -2,7 +2,9 @@ import {
   KAKAO_JS_KEY,
   KAKAO_SDK_INTEGRITY,
   KAKAO_SDK_URL,
+  KAKAO_SHARE_IMAGE_H,
   KAKAO_SHARE_IMAGE_PATH,
+  KAKAO_SHARE_IMAGE_W,
 } from '@/shared/config/kakao';
 
 /*
@@ -46,6 +48,8 @@ export function kakaoFeed(b: KakaoBrief, origin: string): Record<string, unknown
       title: b.headline,
       description: [KAKAO_BRIEF_LABEL, b.domain, dayLabel(b.date)].filter(Boolean).join(' · '),
       imageUrl: origin + KAKAO_SHARE_IMAGE_PATH,
+      imageWidth: KAKAO_SHARE_IMAGE_W,
+      imageHeight: KAKAO_SHARE_IMAGE_H,
       link,
     },
     buttons: [{ title: KAKAO_BUTTON, link }],

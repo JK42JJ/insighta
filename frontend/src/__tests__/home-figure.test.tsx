@@ -102,23 +102,18 @@ afterEach(() => {
 });
 
 describe('HomeSourceFigure', () => {
-  it('thumbnails carry no words and do not leave the app (James 2026-12-02)', () => {
+  it('the large picture carries no words on it and does not leave the app (James 2026-12-02)', () => {
     render(<HomeSourceFigure briefKey="기술/개발|2026-12-02" seen={1695} evidence={EVIDENCE} />);
-    const thumbs = screen.getAllByTestId('mf-home-fig-thumb');
-    expect(thumbs).toHaveLength(2);
-    for (const t of thumbs) {
-      expect(t.tagName).toBe('BUTTON');
-      expect(t.hasAttribute('href')).toBe(false);
-      expect(t.textContent).toBe('');
-      // regression 2026-12-02: the app's press layer ([data-press]) sets position: relative
-      expect(t.hasAttribute('data-press')).toBe(false);
-    }
+    const hero = screen.getByTestId('mf-home-hero');
+    expect(hero.hasAttribute('href')).toBe(false);
+    // only the close button's accessible name is inside; the channel and second are under it
+    expect(hero.textContent).toBe('');
+    expect(screen.queryAllByTestId('mf-home-fig-thumb')).toHaveLength(0);
   });
 
-  it('the number stands with its thumbnails under it (design 2026-12-03: the row is always there)', () => {
+  it('the number stands; the large picture waits (design 2026-12-04)', () => {
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
     const canvas = screen.getByTestId('mf-home-fig-canvas');
-    expect(screen.getAllByTestId('mf-home-fig-thumb')).toHaveLength(2);
     expect(canvas.getAttribute('role')).toBe('img');
     expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
   });

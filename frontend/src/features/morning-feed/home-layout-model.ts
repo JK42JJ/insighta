@@ -26,7 +26,7 @@ const META_GAP = 6;
 const BLOCK_LINES = 4;
 const BLOCK_LINE_PX = 34;
 const LINE_HEIGHT = 1.24;
-/** The thumbnail row under the picture (44 + 2). */
+/** The row under the picture (the design keeps 44 + 2 for it). */
 const STRIP_H = 46;
 /** Below this the picture would be too low with two chip rows: the chips fold into one. */
 const FIG_FOLD = 130;
@@ -88,50 +88,6 @@ export function homeHeadlinePx(text: string, fsS: number): number {
   const n = text.replace(/\s/g, '').length;
   const px = n <= 24 ? 37 : n <= 36 ? 34 : 27;
   return Math.round(px * fsS * 10) / 10;
-}
-
-/** The thumbnail row (design: one row; from 6 videos, 4 at a time with arrows at both ends). */
-export const STRIP_PAGE = 4;
-const STRIP_GAP = 6;
-const STRIP_ONE_MAX = 5;
-/** Without arrows a thumbnail is at most this wide on the design's screen. */
-const STRIP_THUMB_MAX = 64;
-/** The two arrows and their room. */
-const STRIP_ARROWS = 72;
-
-export interface StripLayout {
-  paged: boolean;
-  /** Thumbnail width (16:9). */
-  w: number;
-  /** From one thumbnail to the next. */
-  step: number;
-  pages: number;
-  /** The visible part's width when paged. */
-  view: number;
-}
-
-/** `n` thumbnails in a row on a screen `width` wide (22 px margins). */
-export function stripLayout(n: number, width: number): StripLayout {
-  const W = clamp(W_MIN, Math.round(width) || DESIGN_W, W_MAX);
-  const cw = W - 44;
-  const paged = n > STRIP_ONE_MAX;
-  const view = cw - STRIP_ARROWS;
-  const w = paged
-    ? (view - (STRIP_PAGE - 1) * STRIP_GAP) / STRIP_PAGE
-    : Math.min((STRIP_THUMB_MAX * W) / DESIGN_W, (cw - (n - 1) * STRIP_GAP) / Math.max(1, n));
-  return {
-    paged,
-    w,
-    step: w + STRIP_GAP,
-    pages: paged ? Math.ceil(n / STRIP_PAGE) : 1,
-    view,
-  };
-}
-
-/** How far the row is moved for page `pg` (the last page ends with the last thumbnail). */
-export function stripOffset(s: StripLayout, n: number, pg: number): number {
-  if (!s.paged) return 0;
-  return -Math.min(pg * STRIP_PAGE * s.step, n * s.step - STRIP_PAGE * s.step);
 }
 
 /** With one chip row: which half shows first (the chosen domain's). */

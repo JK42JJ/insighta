@@ -598,6 +598,8 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             hidden={!ready}
             height={dims.figH}
             onPick={(v) => p.onEvidence?.(shown, v)}
+            // a sideways swipe past the videos: the next / previous domain, as the headline's swipe
+            onDomain={(steps) => roll(steps)}
           />
         ) : null}
         <div className="mf-home-gap" />
