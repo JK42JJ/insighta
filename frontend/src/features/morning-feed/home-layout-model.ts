@@ -3,7 +3,9 @@
  * dim()), pure and unit tested. The design is drawn for a 390 x 844 phone with a 51 px status bar
  * and a 46 px home bar; a shorter screen shrinks the headline (at most 20 %), the button row, the
  * chips and the gaps together, and below a point the chips fold into one row. The number picture
- * takes the height that is left, between FIG_MIN and FIG_MAX.
+ * takes the height that is left, between FIG_MIN and FIG_MAX. 2026-12-04 version 7: a larger gap
+ * under the head, and the large picture (a video of the brief) as large as the room left by the
+ * picture, its row and the chips (they fade while it is open) allows.
  */
 
 /** The design's screen and its top and bottom padding. */
@@ -32,6 +34,10 @@ const STRIP_H = 46;
 const FIG_FOLD = 130;
 const FIG_MIN = 100;
 const FIG_MAX = 182;
+/** The large picture: the column's width at most (16:9), less its caption room and a margin. */
+const COL_SIDE = 44;
+const HERO_CAPTION_ROOM = 26;
+const HERO_CHIP_MARGIN = 8;
 
 export interface HomeDims {
   /** Headline scale against the design's size (0.87..1.1, less on a short screen). */
@@ -45,6 +51,10 @@ export interface HomeDims {
   chipRows: 1 | 2;
   /** The number picture's height. */
   figH: number;
+  /** Half the height the picture could not take: the large picture rises this much. */
+  up: number;
+  /** The large picture's height (16:9). */
+  heroH: number;
 }
 
 const clamp = (a: number, x: number, b: number): number => Math.max(a, Math.min(b, x));
@@ -70,7 +80,7 @@ export function homeDims(
   const ctaH = Math.round(64 - 12 * t);
   const ctaM = Math.round(20 - 8 * t);
   const chipH = Math.round(44 - 4 * t);
-  const gapT = Math.round(10 - 6 * t);
+  const gapT = Math.round(22 - 16 * t);
   const spare = 46 - 26 * t;
   const base = DESIGN_TOP + HEAD_H + gapT + blockH + ctaM + ctaH + STRIP_H + DESIGN_BOTTOM;
   let chipRows: 1 | 2 = 2;
@@ -80,7 +90,12 @@ export function homeDims(
     fig = H - base - chipH - spare;
   }
   const figH = Math.round(clamp(FIG_MIN, fig, (FIG_MAX * W) / DESIGN_W));
-  return { fsS, blockH, ctaH, ctaM, chipH, gapT, chipRows, figH };
+  const up = Math.max(0, Math.floor((fig - figH) / 2));
+  const heroH = Math.min(
+    ((W - COL_SIDE) * 9) / 16,
+    figH - HERO_CAPTION_ROOM + 2 * up + chipRows * chipH - HERO_CHIP_MARGIN
+  );
+  return { fsS, blockH, ctaH, ctaM, chipH, gapT, chipRows, figH, up, heroH };
 }
 
 /** The design's headline sizes by length (non-space characters), before the scale. */

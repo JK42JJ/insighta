@@ -23,10 +23,19 @@
   --h-card: #ffffff;
   --h-card-shadow: rgba(20, 26, 36, 0.4);
   --h-thumb: #ece8df;
-  /* the number picture (design v9 10a, 2026-12-02) */
-  --h-fig-cell: #ccd1d9;
-  --h-fig-cell-foot: #b9c0cc;
-  --h-fig-ev-light: #93a9dd;
+  /* the number picture (design v9 10a, 2026-12-04 version 7): the ground's inks, their edge and
+     shadow; the brief's videos as blue tiles */
+  --h-fig-ink-1: #44577a;
+  --h-fig-ink-2: #5f7399;
+  --h-fig-ink-3: #2e3d57;
+  --h-fig-ink-4: #7a8494;
+  --h-fig-ink-edge: #1f2b40;
+  --h-fig-shadow: #5f7399;
+  --h-fig-ev-light: #6f88c6;
+  --h-fig-ev-dark: #3f5a9b;
+  --h-fig-ev-edge: #2b3f73;
+  /* the line under the chosen domain (version 7) */
+  --h-chip-mark: #a9aeb6;
   --h-fig-thumb: #e2dfd6;
   --h-hero-shadow: rgba(20, 26, 36, 0.6);
   --h-hero-shade: rgba(20, 26, 36, 0.62);
@@ -327,10 +336,21 @@ button.mf-home-date {
   inset: 0;
   z-index: 3;
 }
-/* the headline: from under the domain row to the end of its block, the whole width */
+/* the domain row, headline and buttons: a sideways swipe changes the domain (design v9 version 7) */
+.mf-home-swipe {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+}
+/* the headline: from under the domain row to the end of its block, the whole width; the text at
+   the block's foot (design version 7) */
 .mf-home-roll {
   flex: 1 1 auto;
-  margin-top: 6px;
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   cursor: pointer;
   /* up and down moves are the headline's own (a swipe changes the domain): no scroll or
      pull-to-refresh takes them */
@@ -354,11 +374,9 @@ button.mf-home-date {
   font-variant-numeric: lining-nums;
   font-synthesis: none;
 }
-/* the button row (design v9 2026-12-03): a dark line above, a pale one under */
+/* the button row (design v9 version 7: no lines above or under) */
 .mf-home-cta {
   flex: none;
-  border-top: 1px solid var(--h-fg);
-  border-bottom: 1px solid var(--h-line);
   display: flex;
   align-items: center;
 }
@@ -543,7 +561,7 @@ button.mf-home-date {
 .mf-home-chips[data-rows] .mf-home-chip > span {
   display: inline-block;
   padding-bottom: 3px;
-  border-bottom: 1.5px solid var(--h-clear);
+  border-bottom: 1px solid var(--h-clear);
   font-size: 14.5px;
   line-height: 20px;
   font-weight: 500;
@@ -556,7 +574,15 @@ button.mf-home-date {
 .mf-home-chips[data-rows] .mf-home-chip[data-on] > span {
   font-weight: 700;
   color: var(--h-fg);
-  border-bottom-color: var(--h-fg);
+  border-bottom-color: var(--h-chip-mark);
+}
+/* the domains fade while the number's large picture is open over them (design v9 version 7) */
+.mf-home-chips[data-rows] {
+  transition: opacity 0.2s ease;
+}
+.mf-home-chips[data-away] {
+  opacity: 0;
+  pointer-events: none;
 }
 .mf-home-chips-more {
   flex: none;
@@ -811,49 +837,6 @@ button.mf-home-date {
 .mf-home-hero-cap[data-open] {
   opacity: 1;
 }
-/* the arrows beside the large picture (design v9 2026-12-04), shown while it is open */
-.mf-home-hero-arrow {
-  position: absolute;
-  z-index: 1;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: var(--h-clear);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.mf-home-hero-arrow[data-open] {
-  opacity: 1;
-  pointer-events: auto;
-}
-.mf-home-hero-arrow[data-open]:disabled {
-  opacity: 0.3;
-  pointer-events: none;
-}
-.mf-home-hero-arrow > span {
-  width: 32px;
-  height: 32px;
-  border-radius: 16px;
-  background: var(--h-bg);
-  box-shadow: 0 0 0 1px var(--h-line);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.mf-home-hero-arrow svg {
-  fill: none;
-  stroke: var(--h-fg);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 /* "n / N" under the picture while the large picture is open */
 .mf-home-count {
   position: absolute;
@@ -874,7 +857,7 @@ button.mf-home-date {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mf-home-hero-arrow,
+  .mf-home-chips[data-rows],
   .mf-home-count,
   .mf-home-hero,
   .mf-home-hero[data-open],

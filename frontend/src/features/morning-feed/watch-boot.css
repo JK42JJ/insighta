@@ -5,8 +5,11 @@
   --boot-steel: #3a6ea5;
   --boot-line: #e2dfd6;
   --boot-white: #ffffff;
-  --boot-breathe-low: 0.45;
-  --boot-breathe-ms: 1.4s;
+  /* the skeleton's shapes and the light passing over them (design v9 10c) */
+  --boot-skel: #e6e2d8;
+  --boot-light: rgba(247, 245, 240, 0.72);
+  --boot-light-clear: rgba(247, 245, 240, 0);
+  --boot-shimmer-ms: 1.8s;
 
   position: fixed;
   inset: 0;
@@ -70,28 +73,27 @@
   background: var(--boot-steel);
   animation: mf-boot-slide 1s linear infinite;
 }
-/* the placeholders breathe together while the home is on its way */
-@keyframes mf-boot-breathe {
-  0%,
+/* the home's shape while it is on its way (design v9 10c, 2026-12-04 version 7): plain shapes,
+   a pale light passing over them */
+@keyframes mf-boot-shimmer {
+  0% {
+    transform: translateX(-140%);
+  }
+  70%,
   100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: var(--boot-breathe-low);
+    transform: translateX(240%);
   }
 }
-.mf-boot-av,
-.mf-boot-date,
-.mf-boot-field,
-.mf-boot-h,
-.mf-boot-btn,
-.mf-boot-chip {
-  animation: mf-boot-breathe var(--boot-breathe-ms) ease-in-out infinite;
+.mf-boot-s {
+  display: block;
+  flex: none;
+  background: var(--boot-skel);
 }
-/* the home's own measures (watch-home.css), so nothing moves when the home takes its place */
+/* the home's own measures (home-layout-model), so nothing moves when the home takes its place */
 .mf-boot-skel {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: calc(var(--boot-safe-top, env(safe-area-inset-top, 0px)) + 4px) 22px
@@ -108,7 +110,6 @@
   width: 32px;
   height: 32px;
   border-radius: 16px;
-  background: var(--boot-line);
 }
 /* the running line under the head: it takes no room */
 .mf-boot-wide-line {
@@ -118,68 +119,130 @@
   background: var(--boot-line);
   overflow: hidden;
 }
-/* the date row: 44 px, 6 px into the head */
-.mf-boot-date {
+.mf-boot-block {
   flex: none;
-  width: 112px;
-  height: 14px;
-  margin: 9px 0 15px;
-  border-radius: 7px;
-  background: var(--boot-line);
+  display: flex;
+  flex-direction: column;
 }
-.mf-boot-gap-top {
-  flex: 5 1 0;
-  min-height: 0;
+.mf-boot-meta {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mf-boot-pd {
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
 }
 .mf-boot-field {
-  flex: none;
-  width: 56px;
-  height: 14px;
-  margin: 2px 0 16px;
-  border-radius: 7px;
-  background: var(--boot-line);
+  width: 58px;
+  height: 12px;
+  border-radius: 6px;
+}
+.mf-boot-date {
+  margin-left: auto;
+  width: 92px;
+  height: 12px;
+  border-radius: 6px;
 }
 .mf-boot-headline {
-  flex: none;
-  display: grid;
-  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .mf-boot-h {
-  height: 32px;
+  height: 28px;
   border-radius: 8px;
-  background: var(--boot-line);
+}
+.mf-boot-cta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .mf-boot-btn {
+  width: 84px;
+  height: 16px;
+  border-radius: 8px;
+}
+.mf-boot-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+}
+.mf-boot-sep {
+  margin-left: auto;
+  width: 1px;
+  height: 24px;
   flex: none;
-  width: 58%;
-  height: 54px;
-  margin-top: 28px;
-  border-radius: 27px;
   background: var(--boot-line);
 }
-.mf-boot-gap-bottom {
-  flex: 6 1 0;
-  min-height: 20px;
+.mf-boot-save {
+  width: 22px;
+  height: 28px;
+  margin: 0 2px 0 4px;
+  border-radius: 6px;
+}
+.mf-boot-gap {
+  flex: 1 1 0;
+  min-height: 8px;
+}
+.mf-boot-fig {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.mf-boot-slab {
+  height: 112px;
+  border-radius: 12px;
 }
 .mf-boot-chips {
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  overflow: hidden;
+}
+.mf-boot-chips[data-rows='1'] {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 .mf-boot-chip {
-  height: 36px;
-  border-radius: 18px;
-  background: var(--boot-line);
+  display: flex;
+  align-items: center;
+}
+.mf-boot-chip > .mf-boot-s {
+  height: 14px;
+  border-radius: 7px;
+}
+.mf-boot-shimmer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    var(--boot-light-clear) 0%,
+    var(--boot-light) 50%,
+    var(--boot-light-clear) 100%
+  );
+  animation: mf-boot-shimmer var(--boot-shimmer-ms) ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mf-boot-run,
-  .mf-boot-av,
-  .mf-boot-date,
-  .mf-boot-field,
-  .mf-boot-h,
-  .mf-boot-btn,
-  .mf-boot-chip {
+  .mf-boot-run {
     animation: none;
+  }
+  .mf-boot-shimmer {
+    display: none;
   }
 }

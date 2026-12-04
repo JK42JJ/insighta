@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { useViewportFitCover } from '@/features/morning-feed/use-watch-frame';
 
@@ -8,6 +8,7 @@ import {
   BOOT_LINE_MS,
   BOOT_SKELETON_MS,
 } from '@/features/morning-feed/watch-boot-stage';
+import { homeDims, type HomeDims } from '@/features/morning-feed/home-layout-model';
 import { BrandLogo } from '@/shared/ui/brand-logo';
 import './watch-boot.css';
 
@@ -18,11 +19,22 @@ import './watch-boot.css';
  * (sign-in check, code chunks, the flag check, today's state). The stage follows the time since
  * the page loaded, so the sequence continues across those places instead of starting over;
  * when the content is quick, the later stages never show.
+ * The skeleton is the home's own shape by screen size (design v9 10c, 2026-12-04 version 7: the
+ * domain row, three headline lines at the block's foot, the button row, the number's place, the
+ * domains), with a pale light passing over it (still when motion is reduced).
  */
 
-const SKELETON_CHIPS = 8;
-/** The headline's place: three lines, as a headline of usual length has. */
-const HEADLINE_LINES = ['92%', '100%', '74%'] as const;
+/** The headline's place: three lines, as a headline of usual length has (design 10c). */
+const HEADLINE_LINES = ['90%', '100%', '62%'] as const;
+/** The number's place: four slabs (design 10c, px). */
+const FIG_SLABS = [44, 76, 76, 76] as const;
+/** The domains' word widths (design 10c, px). */
+const CHIP_WORDS = [56, 48, 40, 32, 32, 52, 32, 40] as const;
+/** The count row under the number's place (as the home's). */
+const COUNT_ROW_H = 26;
+/** Before the screen is measured: the design's phone. */
+const FIRST_W = 390;
+const FIRST_H = 844;
 /** The logo alone in the middle of the screen. */
 const BOOT_WORD_PX = 30;
 const pageStart = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -43,6 +55,27 @@ export function WatchBoot({
   useViewportFitCover();
   const [timed, setStage] = useState<BootStage>(() => bootStage(performance.now() - pageStart));
   const stage = fixed ?? (logoOnly && timed === 'skeleton' ? 'line' : timed);
+  const skel = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState<HomeDims>(() =>
+    homeDims(FIRST_W, FIRST_H, { top: 0, bottom: 0 })
+  );
+  // the home's measures for this screen: the skeleton's own box less its padding (the home's)
+  useLayoutEffect(() => {
+    const el = skel.current;
+    if (!el) return undefined;
+    const measure = (): void => {
+      const css = getComputedStyle(el);
+      const top = parseFloat(css.paddingTop) || 0;
+      const bottom = parseFloat(css.paddingBottom) || 0;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setDims(homeDims(r.width, r.height, { top, bottom }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [stage]);
   useEffect(() => {
     if (fixed || stage === 'skeleton') return undefined;
     const elapsed = performance.now() - pageStart;
@@ -77,30 +110,56 @@ export function WatchBoot({
           </div>
         </div>
       ) : (
-        <div className="mf-boot-skel">
+        <div className="mf-boot-skel" ref={skel} role="status" aria-label="불러오는 중">
           <div className="mf-boot-head">
             <BrandLogo />
-            <div className="mf-boot-av" />
+            <div className="mf-boot-av mf-boot-s" />
           </div>
           <div className="mf-boot-wide-line">
             <div className="mf-boot-run" />
           </div>
-          {/* the home's own places (watch-home.css): date, domain name, headline, button, chips */}
-          <div className="mf-boot-date" />
-          <div className="mf-boot-gap-top" />
-          <div className="mf-boot-field" />
-          <div className="mf-boot-headline" data-testid="mf-boot-headline">
-            {HEADLINE_LINES.map((width) => (
-              <div key={width} className="mf-boot-h" style={{ width }} />
+          <div style={{ flex: 'none', height: dims.gapT + 'px' }} />
+          <div className="mf-boot-block" style={{ minHeight: dims.blockH + 'px' }}>
+            <div className="mf-boot-meta">
+              <span className="mf-boot-pd mf-boot-s" />
+              <span className="mf-boot-field mf-boot-s" />
+              <span className="mf-boot-date mf-boot-s" />
+            </div>
+            <div className="mf-boot-headline" data-testid="mf-boot-headline">
+              {HEADLINE_LINES.map((width) => (
+                <span key={width} className="mf-boot-h mf-boot-s" style={{ width }} />
+              ))}
+            </div>
+          </div>
+          <div
+            className="mf-boot-cta"
+            data-testid="mf-boot-btn"
+            style={{ marginTop: dims.ctaM + 'px', height: dims.ctaH + 'px' }}
+          >
+            <span className="mf-boot-btn mf-boot-s" />
+            <span className="mf-boot-arrow mf-boot-s" />
+            <span className="mf-boot-sep" />
+            <span className="mf-boot-save mf-boot-s" />
+          </div>
+          <div className="mf-boot-gap" />
+          <div
+            className="mf-boot-fig"
+            data-testid="mf-boot-fig"
+            style={{ height: dims.figH + COUNT_ROW_H + 'px' }}
+          >
+            {FIG_SLABS.map((width, i) => (
+              <span key={i} className="mf-boot-slab mf-boot-s" style={{ width: width + 'px' }} />
             ))}
           </div>
-          <div className="mf-boot-btn" data-testid="mf-boot-btn" />
-          <div className="mf-boot-gap-bottom" />
-          <div className="mf-boot-chips">
-            {Array.from({ length: SKELETON_CHIPS }, (_x, i) => (
-              <div key={i} className="mf-boot-chip" />
+          <div className="mf-boot-gap" />
+          <div className="mf-boot-chips" data-rows={dims.chipRows}>
+            {CHIP_WORDS.map((width, i) => (
+              <span key={i} className="mf-boot-chip" style={{ height: dims.chipH + 'px' }}>
+                <span className="mf-boot-s" style={{ width: width + 'px' }} />
+              </span>
             ))}
           </div>
+          <div className="mf-boot-shimmer" aria-hidden="true" />
         </div>
       )}
     </div>

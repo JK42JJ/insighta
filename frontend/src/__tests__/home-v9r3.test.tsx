@@ -26,6 +26,9 @@ describe('homeDims (design dim())', () => {
     expect(d.chipH).toBe(44);
     expect(d.figH).toBeLessThanOrEqual(182);
     expect(d.figH).toBeGreaterThanOrEqual(130);
+    // version 7: 22 px under the head, the large picture as wide as the column (346 x 194.6)
+    expect(d.gapT).toBe(22);
+    expect(d.heroH).toBeCloseTo((346 * 9) / 16, 5);
   });
   it('a phone browser 390 x 663 shrinks everything together (still two chip rows, as dim() gives)', () => {
     const d = homeDims(390, 663, { top: 4, bottom: 12 });
@@ -34,6 +37,9 @@ describe('homeDims (design dim())', () => {
     expect(d.ctaH).toBeLessThan(64);
     expect(d.chipRows).toBe(2);
     expect(d.figH).toBeGreaterThanOrEqual(130);
+    // the large picture reaches over the domains (they fade), never wider than the column
+    expect(d.heroH).toBeGreaterThan(d.figH);
+    expect((d.heroH * 16) / 9).toBeLessThanOrEqual(346 + 1e-9);
   });
   it('the shortest design screen (640): smallest sizes, the chips fold into one row', () => {
     const d = homeDims(390, 640, DESIGN_PAD);
@@ -139,59 +145,68 @@ describe('HomeSourceFigure large picture (design v9, 2026-12-04 version)', () =>
     expect(screen.getByTestId('mf-home-count').textContent).toBe('1 / 2');
     expect(screen.getByTestId('mf-home-hero-cap').textContent).toBe('채널 가 · 1:35');
   });
-  it('open: left = next video, past the last = next domain; right = back, before the first it closes', () => {
-    const onDomain = vi.fn();
-    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onDomain={onDomain} />);
+  it('open: left = next video, past the last stays; right = back, before the first it closes', () => {
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
     swipe(layer(), -60);
     swipe(layer(), -60);
     expect(screen.getByTestId('mf-home-count').textContent).toBe('2 / 2');
     swipe(layer(), -60);
-    expect(onDomain).toHaveBeenLastCalledWith(1);
+    expect(screen.getByTestId('mf-home-count').textContent).toBe('2 / 2');
+    expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(true);
     swipe(layer(), 60);
     expect(screen.getByTestId('mf-home-count').textContent).toBe('1 / 2');
     swipe(layer(), 60);
     expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
   });
-  it('closed: a swipe to the right is the domain before; a short move is nothing', () => {
-    const onDomain = vi.fn();
-    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onDomain={onDomain} />);
-    swipe(layer(), 10);
-    expect(onDomain).not.toHaveBeenCalled();
+  it('closed: a swipe to the right does nothing; no arrows (design version 7)', () => {
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
     swipe(layer(), 60);
-    expect(onDomain).toHaveBeenLastCalledWith(-1);
-  });
-  it('the arrows move between videos; the large picture opens the brief; close puts it away', () => {
-    const onPick = vi.fn();
-    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onPick={onPick} />);
+    expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
     swipe(layer(), -60);
-    const prev = screen.getByTestId('mf-home-hero-prev') as HTMLButtonElement;
-    const next = screen.getByTestId('mf-home-hero-next') as HTMLButtonElement;
-    expect(prev.disabled).toBe(true);
+    expect(screen.queryByTestId('mf-home-hero-prev')).toBeNull();
+    expect(screen.queryByTestId('mf-home-hero-next')).toBeNull();
+  });
+  it('the large picture opens the brief; close puts it away; the parent hears open / closed', () => {
+    const onPick = vi.fn();
+    const onOpen = vi.fn();
+    render(
+      <HomeSourceFigure
+        briefKey="k"
+        seen={670}
+        evidence={EVIDENCE}
+        onPick={onPick}
+        onOpen={onOpen}
+        height={148}
+        heroH={194}
+        heroUp={0}
+      />
+    );
+    swipe(layer(), -60);
+    expect(onOpen).toHaveBeenLastCalledWith(true);
+    const hero = screen.getByTestId('mf-home-hero');
+    expect(hero.style.height).toBe('194px');
+    // the count row goes under the large picture: 194 + 25 - 148
+    expect(screen.getByTestId('mf-home-count').style.transform).toBe('translateY(71.0px)');
     // a click right after a swipe is the swipe's own end and is dropped; later ones count
-    fireEvent.click(next);
-    expect(screen.getByTestId('mf-home-count').textContent).toBe('1 / 2');
+    fireEvent.click(hero);
+    expect(onPick).not.toHaveBeenCalled();
     vi.useFakeTimers();
     vi.setSystemTime(Date.now() + 1000);
-    fireEvent.click(next);
-    expect(screen.getByTestId('mf-home-count').textContent).toBe('2 / 2');
-    expect(next.disabled).toBe(true);
-    fireEvent.click(screen.getByTestId('mf-home-hero'));
-    expect(onPick).toHaveBeenCalledWith(EVIDENCE[1]);
+    fireEvent.click(hero);
+    expect(onPick).toHaveBeenCalledWith(EVIDENCE[0]);
     fireEvent.click(screen.getByTestId('mf-home-hero-close'));
-    expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
+    expect(hero.hasAttribute('data-open')).toBe(false);
+    expect(onOpen).toHaveBeenLastCalledWith(false);
     vi.useRealTimers();
   });
   it('the number is a picture, not a button', () => {
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
     expect(screen.getByTestId('mf-home-fig-canvas').getAttribute('role')).toBe('img');
   });
-  it('without the count: nothing of the picture; a swipe still changes the domain', () => {
-    const onDomain = vi.fn();
-    render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} onDomain={onDomain} />);
+  it('without the count: nothing of the picture', () => {
+    render(<HomeSourceFigure briefKey="k" evidence={EVIDENCE} />);
     expect(screen.queryByTestId('mf-home-hero')).toBeNull();
     expect(screen.queryByTestId('mf-home-count')).toBeNull();
-    swipe(screen.getByTestId('mf-home-fig'), -60);
-    expect(onDomain).toHaveBeenLastCalledWith(1);
   });
 });
 
@@ -246,5 +261,67 @@ describe('home bookmark (design v9, James 2026-12-04)', () => {
       />
     );
     expect(screen.queryByTestId('mf-home-save')).toBeNull();
+  });
+});
+
+describe('home sideways swipe over the domain row, headline and buttons (design v9 version 7)', () => {
+  const FRAME = { vh: 844, safeTop: 47, safeBottom: 34, playerH: 219, width: 390 };
+  const draw = (onOpenPage = vi.fn()) =>
+    render(
+      <WatchHome
+        frame={FRAME}
+        settled
+        chips={[
+          { cell: '기술/개발', title: '기술·개발' },
+          { cell: '재테크/투자', title: '재테크' },
+        ]}
+        pages={{
+          '기술/개발': { headline: '첫 헤드라인', seenDate: '2026-12-04' },
+          '재테크/투자': { headline: '둘째 헤드라인', seenDate: '2026-12-04' },
+        }}
+        initial="기술/개발"
+        onOpen={vi.fn()}
+        onOpenPage={onOpenPage}
+      />
+    );
+  it('a swipe to the left on the buttons is the next domain, and its end is not a tap', () => {
+    const onOpenPage = vi.fn();
+    draw(onOpenPage);
+    const area = screen.getByTestId('mf-home-swipe');
+    const enter = screen.getByTestId('mf-home-enter');
+    fireEvent.pointerDown(enter, { clientX: 300, clientY: 400 });
+    fireEvent.pointerUp(enter, { clientX: 220, clientY: 404 });
+    fireEvent.click(enter);
+    expect(onOpenPage).not.toHaveBeenCalled();
+    expect(area.contains(enter)).toBe(true);
+    expect(screen.getByTestId('mf-home-domain').textContent).toBe('재테크');
+  });
+});
+
+describe('the number ground helpers (design v9 version 7 makeBase)', () => {
+  it('tile width 9 px on a 390 px screen, kept between 7 and 12', async () => {
+    const m = await import('@/features/morning-feed/home-figure-model');
+    expect(m.groundTileW(390)).toBe(9);
+    expect(m.groundTileW(200)).toBe(7);
+    expect(m.groundTileW(800)).toBe(12);
+  });
+  it('an evidence cell lands on the ground grid, a pixel smaller than a tile', async () => {
+    const m = await import('@/features/morning-feed/home-figure-model');
+    // cell at (40, 60), cell width 6: centre x 43 -> column 4 (36); grid rows from top - one row
+    const b = m.onGroundGrid([40, 60, 5, 3], 6, 50, 9);
+    expect(b[0]).toBe(36.5);
+    expect(b[2]).toBe(8);
+    expect(b[3]).toBeCloseTo(4.0625, 6);
+    const rows = (b[1] - 0.5 - (50 - 5.0625)) / 5.0625;
+    expect(Math.abs(rows - Math.round(rows))).toBeLessThan(1e-9);
+  });
+  it('the random sequence repeats for the same number', async () => {
+    const m = await import('@/features/morning-feed/home-figure-model');
+    const a = m.seededRandom(m.groundSeed('612'));
+    const b = m.seededRandom(m.groundSeed('612'));
+    const xs = [a(), a(), a()];
+    expect([b(), b(), b()]).toEqual(xs);
+    for (const x of xs) expect(x >= 0 && x < 1).toBe(true);
+    expect(m.groundSeed('612')).not.toBe(m.groundSeed('1,695'));
   });
 });

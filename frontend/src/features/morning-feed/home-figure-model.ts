@@ -198,3 +198,44 @@ export function sideFade(cx: number, w: number): number {
   if (d >= SIDE_FULL) return 1;
   return (d - SIDE_CLEAR) / (SIDE_FULL - SIDE_CLEAR);
 }
+
+/*
+ * 2026-12-04 version 7 of the picture: the number is a ground of small tiles (the design's
+ * makeBase), the brief's videos small coloured tiles on that ground's grid.
+ */
+
+/** The ground's tile width: 9 px on the design's 390 px screen, between 7 and 12. */
+const TILE_PER_W = 9;
+const TILE_MIN = 7;
+const TILE_MAX = 12;
+export function groundTileW(w: number): number {
+  return Math.max(TILE_MIN, Math.min(TILE_MAX, (w / DESIGN_W) * TILE_PER_W));
+}
+
+/**
+ * An evidence cell moved onto the ground's grid (tiles of width `b` from x = 0, rows from the
+ * number's top less one row), one pixel smaller than a tile.
+ */
+export function onGroundGrid(cell: Box, cw: number, top: number, b: number): Box {
+  const bh = b * CELL_ASPECT;
+  const cx = cell[0] + cw / 2;
+  const cy = cell[1] + (cw * CELL_ASPECT) / 2;
+  const y0 = top - bh;
+  return [Math.floor(cx / b) * b + 0.5, y0 + Math.floor((cy - y0) / bh) * bh + 0.5, b - 1, bh - 1];
+}
+
+/** A repeatable random sequence 0..1 from a seed (the design's rng, mulberry32). */
+export function seededRandom(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The ground's seed from the number as written (the design's: 31 + a hash of the text). */
+export function groundSeed(text: string): number {
+  return 31 + [...text].reduce((a, ch) => (a * 7 + ch.charCodeAt(0)) % 9973, 0);
+}

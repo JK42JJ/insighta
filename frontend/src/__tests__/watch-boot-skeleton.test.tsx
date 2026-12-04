@@ -28,15 +28,14 @@ describe('WatchBoot skeleton', () => {
     expect(screen.queryByTestId('mf-boot-headline')).toBeNull();
   });
 
-  it('the placeholders move while waiting, and stay still when motion is reduced', () => {
-    // bug 2026-12-02: the home-shaped skeleton was plain grey boxes with no motion
+  it('a pale light passes over the shapes while waiting, and none when motion is reduced', () => {
+    // design v9 10c (2026-12-04 version 7): in place of the breathing grey boxes
+    const { container } = render(<WatchBoot fixed="skeleton" />);
+    expect(container.querySelector('.mf-boot-shimmer')).toBeTruthy();
+    expect(screen.getByTestId('mf-boot-fig').children).toHaveLength(4);
     const css = readFileSync('src/features/morning-feed/watch-boot.css', 'utf8');
+    expect(css).toMatch(/\.mf-boot-shimmer \{[^}]*animation: mf-boot-shimmer/);
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    for (const cls of ['av', 'date', 'field', 'h', 'btn', 'chip']) {
-      const rule = new RegExp('\\.mf-boot-' + cls + '[,\\s][^}]*animation: mf-boot-breathe');
-      expect(css).toMatch(rule);
-      expect(reduced).toMatch(new RegExp('\\.mf-boot-' + cls + '[,\\s]'));
-    }
-    expect(reduced).toMatch(/animation: none/);
+    expect(reduced).toMatch(/\.mf-boot-shimmer \{\s*display: none/);
   });
 });

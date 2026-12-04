@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
@@ -125,6 +126,11 @@ const UI_TEXT = '브리프 읽기 →0123456789월일화수목금토요카톡';
 /** The column's own top and bottom padding (watch-home.css .mf-home-col). */
 const COL_PAD_TOP = 4;
 const COL_PAD_BOTTOM = 12;
+/** A sideways swipe over the domain row, headline and buttons (design v9 version 7): this long
+ * (px) changes the domain; a move over SIDE_MOVED_PX drops the click that ends it for SIDE_CLICK_MS. */
+const SIDE_SWIPE_PX = 24;
+const SIDE_MOVED_PX = 10;
+const SIDE_CLICK_MS = 400;
 /** The design's headline spacing (v9, 2026-12-03). */
 const HEADLINE_TRACK_EM = -0.035;
 const HEADLINE_LINE_HEIGHT = 1.24;
@@ -151,6 +157,8 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   const [menu, setMenu] = useState(false);
   /** One chip row: the half shown, once the reader turned it (null = the chosen domain's). */
   const [half, setHalf] = useState<0 | 1 | null>(null);
+  /** The number's large picture is open: the domains under it fade (design v9 version 7). */
+  const [heroOpen, setHeroOpen] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
   const date = useRef<HTMLButtonElement>(null);
   const meta = useRef<HTMLDivElement>(null);
@@ -163,6 +171,9 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   /** Where a touch on the headline began; a swipe is not also a tap. */
   const press = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
+  /** A sideways swipe over the domain row, headline and buttons (design v9 version 7 hlUp). */
+  const side = useRef<{ x: number; y: number } | null>(null);
+  const sideAt = useRef(0);
   const entrance = useRef(false);
   const swap = useRef<{ meta: number | null; btn: number | null } | null>(null);
   const timer = useRef<number | null>(null);
@@ -359,6 +370,32 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     if (Math.abs(dy) < HEADLINE_SWIPE_PX || Math.abs(dy) <= Math.abs(dx)) return;
     roll(dy > 0 ? 1 : -1);
   };
+  const onSideDown = (e: ReactPointerEvent): void => {
+    side.current = { x: e.clientX, y: e.clientY };
+  };
+  const onSideUp = (e: ReactPointerEvent): void => {
+    const from = side.current;
+    side.current = null;
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.abs(dx) > SIDE_MOVED_PX) sideAt.current = Date.now();
+    // up and down stay the headline's own roll (above)
+    if (Math.abs(dx) <= Math.abs(dy)) return;
+    if (dx < -SIDE_SWIPE_PX) roll(1);
+    else if (dx > SIDE_SWIPE_PX) roll(-1);
+  };
+  const onSideCancel = (): void => {
+    side.current = null;
+    sideAt.current = Date.now();
+  };
+  /** The click that ends a sideways swipe is not a tap. */
+  const onSideClick = (e: ReactMouseEvent): void => {
+    if (Date.now() - sideAt.current < SIDE_CLICK_MS) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  };
   /** A tap on the headline opens its brief (James 2026-12-02); the end of a swipe does not. */
   const onTapHeadline = (): void => {
     if (swiped.current) {
@@ -421,173 +458,182 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
         />
         <div style={{ flex: 'none', height: dims.gapT + 'px' }} />
         <div
-          className="mf-home-block"
-          style={{ position: 'relative', minHeight: dims.blockH + 'px' }}
+          className="mf-home-swipe"
+          data-testid="mf-home-swipe"
+          onPointerDown={onSideDown}
+          onPointerUp={onSideUp}
+          onPointerCancel={onSideCancel}
+          onClickCapture={onSideClick}
         >
-          {skeleton ? <SkeletonLines testId="mf-home-skeleton" /> : null}
-          <div className="mf-home-block-in" style={{ visibility: vis }}>
-            <div className="mf-home-meta" ref={meta} data-testid="mf-home-meta">
-              {persona ? (
-                <div className="mf-home-pd">
-                  <button
-                    type="button"
-                    className="mf-home-pd-btn"
-                    data-press="link"
-                    data-testid="mf-home-persona"
-                    aria-label={'페르소나 바꾸기, 지금 ' + personaLabel}
-                    aria-expanded={menu}
-                    aria-haspopup="menu"
-                    onClick={() => setMenu((v) => !v)}
-                  >
-                    <span className="mf-home-pd-av">
-                      <PersonaFigure persona={persona.value} />
-                    </span>
-                    <svg
-                      className="mf-home-pd-chev"
-                      data-open={menu ? '' : undefined}
-                      width="10"
-                      height="10"
-                      viewBox="0 0 10 10"
-                      aria-hidden="true"
+          <div
+            className="mf-home-block"
+            style={{ position: 'relative', minHeight: dims.blockH + 'px' }}
+          >
+            {skeleton ? <SkeletonLines testId="mf-home-skeleton" /> : null}
+            <div className="mf-home-block-in" style={{ visibility: vis }}>
+              <div className="mf-home-meta" ref={meta} data-testid="mf-home-meta">
+                {persona ? (
+                  <div className="mf-home-pd">
+                    <button
+                      type="button"
+                      className="mf-home-pd-btn"
+                      data-press="link"
+                      data-testid="mf-home-persona"
+                      aria-label={'페르소나 바꾸기, 지금 ' + personaLabel}
+                      aria-expanded={menu}
+                      aria-haspopup="menu"
+                      onClick={() => setMenu((v) => !v)}
                     >
-                      <path d="M2 3.5L5 6.5L8 3.5" />
-                    </svg>
-                  </button>
-                  <div
-                    className="mf-home-pd-menu"
-                    role="menu"
-                    data-testid="mf-home-persona-menu"
-                    data-open={menu ? '' : undefined}
-                  >
-                    {BRIEF_PERSONA_COPY.options.map((o) => {
-                      const on = o.value === persona.value;
-                      return (
-                        <button
-                          key={o.value}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={on}
-                          className="mf-home-pd-item"
-                          data-press="row"
-                          data-on={on ? '' : undefined}
-                          data-testid={'mf-home-persona-' + o.value}
-                          disabled={persona.busy}
-                          tabIndex={menu ? 0 : -1}
-                          onClick={() => {
-                            setMenu(false);
-                            if (!on) persona.onPick(o.value);
-                          }}
-                        >
-                          <span className="mf-home-pd-item-av">
-                            <PersonaFigure persona={o.value} />
-                          </span>
-                          <span className="mf-home-pd-item-t">{o.label}</span>
-                          <span className="mf-home-pd-item-ck" aria-hidden="true">
-                            {on ? '✓' : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
+                      <span className="mf-home-pd-av">
+                        <PersonaFigure persona={persona.value} />
+                      </span>
+                      <svg
+                        className="mf-home-pd-chev"
+                        data-open={menu ? '' : undefined}
+                        width="10"
+                        height="10"
+                        viewBox="0 0 10 10"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 3.5L5 6.5L8 3.5" />
+                      </svg>
+                    </button>
+                    <div
+                      className="mf-home-pd-menu"
+                      role="menu"
+                      data-testid="mf-home-persona-menu"
+                      data-open={menu ? '' : undefined}
+                    >
+                      {BRIEF_PERSONA_COPY.options.map((o) => {
+                        const on = o.value === persona.value;
+                        return (
+                          <button
+                            key={o.value}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={on}
+                            className="mf-home-pd-item"
+                            data-press="row"
+                            data-on={on ? '' : undefined}
+                            data-testid={'mf-home-persona-' + o.value}
+                            disabled={persona.busy}
+                            tabIndex={menu ? 0 : -1}
+                            onClick={() => {
+                              setMenu(false);
+                              if (!on) persona.onPick(o.value);
+                            }}
+                          >
+                            <span className="mf-home-pd-item-av">
+                              <PersonaFigure persona={o.value} />
+                            </span>
+                            <span className="mf-home-pd-item-t">{o.label}</span>
+                            <span className="mf-home-pd-item-ck" aria-hidden="true">
+                              {on ? '✓' : ''}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ) : null}
-              <span className="mf-home-meta-k" data-testid="mf-home-domain">
-                {p.chips.find((c) => c.cell === sel)?.title ?? ''}
-              </span>
-              <button
-                type="button"
-                ref={date}
-                className="mf-home-day"
-                data-press="soft"
-                data-testid="mf-home-past"
-                disabled={!p.onPast}
-                onClick={() => p.onPast?.(sel, day)}
+                ) : null}
+                <span className="mf-home-meta-k" data-testid="mf-home-domain">
+                  {p.chips.find((c) => c.cell === sel)?.title ?? ''}
+                </span>
+                <button
+                  type="button"
+                  ref={date}
+                  className="mf-home-day"
+                  data-press="soft"
+                  data-testid="mf-home-past"
+                  disabled={!p.onPast}
+                  onClick={() => p.onPast?.(sel, day)}
+                >
+                  <span data-testid="mf-home-seen">{seenDateLabel(day)}</span>
+                </button>
+              </div>
+              <div
+                className="mf-home-roll"
+                data-testid="mf-home-roll"
+                data-press="head"
+                role="link"
+                onPointerDown={onPressDown}
+                onPointerUp={onPressUp}
+                onPointerCancel={() => (press.current = null)}
+                onClick={onTapHeadline}
               >
-                <span data-testid="mf-home-seen">{seenDateLabel(day)}</span>
-              </button>
-            </div>
-            <div
-              className="mf-home-roll"
-              data-testid="mf-home-roll"
-              data-press="head"
-              role="link"
-              onPointerDown={onPressDown}
-              onPointerUp={onPressUp}
-              onPointerCancel={() => (press.current = null)}
-              onClick={onTapHeadline}
-            >
-              <h1
-                ref={head}
-                className="mf-home-headline"
-                data-testid="mf-home-headline"
-                style={{
-                  fontSize: size.fontPx + 'px',
-                  letterSpacing: size.trackEm + 'em',
-                  lineHeight: size.lineHeight,
-                }}
-              >
-                {text.split(' ').map((word, i) => (
-                  <Fragment key={i}>
-                    {i > 0 ? ' ' : null}
-                    <span>{word}</span>
-                  </Fragment>
-                ))}
-              </h1>
+                <h1
+                  ref={head}
+                  className="mf-home-headline"
+                  data-testid="mf-home-headline"
+                  style={{
+                    fontSize: size.fontPx + 'px',
+                    letterSpacing: size.trackEm + 'em',
+                    lineHeight: size.lineHeight,
+                  }}
+                >
+                  {text.split(' ').map((word, i) => (
+                    <Fragment key={i}>
+                      {i > 0 ? ' ' : null}
+                      <span>{word}</span>
+                    </Fragment>
+                  ))}
+                </h1>
+              </div>
             </div>
           </div>
-        </div>
-        <div
-          className="mf-home-cta"
-          ref={btn}
-          style={{ marginTop: dims.ctaM + 'px', height: dims.ctaH + 'px', visibility: vis }}
-        >
-          <button
-            type="button"
-            className="mf-home-btn"
-            data-press="link"
-            data-testid="mf-home-enter"
-            data-target="page"
-            onClick={() => p.onOpenPage(sel)}
+          <div
+            className="mf-home-cta"
+            ref={btn}
+            style={{ marginTop: dims.ctaM + 'px', height: dims.ctaH + 'px', visibility: vis }}
           >
-            <span>{HOME_BUTTON_LABEL}</span>
-            <span className="mf-home-arrow" aria-hidden="true">
-              →
-            </span>
-          </button>
-          {p.onKakao ? (
-            <>
-              <span className="mf-home-cta-sep" aria-hidden="true" />
-              <button
-                type="button"
-                className="mf-home-kakao"
-                data-press="link"
-                data-testid="mf-home-kakao"
-                aria-label="카톡 보내기"
-                onClick={() => p.onKakao?.(sel)}
-              >
-                <svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 4.5c-4.7 0-8.5 3-8.5 6.8 0 2.4 1.5 4.5 3.9 5.7l-.8 3 3.4-2.1c.65.13 1.3.2 2 .2 4.7 0 8.5-3 8.5-6.8S16.7 4.5 12 4.5Z" />
-                </svg>
-                <span>카톡</span>
-              </button>
-            </>
-          ) : null}
-          {p.onSave ? (
             <button
               type="button"
-              className="mf-home-save"
-              data-press="icon"
-              data-testid="mf-home-save"
-              data-on={savedNow ? '' : undefined}
-              aria-label={savedNow ? '저장 취소' : '헤드라인 저장'}
-              aria-pressed={savedNow}
-              onClick={() => p.onSave?.(sel, !savedNow)}
+              className="mf-home-btn"
+              data-press="link"
+              data-testid="mf-home-enter"
+              data-target="page"
+              onClick={() => p.onOpenPage(sel)}
             >
-              <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5l-6.5-4.3-6.5 4.3V5A1.5 1.5 0 0 1 7 3.5Z" />
-              </svg>
+              <span>{HOME_BUTTON_LABEL}</span>
+              <span className="mf-home-arrow" aria-hidden="true">
+                →
+              </span>
             </button>
-          ) : null}
+            {p.onKakao ? (
+              <>
+                <span className="mf-home-cta-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="mf-home-kakao"
+                  data-press="link"
+                  data-testid="mf-home-kakao"
+                  aria-label="카톡 보내기"
+                  onClick={() => p.onKakao?.(sel)}
+                >
+                  <svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 4.5c-4.7 0-8.5 3-8.5 6.8 0 2.4 1.5 4.5 3.9 5.7l-.8 3 3.4-2.1c.65.13 1.3.2 2 .2 4.7 0 8.5-3 8.5-6.8S16.7 4.5 12 4.5Z" />
+                  </svg>
+                  <span>카톡</span>
+                </button>
+              </>
+            ) : null}
+            {p.onSave ? (
+              <button
+                type="button"
+                className="mf-home-save"
+                data-press="icon"
+                data-testid="mf-home-save"
+                data-on={savedNow ? '' : undefined}
+                aria-label={savedNow ? '저장 취소' : '헤드라인 저장'}
+                aria-pressed={savedNow}
+                onClick={() => p.onSave?.(sel, !savedNow)}
+              >
+                <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5l-6.5-4.3-6.5 4.3V5A1.5 1.5 0 0 1 7 3.5Z" />
+                </svg>
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="mf-home-gap" />
         {p.evidence ? (
@@ -597,9 +643,10 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             evidence={p.evidence[shown] ?? []}
             hidden={!ready}
             height={dims.figH}
+            heroH={dims.heroH}
+            heroUp={dims.up}
             onPick={(v) => p.onEvidence?.(shown, v)}
-            // a sideways swipe past the videos: the next / previous domain, as the headline's swipe
-            onDomain={(steps) => roll(steps)}
+            onOpen={setHeroOpen}
           />
         ) : null}
         <div className="mf-home-gap" />
@@ -607,6 +654,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
           className="mf-home-chips"
           ref={chipsEl}
           data-rows={dims.chipRows}
+          data-away={heroOpen ? '' : undefined}
           style={{ visibility: vis }}
         >
           <div className="mf-home-chips-view">

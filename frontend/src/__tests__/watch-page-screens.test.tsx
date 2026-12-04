@@ -295,9 +295,10 @@ describe('daily home routing', () => {
     // up: the one before, round again
     swipe(screen.getByTestId('mf-home-headline'), -80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    // a move more sideways than up-down is not a swipe (and not a tap either)
+    // a move more sideways than up-down: the sideways swipe (design v9 version 7), to the right
+    // the one before (and not a tap)
     swipe(screen.getByTestId('mf-home-headline'), -60, 90);
-    expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
+    expect(screen.getByTestId('mf-home-headline').textContent).toBe('첫 헤드라인');
     expect(onOpenPage).toHaveBeenCalledTimes(opened);
     onOpenPage.mockClear();
     expect(onOpen).toHaveBeenCalledTimes(1);

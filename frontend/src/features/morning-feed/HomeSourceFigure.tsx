@@ -9,29 +9,31 @@ import {
 
 import { youtubeThumb } from '@/features/morning-feed/feed-format';
 import {
-  EVIDENCE_GROW,
   evidenceCells,
+  groundSeed,
+  groundTileW,
   numberCells,
   numberText,
-  sideFade,
+  onGroundGrid,
+  seededRandom,
   type Box,
 } from '@/features/morning-feed/home-figure-model';
 import { secondLabel, type HomeEvidence } from '@/features/morning-feed/home-source-model';
 import './watch-home.css';
 
 /*
- * The home's number picture (design "Insighta Home Concept v9" 10a, 2026-12-03 version). Under
- * the button, the full width of the screen: the number of videos the shown brief was made from,
- * written with small 16:9 cells (one per video), fading out to both sides and downwards like a
- * ground; the brief's videos are coloured cells among them, spread along the number. Under it, a
- * row of the videos' small thumbnails, always there (from 6 videos 4 at a time, with arrows).
- * A thumbnail opens the brief at the first line that cites the video, with the player under it
- * (James 2026-12-03; the design's large picture that went to YouTube is not used). The number
- * itself does nothing when tapped.
+ * The home's number picture (design "Insighta Home Concept v9" 10a, 2026-12-04 version 7). Under
+ * the button row, the full width of the screen: the number of videos the shown brief was made
+ * from, laid as a ground of small tiles in a few inks (scattered a little, some loose at the
+ * edges, a soft shadow under the foot), fading to both sides and towards the foot; the brief's
+ * videos are small blue tiles on that ground, spread along the number.
+ * A tap on the number or a swipe to the left opens the videos one at a time, large (a tap on the
+ * large picture opens the brief at the first line that cites it, James 2026-12-03); swipes move
+ * between them; before the first it closes, past the last it gives a small bounce. While it is
+ * open the domains under it fade (the parent, `onOpen`).
  *
- * Motion: the number fades in (450 ms) and stands; the thumbnails fade in one after another.
- * Reduced motion: drawn at once. A brief without the number (the server gives none) shows nothing
- * here: the design has no other screen for it (James 2026-12-02).
+ * Motion: the number fades in (450 ms). Reduced motion: drawn at once. A brief without the
+ * number (the server gives none) shows nothing here (James 2026-12-02).
  * Colours are the home's tokens (watch-home.css), read from the element.
  */
 
@@ -54,29 +56,59 @@ const START_MS = 350;
 const INTRO_MS = 450;
 /** The large picture opening or closing (design figTap). */
 const HERO_MS = 420;
-/** The large picture: at most this high on the design's 390 px screen, and this much under the picture's top. */
+/** The large picture: on the design's 390 px screen at most this high, this far under the top. */
 const HERO_MAX_H = 144;
 const HERO_TOP = 4;
-/** Room the caption under the large picture needs. */
+/** Room the caption under the large picture needs; the count row sits this far under it. */
 const HERO_CAPTION_ROOM = 26;
+const COUNT_UNDER_HERO = 25;
 /** A swipe to the left brings the large picture in from this share of the width to the right. */
 const HERO_SLIDE_FROM = 0.6;
-/** The arrows beside the large picture: their touch area (px). */
-const ARROW_HIT = 44;
+/** Past the last video: the large picture gives this much (px) and comes back (ms). */
+const BOUNCE_PX = 14;
+const BOUNCE_MS = 280;
 /** A sideways move this long (px) is a swipe; the click that ends it is dropped this long (ms). */
 const SWIPE_PX = 28;
 const SWIPE_CLICK_MS = 350;
-/** Under the number's foot: the cells fade to this, and a short reflection. */
-const FOOT_ALPHA = 0.55;
-const REFLECT_ALPHA = 0.34;
-const REFLECT_PX = 32;
-/** An evidence cell's glow, around it (share of its width). */
+
+/* The ground (design makeBase): tiles where the blurred letters cover, rows from this many tiles
+   above the number to two under its foot */
+const GROUND_ROWS_ABOVE = 6;
+const GROUND_ROWS_BELOW = 2;
+/** The letters blurred this much (px) say where tiles go and how strong. */
+const COVER_BLUR = 9;
+const COVER_MIN = 0.06;
+/** Tiles at the letters' edge (cover between these) may come loose, one in this many. */
+const LOOSE_FROM = 0.02;
+const LOOSE_TO = 0.42;
+const LOOSE_SHARE = 0.15;
+/** A tile: drawn this strong (base + random share), stronger towards the foot. */
+const TILE_ALPHA = 0.13;
+const TILE_ALPHA_RAND = 0.27;
+const TILE_JITTER = 0.2;
+const TILE_TURN = 0.07;
+const TILE_EDGE_ALPHA = 0.4;
+const TILE_EDGE_W = 0.5;
+/** Small holes over the ground: this many per px², each this strong. */
+const SPECKS_PER_PX = 0.03;
+/** The letters' outline the ground is cut to: blurred this much (px). */
+const CUT_BLUR = 2.8;
+/** Towards the foot the ground fades to this. */
+const FOOT_ALPHA = 0.62;
+/** The shadow under the foot. */
+const SHADOW_BLUR = 7;
+const SHADOW_DROP = 8;
+const SHADOW_ALPHA = 0.45;
+/** Draws far off the canvas so only the shadow (offset back) lands: the blur trick. */
+const OFF = 2000;
+/** An evidence tile's glow, around it (share of its width). */
 const GLOW_REACH = 1.9;
-const GLOW_ALPHA = 0.32;
-/** Evidence cells are as wide as this at full size (their rounding and fade follow it). */
+const GLOW_ALPHA = 0.24;
+/** Evidence tiles grow round and solid towards this width. */
 const GROWN_W = 40;
 const RADIUS_MIN = 1.5;
 const RADIUS_GROW = 8.5;
+const EV_EDGE_ALPHA = 0.5;
 
 export interface HomeSourceFigureProps {
   /** Names the brief (field and date). */
@@ -86,55 +118,55 @@ export interface HomeSourceFigureProps {
   evidence: HomeEvidence[];
   /** The home is not drawn yet (its fonts): the picture waits with it. */
   hidden?: boolean;
-  /** The picture's height (home-layout-model); the thumbnail row comes under it. */
+  /** The picture's height (home-layout-model). */
   height?: number;
+  /** The large picture: its height and how far it rises above the picture (home-layout-model). */
+  heroH?: number;
+  heroUp?: number;
   /** The large picture was tapped: that video's line in the brief. */
   onPick?: (v: HomeEvidence) => void;
-  /** A sideways swipe asks for the next (1) or previous (-1) domain. */
-  onDomain?: (steps: 1 | -1) => void;
+  /** The large picture opened or closed. */
+  onOpen?: (open: boolean) => void;
 }
 
 interface Tones {
-  cellTop: string;
-  cellFoot: string;
+  inks: string[];
+  inkEdge: string;
+  shadow: string;
   evFrom: string;
   evTo: string;
+  evGlow: string;
+  evEdge: string;
 }
 
 function tonesOf(el: Element): Tones {
   const css = getComputedStyle(el);
   const v = (name: string): string => css.getPropertyValue(name).trim();
   return {
-    cellTop: v('--h-fig-cell'),
-    cellFoot: v('--h-fig-cell-foot'),
+    inks: [v('--h-fig-ink-1'), v('--h-fig-ink-2'), v('--h-fig-ink-3'), v('--h-fig-ink-4')],
+    inkEdge: v('--h-fig-ink-edge'),
+    shadow: v('--h-fig-shadow'),
     evFrom: v('--h-fig-ev-light'),
-    evTo: v('--h-dot-dark'),
+    evTo: v('--h-fig-ev-dark'),
+    evGlow: v('--h-dot-dark'),
+    evEdge: v('--h-fig-ev-edge'),
   };
 }
 
-/** '#rrggbb' -> [r, g, b]; anything else -> null. */
-function rgbOf(hex: string): [number, number, number] | null {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return null;
-  const n = parseInt(m[1]!, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function mixed(a: string, b: string, t: number): string {
-  const x = rgbOf(a);
-  const y = rgbOf(b);
-  if (!x || !y) return a;
-  return 'rgb(' + x.map((v, i) => Math.round(v + (y[i]! - v) * t)).join(',') + ')';
-}
+/** '#rrggbb' with an alpha; anything else as it is. */
 function withAlpha(hex: string, alpha: number): string {
-  const x = rgbOf(hex);
-  return x ? 'rgba(' + x.join(',') + ',' + alpha + ')' : hex;
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1]!, 16);
+  return 'rgba(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(',') + ',' + alpha + ')';
 }
 
-const easeOut = (x: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+const easeOut = (x: number): number => 1 - Math.pow(1 - clamp01(x), 3);
 
 /**
  * The number while the large picture opens (to 1) or closes (to 0), u 0..1 (design figTap, 420 ms):
- * the cells go first and the coloured ones last; back, the coloured ones come first.
+ * the ground goes first and the coloured tiles last; back, the coloured ones come first.
  */
 function shotOf(to: 0 | 1, u: number): Shot {
   return to === 1
@@ -147,21 +179,26 @@ function reducedMotion(): boolean {
 }
 
 interface Figure {
-  /** The number's cells other than the evidence ones. */
-  ground: Box[];
-  /** Evidence cells in the number (grown). */
+  /** The brief's videos, tiles on the ground's grid. */
   ev: Box[];
+  font: string;
+  text: string;
+  /** Where the text is written (x, foot), its top and the part under the foot. */
+  tx: number;
   top: number;
   foot: number;
-  /** Where the comma is (x from, x to): no reflection under it. */
-  comma: [number, number] | null;
+  desc: number;
+  /** The ground's tile width. */
+  tile: number;
+  /** The ground, drawn once (device pixels). */
+  ground: HTMLCanvasElement | null;
 }
 
 function fontOf(el: Element, px: number): string {
   return FONT_WEIGHT + ' ' + px + 'px ' + getComputedStyle(el).fontFamily;
 }
 
-/** The number laid out as cells in a w x h picture. */
+/** The number laid out in a w x h picture: its place, and its evidence tiles. */
 function figureOf(el: Element, n: number, evidence: number, w: number, h: number): Figure | null {
   const cv = document.createElement('canvas');
   cv.width = w;
@@ -180,7 +217,8 @@ function figureOf(el: Element, n: number, evidence: number, w: number, h: number
   const digits = str.replace(/[^0-9]/g, '').length;
   const px =
     FONT_TRY_PX * Math.min(fit(str), fit('8,888') * (1 + SHORT_GROWTH * Math.max(0, 4 - digits)));
-  c.font = fontOf(el, px);
+  const font = fontOf(el, px);
+  c.font = font;
   const m = c.measureText(str);
   const foot = h - FOOT_UP;
   const left =
@@ -190,25 +228,200 @@ function figureOf(el: Element, n: number, evidence: number, w: number, h: number
   const data = c.getImageData(0, 0, w, h).data;
   const sample = (x: number, y: number): number =>
     x < 0 || y < 0 || x >= w || y >= h ? 0 : data[((y | 0) * w + (x | 0)) * 4 + 3]!;
+  // the videos' places: among one cell per video seen, spread along the number, then on the grid
   const nc = numberCells(sample, w, h, n);
-  const evIdx = evidenceCells(nc, evidence);
-  const isEv = new Set(evIdx);
-  const grow = nc.cw * EVIDENCE_GROW;
-  const at = str.indexOf(',');
-  const x0 = at < 0 ? 0 : left + c.measureText(str.slice(0, at)).width;
+  const tile = groundTileW(w);
   return {
-    ground: nc.cells.filter((_c, i) => !isEv.has(i)),
-    ev: evIdx.map((i) => {
-      const b = nc.cells[i]!;
-      return [b[0], b[1], b[2] + grow, b[3] + grow * (9 / 16)] as Box;
-    }),
+    ev: evidenceCells(nc, evidence).map((i) => onGroundGrid(nc.cells[i]!, nc.cw, top, tile)),
+    font,
+    text: str,
+    tx: left,
     top,
     foot,
-    comma: at < 0 ? null : [x0, x0 + c.measureText(',').width],
+    desc: m.actualBoundingBoxDescent || 0,
+    tile,
+    ground: null,
   };
 }
 
-/** How strongly the number's cells and the coloured cells are drawn (0..1 each). */
+function layer(
+  w: number,
+  h: number,
+  scale: number,
+  read = false
+): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
+  const b = document.createElement('canvas');
+  b.width = Math.round(w * scale);
+  b.height = Math.round(h * scale);
+  const c = b.getContext('2d', read ? { willReadFrequently: true } : undefined);
+  if (!c) return null;
+  c.scale(scale, scale);
+  return [b, c];
+}
+
+/** The ground of tiles (design makeBase, 2026-12-04 version 7). */
+function groundOf(
+  f: Figure,
+  w: number,
+  h: number,
+  dpr: number,
+  tones: Tones
+): HTMLCanvasElement | null {
+  const base = layer(w, h, dpr);
+  const cover = layer(w, h, 1, true);
+  const cut = layer(w, h, dpr);
+  const shade = layer(w, h, dpr);
+  if (!base || !cover || !cut || !shade) return null;
+  const [b, c] = base;
+  const r = seededRandom(groundSeed(f.text));
+  const cw = f.tile;
+  const ch = (cw * 9) / 16;
+  const gh = f.foot - f.top;
+  const y0 = f.top - ch * GROUND_ROWS_ABOVE;
+  const y1 = Math.min(h, f.foot + f.desc + ch * GROUND_ROWS_BELOW);
+  const inks = tones.inks;
+  // how much the blurred letters cover a point (0..1)
+  const [fb, fc] = cover;
+  fc.font = f.font;
+  fc.fillStyle = '#000';
+  fc.shadowColor = '#000';
+  fc.shadowOffsetX = OFF;
+  fc.shadowBlur = COVER_BLUR;
+  fc.fillText(f.text, f.tx - OFF, f.foot);
+  const fw = fb.width;
+  const fh = fb.height;
+  const fd = fc.getImageData(0, 0, fw, fh).data;
+  const cov = (x: number, y: number): number => {
+    x = Math.round(x);
+    y = Math.round(y);
+    return x < 0 || y < 0 || x >= fw || y >= fh ? 0 : fd[(y * fw + x) * 4 + 3]! / 255;
+  };
+  const put = (
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    tw: number,
+    th: number,
+    rot: number,
+    a: number,
+    ink: string
+  ): void => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rot);
+    g.globalAlpha = a;
+    g.fillStyle = ink;
+    g.fillRect(-tw / 2, -th / 2, tw, th);
+    g.globalAlpha = a * TILE_EDGE_ALPHA;
+    g.strokeStyle = tones.inkEdge;
+    g.lineWidth = TILE_EDGE_W;
+    g.strokeRect(-tw / 2 + 0.25, -th / 2 + 0.25, tw - 0.5, th - 0.5);
+    g.restore();
+  };
+  const loose: Array<[number, number, number, number[], string]> = [];
+  for (let y = y0; y < y1; y += ch)
+    for (let x = 0; x < w; x += cw) {
+      const cx = x + cw / 2;
+      const cy = y + ch / 2;
+      const k = cov(cx, cy);
+      const q = [r(), r(), r(), r(), r(), r(), r(), r()];
+      const ink = inks[(q[6]! * q[7]! * inks.length) | 0]!;
+      if (k > COVER_MIN)
+        put(
+          c,
+          cx + (q[3]! - 0.5) * cw * TILE_JITTER,
+          cy + (q[4]! - 0.5) * ch * TILE_JITTER,
+          cw * (0.9 + q[1]! * 0.3),
+          ch * (0.9 + q[2]! * 0.3),
+          (q[5]! - 0.5) * TILE_TURN,
+          (TILE_ALPHA + TILE_ALPHA_RAND * q[0]!) *
+            (0.8 + 0.35 * clamp01((cy - f.top) / gh)) *
+            (0.45 + 0.55 * clamp01(k * 1.25)),
+          ink
+        );
+      if (k > LOOSE_FROM && k < LOOSE_TO && q[0]! < LOOSE_SHARE)
+        loose.push([cx, cy, k / LOOSE_TO, q, ink]);
+    }
+  // small holes
+  c.globalCompositeOperation = 'destination-out';
+  c.fillStyle = '#000';
+  for (let k = 0, n = w * (y1 - y0) * SPECKS_PER_PX; k < n; k++) {
+    c.globalAlpha = 0.05 + 0.16 * r();
+    const q = 0.4 + r() * 0.8;
+    c.fillRect(r() * w, y0 + r() * (y1 - y0), q, q);
+  }
+  // cut to the letters (softly)
+  const [mb, m] = cut;
+  m.font = f.font;
+  m.fillStyle = '#000';
+  m.shadowColor = '#000';
+  m.shadowOffsetX = OFF * dpr;
+  m.shadowBlur = CUT_BLUR * dpr;
+  m.fillText(f.text, f.tx - OFF, f.foot);
+  m.fillText(f.text, f.tx - OFF, f.foot);
+  c.globalCompositeOperation = 'destination-in';
+  c.globalAlpha = 1;
+  c.drawImage(mb, 0, 0, w, h);
+  // the loose tiles, pushed out of the letters
+  c.globalCompositeOperation = 'source-over';
+  for (const [cx, cy, t, q, ink] of loose) {
+    const gx = cov(cx - 4, cy) - cov(cx + 4, cy);
+    const gy = cov(cx, cy - 4) - cov(cx, cy + 4) - 0.05;
+    const gl = Math.hypot(gx, gy) || 1;
+    const d = (1 - t) * (5 + 15 * q[1]!);
+    put(
+      c,
+      cx + (gx / gl) * d + (q[3]! - 0.5) * 4,
+      cy + (gy / gl) * d + (q[4]! - 0.5) * 3,
+      cw * (0.4 + 0.5 * t),
+      ch * (0.4 + 0.5 * t),
+      (q[5]! - 0.5) * (1 - t) * 1.1,
+      (0.05 + 0.13 * q[2]!) * (0.45 + 0.55 * t),
+      ink
+    );
+  }
+  // fading to the sides and towards the foot
+  c.globalCompositeOperation = 'destination-in';
+  c.globalAlpha = 1;
+  const hz = c.createLinearGradient(0, 0, w, 0);
+  hz.addColorStop(0.03, 'rgba(0,0,0,0)');
+  hz.addColorStop(0.15, 'rgba(0,0,0,1)');
+  hz.addColorStop(0.85, 'rgba(0,0,0,1)');
+  hz.addColorStop(0.97, 'rgba(0,0,0,0)');
+  c.fillStyle = hz;
+  c.fillRect(0, 0, w, h);
+  const tb = Math.min(0.99, gh / (h - f.top));
+  const vt = c.createLinearGradient(0, f.top, 0, h);
+  vt.addColorStop(0, 'rgba(0,0,0,1)');
+  vt.addColorStop(0.5 * tb, 'rgba(0,0,0,1)');
+  vt.addColorStop(tb, 'rgba(0,0,0,' + FOOT_ALPHA + ')');
+  vt.addColorStop(1, 'rgba(0,0,0,' + FOOT_ALPHA + ')');
+  c.fillStyle = vt;
+  c.fillRect(0, Math.max(0, f.top), w, h);
+  // a soft shadow under the foot
+  const [sb, g] = shade;
+  g.shadowColor = tones.shadow;
+  g.shadowBlur = SHADOW_BLUR * dpr;
+  g.shadowOffsetX = OFF * dpr;
+  g.shadowOffsetY = SHADOW_DROP * dpr;
+  g.globalAlpha = SHADOW_ALPHA;
+  g.drawImage(b, -OFF, 0, w, h);
+  g.shadowColor = 'transparent';
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'destination-in';
+  const sg = g.createLinearGradient(0, f.foot - 10, 0, f.foot + 34);
+  sg.addColorStop(0, 'rgba(0,0,0,0)');
+  sg.addColorStop(0.3, 'rgba(0,0,0,1)');
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sg;
+  g.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'destination-over';
+  c.drawImage(sb, 0, 0, w, h);
+  c.globalCompositeOperation = 'source-over';
+  return b;
+}
+
+/** How strongly the ground and the coloured tiles are drawn (0..1 each). */
 interface Shot {
   ground: number;
   ev: number;
@@ -219,45 +432,31 @@ function paint(
   f: Figure,
   w: number,
   h: number,
+  dpr: number,
   tones: Tones,
   s: Shot
 ): void {
   c.clearRect(0, 0, w, h);
-  const intro = s.ground;
-  if (intro > 0) {
-    const span = Math.max(1, f.foot - f.top);
-    for (const b of f.ground) {
-      const cx = b[0] + b[2] / 2;
-      const t = Math.min(1, Math.max(0, (b[1] - f.top) / span));
-      const side = sideFade(cx, w);
-      if (side <= 0) continue;
-      // full in the upper half of the letters, down to FOOT_ALPHA at the foot
-      const down = 1 - (1 - FOOT_ALPHA) * Math.max(0, (t - 0.5) / 0.5);
-      c.fillStyle = mixed(tones.cellTop, tones.cellFoot, t);
-      c.globalAlpha = intro * side * down;
-      c.fillRect(b[0], b[1], b[2], b[3]);
-      // the reflection under the foot, none under the comma (design 2026-12-03)
-      if (b[1] + b[3] > f.foot + 1) continue;
-      if (f.comma && cx >= f.comma[0] - 2 && cx <= f.comma[1] + 2) continue;
-      const ry = 2 * f.foot + 4 - b[1] - b[3];
-      const r = REFLECT_ALPHA * (1 - (ry - f.foot - 2) / REFLECT_PX);
-      if (r > 0 && ry < h) {
-        c.globalAlpha = intro * side * FOOT_ALPHA * Math.min(REFLECT_ALPHA, r);
-        c.fillRect(b[0], ry, b[2], b[3]);
-      }
+  if (s.ground > 0) {
+    if (!f.ground) f.ground = groundOf(f, w, h, dpr, tones);
+    if (f.ground) {
+      c.globalAlpha = s.ground;
+      c.drawImage(f.ground, 0, 0, w, h);
     }
   }
-  // the brief's videos, coloured cells in the number
+  // the brief's videos: blue tiles on the ground, paler to the sides and towards the foot
+  const gh = f.foot - f.top;
   for (const [x, y, bw, bh] of f.ev) {
     const k = Math.min(1, bw / GROWN_W);
-    const side = sideFade(x + bw / 2, w);
-    const al = s.ev * (side + (1 - side) * k);
+    const fx = Math.max(0, Math.min(1, (Math.min(x, w - x - bw) - 12) / 46));
+    const fy = 1 - 0.45 * clamp01((y - f.top - gh * 0.5) / (gh * 0.5));
+    const al = s.ev * (fx * fy + (1 - fx * fy) * k);
     if (al <= 0) continue;
     const cx = x + bw / 2;
     const cy = y + bh / 2;
     const glow = c.createRadialGradient(cx, cy, 0, cx, cy, bw * GLOW_REACH);
-    glow.addColorStop(0, withAlpha(tones.evTo, GLOW_ALPHA));
-    glow.addColorStop(1, withAlpha(tones.evTo, 0));
+    glow.addColorStop(0, withAlpha(tones.evGlow, GLOW_ALPHA));
+    glow.addColorStop(1, withAlpha(tones.evGlow, 0));
     c.globalAlpha = al * (1 - k);
     c.fillStyle = glow;
     c.fillRect(cx - bw * 2, cy - bw * 2, bw * 4, bw * 4);
@@ -267,9 +466,13 @@ function paint(
     c.globalAlpha = al;
     c.fillStyle = fill;
     c.beginPath();
-    c.roundRect?.(x, y, bw, bh, RADIUS_MIN + RADIUS_GROW * k);
-    if (!c.roundRect) c.rect(x, y, bw, bh);
+    if (c.roundRect) c.roundRect(x, y, bw, bh, RADIUS_MIN + RADIUS_GROW * k);
+    else c.rect(x, y, bw, bh);
     c.fill();
+    c.globalAlpha = al * (1 - k) * EV_EDGE_ALPHA;
+    c.strokeStyle = tones.evEdge;
+    c.lineWidth = 0.5;
+    c.strokeRect(x + 0.25, y + 0.25, bw - 0.5, bh - 0.5);
   }
   c.globalAlpha = 1;
 }
@@ -291,6 +494,8 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   const played = useRef(false);
   const fig = useRef<Figure | null>(null);
   const h = Math.round(p.height ?? FIGURE_H);
+  const onOpen = p.onOpen;
+  useEffect(() => onOpen?.(open), [open, onOpen]);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -332,10 +537,10 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     const tones = tonesOf(host);
     const key = p.briefKey + '|' + p.seen + '|' + count + '|' + w + 'x' + h;
     const draw = (intro: number): void => {
-      if (fig.current) paint(c, fig.current, w, h, tones, { ground: intro, ev: intro });
+      if (fig.current) paint(c, fig.current, w, h, dpr, tones, { ground: intro, ev: intro });
     };
     drawRef.current = (shot: Shot): void => {
-      if (fig.current) paint(c, fig.current, w, h, tones, shot);
+      if (fig.current) paint(c, fig.current, w, h, dpr, tones, shot);
     };
     const go = (): void => {
       if (seq.current !== id) return;
@@ -391,8 +596,15 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
 
   const show = w > 0 && !p.hidden && known;
   const W = w || FIGURE_W_DEFAULT;
-  const heroH = Math.max(0, Math.min((HERO_MAX_H * W) / FIGURE_W_DEFAULT, h - HERO_CAPTION_ROOM));
+  const up = p.heroUp ?? 0;
+  const heroH = Math.max(
+    0,
+    p.heroH ?? Math.min((HERO_MAX_H * W) / FIGURE_W_DEFAULT, h - HERO_CAPTION_ROOM)
+  );
   const heroW = (heroH * 16) / 9;
+  const heroTop = HERO_TOP - up;
+  /** The count row goes down with a large picture that reaches past the picture. */
+  const countDown = Math.max(0, heroH + COUNT_UNDER_HERO - up - h);
   /** The number fades out while the large picture opens, and back while it closes. */
   const morph = (to: 0 | 1): void => {
     const draw = drawRef.current;
@@ -440,9 +652,18 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     if (open) close();
     else openAt(fi);
   };
-  // a sideways swipe on the picture (design v9 2026-12-04 fgUp): closed, left opens the first
-  // video and right is the domain before; open, the next / previous video, past the last the next
-  // domain and before the first it closes. Without the number, the domain only.
+  /** Past the last video: a small give and back (design version 7). */
+  const bounce = (): void => {
+    const el = hero.current;
+    if (!el || typeof el.animate !== 'function' || reducedMotion()) return;
+    el.animate([{ translate: '0px' }, { translate: -BOUNCE_PX + 'px' }, { translate: '0px' }], {
+      duration: BOUNCE_MS,
+      easing: 'ease-out',
+    });
+  };
+  // a sideways swipe on the picture (design v9 2026-12-04 version 7, fgUp): closed, left opens
+  // the first video (right does nothing); open, the next / previous video, past the last a
+  // bounce and before the first it closes. Without the number or videos, nothing.
   const press = useRef<number | null>(null);
   const swipedAt = useRef(0);
   const onDown = (e: ReactPointerEvent): void => {
@@ -455,18 +676,14 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     const d = e.clientX - x0;
     if (Math.abs(d) < SWIPE_PX) return;
     swipedAt.current = Date.now();
-    if (!known || !count) {
-      p.onDomain?.(d < 0 ? 1 : -1);
-      return;
-    }
+    if (!known || !count) return;
     if (!open) {
-      if (d > 0) p.onDomain?.(-1);
-      else openAt(0, true);
+      if (d < 0) openAt(0, true);
       return;
     }
     if (d < 0) {
       if (fi < count - 1) setFi(fi + 1);
-      else p.onDomain?.(1);
+      else bounce();
     } else if (fi > 0) setFi(fi - 1);
     else close();
   };
@@ -482,7 +699,6 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   const caption = cur
     ? (cur.channel || cur.title) + (cur.t === undefined ? '' : ' · ' + secondLabel(cur.t))
     : '';
-  const arrowTop = HERO_TOP + heroH / 2 - ARROW_HIT / 2;
 
   return (
     <div
@@ -526,7 +742,7 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
               onClick={() => p.onPick?.(cur)}
               style={{
                 left: ((W - heroW) / 2).toFixed(1) + 'px',
-                top: HERO_TOP + 'px',
+                top: heroTop + 'px',
                 width: heroW.toFixed(1) + 'px',
                 height: heroH.toFixed(1) + 'px',
               }}
@@ -558,52 +774,12 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
               aria-hidden="true"
               style={{
                 left: ((W - heroW) / 2).toFixed(1) + 'px',
-                top: (heroH + HERO_TOP + 7).toFixed(1) + 'px',
+                top: (heroH + HERO_TOP + 7 - up).toFixed(1) + 'px',
                 width: heroW.toFixed(1) + 'px',
               }}
             >
               {caption}
             </div>
-            <button
-              type="button"
-              className="mf-home-hero-arrow"
-              data-press="icon"
-              data-testid="mf-home-hero-prev"
-              aria-label="이전 근거"
-              data-open={open ? '' : undefined}
-              disabled={!open || fi === 0}
-              style={{
-                left: Math.max(0, (W - heroW) / 2 - ARROW_HIT - 2).toFixed(1) + 'px',
-                top: arrowTop.toFixed(1) + 'px',
-              }}
-              onClick={() => setFi(Math.max(0, fi - 1))}
-            >
-              <span>
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <path d="M9 2.5L4.5 7L9 11.5" />
-                </svg>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="mf-home-hero-arrow"
-              data-press="icon"
-              data-testid="mf-home-hero-next"
-              aria-label="다음 근거"
-              data-open={open ? '' : undefined}
-              disabled={!open || fi >= count - 1}
-              style={{
-                left: Math.min(W - ARROW_HIT, (W + heroW) / 2 + 2).toFixed(1) + 'px',
-                top: arrowTop.toFixed(1) + 'px',
-              }}
-              onClick={() => setFi(Math.min(count - 1, fi + 1))}
-            >
-              <span>
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <path d="M5 2.5L9.5 7L5 11.5" />
-                </svg>
-              </span>
-            </button>
           </>
         ) : null}
       </div>
@@ -613,7 +789,7 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
           data-testid="mf-home-count"
           data-open={open ? '' : undefined}
           aria-live="polite"
-          style={{ top: h + 2 + 'px' }}
+          style={{ top: h + 2 + 'px', transform: 'translateY(' + countDown.toFixed(1) + 'px)' }}
         >
           {open ? fi + 1 + ' / ' + count : ''}
         </div>
