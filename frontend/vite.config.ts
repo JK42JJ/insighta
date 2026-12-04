@@ -57,17 +57,29 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['vite.svg'],
         manifest: {
           name: 'Insighta',
-          short_name: 'Insighta',
+          // home screen name and colours (design "app-icon" manifest, James 2026-12-04)
+          short_name: 'insighta',
           description: 'Organize, annotate, and gain insights from your saved content',
-          theme_color: '#F5F3EE',
-          background_color: '#F5F3EE',
+          theme_color: '#F7F5F0',
+          background_color: '#F7F5F0',
           display: 'standalone',
           start_url: '/',
           scope: '/',
           icons: [
-            { src: 'pwa-192x192-v2.png', sizes: '192x192', type: 'image/png' },
-            { src: 'pwa-512x512-v2.png', sizes: '512x512', type: 'image/png' },
-            { src: 'pwa-maskable-512x512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: '/app-icon/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/app-icon/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            {
+              src: '/app-icon/icon-maskable-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
+              src: '/app-icon/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
           ],
         },
         workbox: {
