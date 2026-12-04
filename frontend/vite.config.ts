@@ -1,8 +1,8 @@
-import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react-swc";
-import { visualizer } from "rollup-plugin-visualizer";
-import { VitePWA } from "vite-plugin-pwa";
-import path from "path";
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import { visualizer } from 'rollup-plugin-visualizer';
+import { VitePWA } from 'vite-plugin-pwa';
+import path from 'path';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
     base: '/',
     define: explicitDefines,
     server: {
-      host: "::",
+      host: '::',
       port: 8081,
       proxy: {
         '/api': {
@@ -142,22 +142,23 @@ export default defineConfig(({ mode }) => {
           enabled: false,
         },
       }),
-      mode === 'analyze' && visualizer({
-        open: true,
-        filename: 'dist/stats.html',
-        gzipSize: true,
-        brotliSize: true,
-      }),
+      mode === 'analyze' &&
+        visualizer({
+          open: true,
+          filename: 'dist/stats.html',
+          gzipSize: true,
+          brotliSize: true,
+        }),
     ].filter(Boolean),
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "./src"),
-        "@app": path.resolve(__dirname, "./src/app"),
-        "@pages": path.resolve(__dirname, "./src/pages"),
-        "@widgets": path.resolve(__dirname, "./src/widgets"),
-        "@features": path.resolve(__dirname, "./src/features"),
-        "@entities": path.resolve(__dirname, "./src/entities"),
-        "@shared": path.resolve(__dirname, "./src/shared"),
+        '@': path.resolve(__dirname, './src'),
+        '@app': path.resolve(__dirname, './src/app'),
+        '@pages': path.resolve(__dirname, './src/pages'),
+        '@widgets': path.resolve(__dirname, './src/widgets'),
+        '@features': path.resolve(__dirname, './src/features'),
+        '@entities': path.resolve(__dirname, './src/entities'),
+        '@shared': path.resolve(__dirname, './src/shared'),
       },
     },
     optimizeDeps: {
@@ -191,7 +192,13 @@ export default defineConfig(({ mode }) => {
             'i18n-vendor': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
             'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
             'motion-vendor': ['framer-motion'],
-            'utils-vendor': ['date-fns', 'class-variance-authority', 'clsx', 'tailwind-merge', 'zod'],
+            'utils-vendor': [
+              'date-fns',
+              'class-variance-authority',
+              'clsx',
+              'tailwind-merge',
+              'zod',
+            ],
           },
         },
       },

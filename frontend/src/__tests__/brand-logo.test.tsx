@@ -42,17 +42,23 @@ describe('brand logo', () => {
     for (const i of m.icons) expect([i.src, existsSync('public' + i.src)]).toEqual([i.src, true]);
     expect(m.icons.some((i) => i.purpose === 'maskable')).toBe(true);
     // work order B11: the same app from any screen, opened at the root, sign-in stays inside its scope
+    // name and colours of the icon set's manifest (design "app-icon", James 2026-12-04)
     expect(m).toMatchObject({
       name: 'Insighta',
-      short_name: 'Insighta',
+      short_name: 'insighta',
       display: 'standalone',
       start_url: '/',
       scope: '/',
-      background_color: '#F5F3EE',
-      theme_color: '#F5F3EE',
+      background_color: '#F7F5F0',
+      theme_color: '#F7F5F0',
     });
+    expect(m.icons.every((i) => i.src.startsWith('/app-icon/'))).toBe(true);
     const html = readFileSync('index.html', 'utf8');
-    for (const f of ['/favicon.svg', '/favicon-32x32.png', '/apple-touch-icon-v2.png']) {
+    for (const f of [
+      '/app-icon/favicon.svg',
+      '/app-icon/favicon-32.png',
+      '/app-icon/apple-touch-icon.png',
+    ]) {
       expect(html).toContain(`href="${f}"`);
       expect(existsSync('public' + f)).toBe(true);
     }
