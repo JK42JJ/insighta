@@ -17,7 +17,6 @@ import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { BRIEF_PERSONA_COPY } from '@/features/morning-feed/brief-persona';
 import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
 import {
-  fitScale,
   headlineSize,
   HEADLINE_SWIPE_PX,
   HEADLINE_TAP_SLOP_PX,
@@ -376,31 +375,8 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     trackEm: HEADLINE_TRACK_EM,
     lineHeight: HEADLINE_LINE_HEIGHT,
   };
-  // newspaper-title setting (James 2026-12-02, option B): the size, within FIT_MIN..1 of the
-  // rule above, whose lines fill the width best; measured on the headline itself before paint
-  const [fit, setFit] = useState(1);
-  useLayoutEffect(() => {
-    const el = head.current;
-    if (!el) return;
-    const words = Array.from(el.children);
-    const width = el.getBoundingClientRect().width;
-    if (!words.length || width <= 0) return;
-    const was = el.style.fontSize;
-    const ends = (scale: number): number[] => {
-      el.style.fontSize = size.fontPx * scale + 'px';
-      const left = el.getBoundingClientRect().left;
-      const lines = new Map<number, number>();
-      for (const w of words) {
-        const r = w.getBoundingClientRect();
-        const top = Math.round(r.top);
-        lines.set(top, Math.max(lines.get(top) ?? 0, r.right - left));
-      }
-      return Array.from(lines.values());
-    };
-    const scale = fitScale(ends, width);
-    el.style.fontSize = was;
-    setFit(scale);
-  }, [text, size.fontPx, ready, p.frame.width]);
+  // the design's size, fixed per length and screen, lines balanced (James 2026-12-04: the design,
+  // in place of option B of 2026-12-02 that fitted the size per headline and filled the lines)
   const vis = ready ? 'visible' : 'hidden';
   const skeleton = useSkeleton(ready);
   const persona = p.account?.persona;
@@ -540,7 +516,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                 className="mf-home-headline"
                 data-testid="mf-home-headline"
                 style={{
-                  fontSize: size.fontPx * fit + 'px',
+                  fontSize: size.fontPx + 'px',
                   letterSpacing: size.trackEm + 'em',
                   lineHeight: size.lineHeight,
                 }}

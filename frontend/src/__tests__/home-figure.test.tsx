@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HomeSourceFigure } from '@/features/morning-feed/HomeSourceFigure';
@@ -115,12 +115,12 @@ describe('HomeSourceFigure', () => {
     }
   });
 
-  it('the number stands; a tap on it changes nothing (design 2026-12-03: the row is always there)', () => {
+  it('the number stands with its thumbnails under it (design 2026-12-03: the row is always there)', () => {
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);
     const canvas = screen.getByTestId('mf-home-fig-canvas');
-    fireEvent.click(canvas);
     expect(screen.getAllByTestId('mf-home-fig-thumb')).toHaveLength(2);
     expect(canvas.getAttribute('role')).toBe('img');
+    expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
   });
 
   it('with the count, the picture is the number and says it', () => {

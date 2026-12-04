@@ -147,7 +147,7 @@ afterEach(() => {
 });
 
 describe('HomeSourceFigure thumbnail row', () => {
-  it('a thumbnail per video, without words, that reports the tapped video', () => {
+  it('a thumbnail per video, without words; a tap shows it large, and the large one opens it', () => {
     const onPick = vi.fn();
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onPick={onPick} />);
     const thumbs = screen.getAllByTestId('mf-home-fig-thumb');
@@ -157,8 +157,30 @@ describe('HomeSourceFigure thumbnail row', () => {
       expect(t.hasAttribute('href')).toBe(false);
       expect(t.hasAttribute('data-press')).toBe(false);
     }
+    const hero = screen.getByTestId('mf-home-hero');
+    expect(hero.hasAttribute('data-open')).toBe(false);
+    // the thumbnail: large in the number's place (design v9 2026-12-03), not the brief yet
     fireEvent.click(thumbs[1]!);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(hero.hasAttribute('data-open')).toBe(true);
+    expect(thumbs[1]!.hasAttribute('data-picked')).toBe(true);
+    expect(screen.getByTestId('mf-home-hero-cap').textContent).toBe('채널 나');
+    // the large picture: the brief at that video's line (James 2026-12-03)
+    fireEvent.click(hero);
     expect(onPick).toHaveBeenCalledWith(EVIDENCE[1]);
+    // another thumbnail changes the large one; the chosen one again closes it
+    fireEvent.click(thumbs[0]!);
+    expect(screen.getByTestId('mf-home-hero-cap').textContent).toBe('채널 가 · 1:35');
+    fireEvent.click(thumbs[0]!);
+    expect(hero.hasAttribute('data-open')).toBe(false);
+  });
+  it('the close button puts the large picture away without opening the brief', () => {
+    const onPick = vi.fn();
+    render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} onPick={onPick} />);
+    fireEvent.click(screen.getAllByTestId('mf-home-fig-thumb')[0]!);
+    fireEvent.click(screen.getByTestId('mf-home-hero-close'));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mf-home-hero').hasAttribute('data-open')).toBe(false);
   });
   it('the number is a picture, not a button', () => {
     render(<HomeSourceFigure briefKey="k" seen={670} evidence={EVIDENCE} />);

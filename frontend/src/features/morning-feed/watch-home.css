@@ -29,6 +29,9 @@
   --h-fig-ev-light: #93a9dd;
   --h-fig-thumb: #e2dfd6;
   --h-thumb-line: rgba(20, 26, 36, 0.12);
+  --h-hero-shadow: rgba(20, 26, 36, 0.6);
+  --h-hero-shade: rgba(20, 26, 36, 0.62);
+  --h-hero-play: rgba(20, 26, 36, 0.58);
   --h-line: #e2dfd6;
   --h-menu-shadow: rgba(20, 26, 36, 0.5);
   --h-menu-on: #f7f5f0;
@@ -348,8 +351,8 @@ button.mf-home-date {
   color: var(--h-fg);
   word-break: keep-all;
   overflow-wrap: normal;
-  /* lines fill the width (the size is fitted per headline in WatchHome); balance made them short */
-  text-wrap: wrap;
+  /* lines of even length (design v9; James 2026-12-04 back from the per-headline fit) */
+  text-wrap: balance;
   font-variant-numeric: lining-nums;
   font-synthesis: none;
 }
@@ -753,6 +756,117 @@ button.mf-home-date {
 }
 .mf-home-fig .mf-home-fig-thumb[data-on]:active {
   transform: scale(0.95);
+}
+/* the chosen thumbnail while its video is large */
+.mf-home-fig .mf-home-fig-thumb[data-picked] {
+  box-shadow:
+    0 0 0 2px var(--h-bg),
+    0 0 0 3.5px var(--h-solid);
+}
+/* the large picture in the number's place (design v9 2026-12-03): it grows from the tapped
+   thumbnail; a tap on it opens the brief at that video's line */
+.mf-home-hero {
+  position: absolute;
+  z-index: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--h-fig-thumb);
+  box-shadow:
+    0 0 0 2px var(--h-bg),
+    0 12px 22px -14px var(--h-hero-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease 0.24s,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-hero[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    opacity 0.16s ease,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85);
+}
+.mf-home-hero-close {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-hero-close > span {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--h-hero-shade);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-hero-close svg {
+  fill: none;
+  stroke: var(--h-on-solid);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.mf-home-hero-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--h-hero-play);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.mf-home-hero-play path {
+  fill: var(--h-on-solid);
+}
+.mf-home-hero-cap {
+  position: absolute;
+  height: 18px;
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--h-fg);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.mf-home-hero-cap[data-open] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-hero,
+  .mf-home-hero[data-open],
+  .mf-home-hero-cap {
+    transition: none;
+  }
 }
 .mf-home-fig-thumb img {
   position: absolute;

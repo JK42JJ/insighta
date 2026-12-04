@@ -10,7 +10,7 @@ import {
   type Box,
 } from '@/features/morning-feed/home-figure-model';
 import { stripLayout, stripOffset } from '@/features/morning-feed/home-layout-model';
-import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
+import { secondLabel, type HomeEvidence } from '@/features/morning-feed/home-source-model';
 import './watch-home.css';
 
 /*
@@ -48,6 +48,17 @@ const STRIP_VIEW_PAD = 4;
 /** The design starts the picture this long after the screen opened (componentDidMount 350 ms). */
 const START_MS = 350;
 const INTRO_MS = 450;
+/** The large picture opening or closing (design figTap). */
+const HERO_MS = 420;
+/** The large picture: at most this high on the design's 390 px screen, and this much under the picture's top. */
+const HERO_MAX_H = 144;
+const HERO_TOP = 4;
+/** Room the caption under the large picture needs. */
+const HERO_CAPTION_ROOM = 26;
+/** Where a thumbnail's middle is under the picture (design closedTf). */
+const STRIP_MID_Y = 20;
+const STRIP_SIDE = 22;
+const STRIP_ARROW_W = 32;
 /** The thumbnails: each fades in this long, the first this late, the next ones a step later. */
 const THUMB_IN_MS = 400;
 const THUMB_AT_MS = 500;
@@ -113,6 +124,18 @@ function mixed(a: string, b: string, t: number): string {
 function withAlpha(hex: string, alpha: number): string {
   const x = rgbOf(hex);
   return x ? 'rgba(' + x.join(',') + ',' + alpha + ')' : hex;
+}
+
+const easeOut = (x: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+/**
+ * The number while the large picture opens (to 1) or closes (to 0), u 0..1 (design figTap, 420 ms):
+ * the cells go first and the coloured ones last; back, the coloured ones come first.
+ */
+function shotOf(to: 0 | 1, u: number): Shot {
+  return to === 1
+    ? { ground: 1 - easeOut(u * 1.8), ev: 1 - easeOut((u - 0.8) / 0.2) }
+    : { ground: easeOut((u - 0.35) / 0.65), ev: easeOut(u / 0.15) };
 }
 
 function reducedMotion(): boolean {
@@ -181,16 +204,22 @@ function figureOf(el: Element, n: number, evidence: number, w: number, h: number
   };
 }
 
-/** The number appearing: alpha 0..1 (1 = standing). */
+/** How strongly the number's cells and the coloured cells are drawn (0..1 each). */
+interface Shot {
+  ground: number;
+  ev: number;
+}
+
 function paint(
   c: CanvasRenderingContext2D,
   f: Figure,
   w: number,
   h: number,
   tones: Tones,
-  intro: number
+  s: Shot
 ): void {
   c.clearRect(0, 0, w, h);
+  const intro = s.ground;
   if (intro > 0) {
     const span = Math.max(1, f.foot - f.top);
     for (const b of f.ground) {
@@ -218,7 +247,7 @@ function paint(
   for (const [x, y, bw, bh] of f.ev) {
     const k = Math.min(1, bw / GROWN_W);
     const side = sideFade(x + bw / 2, w);
-    const al = intro * (side + (1 - side) * k);
+    const al = s.ev * (side + (1 - side) * k);
     if (al <= 0) continue;
     const cx = x + bw / 2;
     const cy = y + bh / 2;
@@ -248,6 +277,12 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   /** The thumbnails have appeared (after the number). */
   const [on, setOn] = useState(false);
   const [page, setPage] = useState(0);
+  /** The large picture is open, and which video it shows. */
+  const [open, setOpen] = useState(false);
+  const [fi, setFi] = useState(0);
+  const hero = useRef<HTMLDivElement>(null);
+  /** Draws the number in a given state (set when the brief is laid out). */
+  const drawRef = useRef<((s: Shot) => void) | null>(null);
   const figures = useRef(new Map<string, Figure | null>());
   const seq = useRef(0);
   const raf = useRef(0);
@@ -282,6 +317,9 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     stop();
     setOn(false);
     setPage(0);
+    setOpen(false);
+    setFi(0);
+    drawRef.current = null;
     const cv = canvas.current;
     if (!known || w <= 0 || p.hidden || !cv || !box.current) return undefined;
     const id = seq.current;
@@ -295,7 +333,10 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
     const tones = tonesOf(host);
     const key = p.briefKey + '|' + p.seen + '|' + count + '|' + w + 'x' + h;
     const draw = (intro: number): void => {
-      if (fig.current) paint(c, fig.current, w, h, tones, intro);
+      if (fig.current) paint(c, fig.current, w, h, tones, { ground: intro, ev: intro });
+    };
+    drawRef.current = (shot: Shot): void => {
+      if (fig.current) paint(c, fig.current, w, h, tones, shot);
     };
     const go = (): void => {
       if (seq.current !== id) return;
@@ -353,6 +394,83 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   const show = w > 0 && !p.hidden && known;
   const strip = stripLayout(count, w || FIGURE_W_DEFAULT);
   const pg = Math.min(page, strip.pages - 1);
+  const W = w || FIGURE_W_DEFAULT;
+  const heroH = Math.max(0, Math.min((HERO_MAX_H * W) / FIGURE_W_DEFAULT, h - HERO_CAPTION_ROOM));
+  const heroW = (heroH * 16) / 9;
+  const sx = stripOffset(strip, count, pg);
+  /** Where the large picture shrinks to: over thumbnail k (design closedTf). */
+  const closedTf = (k: number): string => {
+    const mid =
+      (strip.paged
+        ? STRIP_SIDE + STRIP_ARROW_W + k * strip.step + sx
+        : STRIP_SIDE + k * strip.step) +
+      strip.w / 2;
+    return (
+      'translate(' +
+      (mid - W / 2).toFixed(1) +
+      'px,' +
+      (h + STRIP_MID_Y - heroH / 2).toFixed(1) +
+      'px) scale(' +
+      (strip.w / Math.max(1, heroW)).toFixed(3) +
+      ')'
+    );
+  };
+  /** The number fades out while the large picture opens, and back while it closes. */
+  const morph = (to: 0 | 1): void => {
+    const draw = drawRef.current;
+    if (!draw) return;
+    stop();
+    const id = seq.current;
+    if (reducedMotion()) {
+      draw(shotOf(to, 1));
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now: number): void => {
+      if (seq.current !== id) return;
+      const u = Math.min(1, (now - t0) / HERO_MS);
+      draw(shotOf(to, u));
+      if (u < 1) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  };
+  const close = (): void => {
+    if (!open) return;
+    setOpen(false);
+    morph(0);
+  };
+  /** A thumbnail: its video large in the number's place; the open one again closes it. */
+  const pick = (k: number): void => {
+    if (open && k === fi) {
+      close();
+      return;
+    }
+    const el = hero.current;
+    if (!open && el) {
+      // it grows from the tapped thumbnail
+      el.style.transition = 'none';
+      el.style.transform = closedTf(k);
+      void el.offsetWidth;
+      el.style.transition = '';
+      el.style.transform = '';
+    }
+    setFi(k);
+    if (!open) {
+      setOpen(true);
+      morph(1);
+    }
+  };
+  /** The number itself: opens the large picture of the chosen video, or closes it. */
+  const tapNumber = (): void => {
+    if (!count || !drawRef.current) return;
+    if (open) close();
+    else pick(fi);
+  };
+  const cur = p.evidence[Math.min(fi, Math.max(0, count - 1))];
+  const curThumb = cur ? youtubeThumb(cur.videoId) : null;
+  const caption = cur
+    ? (cur.channel || cur.title) + (cur.t === undefined ? '' : ' · ' + secondLabel(cur.t))
+    : '';
   const still = typeof window !== 'undefined' && reducedMotion();
   const rowStyle = {
     transform: 'translateX(' + stripOffset(strip, count, pg) + 'px)',
@@ -376,7 +494,72 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
             role="img"
             aria-label={numberText(p.seen!) + '편'}
             style={{ height: h + 'px' }}
+            onClick={tapNumber}
           />
+        ) : null}
+        {known && cur ? (
+          <>
+            <div
+              ref={hero}
+              className="mf-home-hero"
+              data-testid="mf-home-hero"
+              data-open={open ? '' : undefined}
+              role="button"
+              tabIndex={open ? 0 : -1}
+              aria-hidden={open ? undefined : true}
+              aria-label={caption}
+              onClick={() => p.onPick?.(cur)}
+              style={{
+                left: ((W - heroW) / 2).toFixed(1) + 'px',
+                top: HERO_TOP + 'px',
+                width: heroW.toFixed(1) + 'px',
+                height: heroH.toFixed(1) + 'px',
+                transform: open ? 'none' : closedTf(fi),
+              }}
+            >
+              {curThumb ? <img src={curThumb} alt="" draggable={false} /> : null}
+              <button
+                type="button"
+                className="mf-home-hero-close"
+                data-press="icon"
+                data-testid="mf-home-hero-close"
+                aria-label="닫기"
+                tabIndex={open ? 0 : -1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  close();
+                }}
+              >
+                <span>
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                    <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" />
+                  </svg>
+                </span>
+              </button>
+              <span
+                className="mf-home-hero-play"
+                aria-hidden="true"
+                style={{ width: Math.round(Math.min(44, heroH * 0.42)) + 'px' }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16">
+                  <path d="M5 2.5L13 8L5 13.5Z" />
+                </svg>
+              </span>
+            </div>
+            <div
+              className="mf-home-hero-cap"
+              data-testid="mf-home-hero-cap"
+              data-open={open ? '' : undefined}
+              aria-hidden="true"
+              style={{
+                left: ((W - heroW) / 2).toFixed(1) + 'px',
+                top: (heroH + HERO_TOP + 7).toFixed(1) + 'px',
+                width: heroW.toFixed(1) + 'px',
+              }}
+            >
+              {caption}
+            </div>
+          </>
         ) : null}
         {known && count ? (
           <div
@@ -418,8 +601,10 @@ export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
                       className="mf-home-fig-thumb"
                       data-testid="mf-home-fig-thumb"
                       data-on={on ? '' : undefined}
+                      data-picked={open && k === fi ? '' : undefined}
                       aria-label={v.channel || v.title}
-                      onClick={() => p.onPick?.(v)}
+                      aria-pressed={open && k === fi}
+                      onClick={() => pick(k)}
                       style={{
                         width: strip.w + 'px',
                         height: (strip.w * 9) / 16 + 'px',
