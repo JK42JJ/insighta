@@ -575,3 +575,8 @@
 .mf-page[data-bare] .mf-page-meta {
   margin-top: 26px;
 }
+/* the older feed's .mf-page (mf.css) is 100dvh high; under the docked player the article takes
+   only the room below it */
+.mf-page[data-bare] {
+  height: auto;
+}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -270,5 +272,12 @@ describe('the article top player (design v12 기사)', () => {
     const lit = document.querySelector('.mf-page-sent[data-lit]');
     expect(lit?.textContent).toContain('셋째 문장이다.');
     expect(onDock).toHaveBeenLastCalledWith(expect.objectContaining({ videoId: A }));
+  });
+});
+
+describe('the article under the docked player (regression 2026-12-05, stg E2E)', () => {
+  it('the v12 article is not the screen high (mf.css gives .mf-page 100dvh)', () => {
+    const css = readFileSync('src/features/morning-feed/watch-page.css', 'utf8');
+    expect(css).toMatch(/\.mf-page\[data-bare\] \{\s*height: auto;/);
   });
 });
