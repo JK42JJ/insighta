@@ -12,9 +12,16 @@ import { WatchHome } from '@/features/morning-feed/WatchHome';
 import { WatchPage } from '@/features/morning-feed/WatchPage';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 
+/** The shown domain: the chosen chip (design v12 has no domain name of its own, 2026-12-05). */
+const domainOf = (q: { getAllByTestId: (id: string) => HTMLElement[] }): string | null =>
+  q.getAllByTestId('mf-home-chip').find((c) => c.hasAttribute('data-on'))?.textContent ?? null;
+
 /** A down (dy > 0) or up swipe on the headline; a mouse also sends a click at its end (ignored). */
+/** A finger moved over the element (design v12: the page follows it), then the click it ends with. */
 function swipe(el: Element, dy: number, dx = 0): void {
   fireEvent.pointerDown(el, { clientX: 200, clientY: 300 });
+  fireEvent.pointerMove(el, { clientX: 200 + dx / 2, clientY: 300 + dy / 2 });
+  fireEvent.pointerMove(el, { clientX: 200 + dx, clientY: 300 + dy });
   fireEvent.pointerUp(el, { clientX: 200 + dx, clientY: 300 + dy });
   fireEvent.click(el);
 }
@@ -250,7 +257,7 @@ describe('daily home routing', () => {
     expect(onPast).toHaveBeenLastCalledWith('기술/개발', '2026-11-14');
     // above the headline: the chosen domain's name alone
     // the domain row also carries the date and the persona (design v9 2026-12-03): the name itself
-    expect(screen.getByTestId('mf-home-domain').textContent).toBe('기술·개발');
+    expect(domainOf(screen)).toBe('기술·개발');
     expect(document.body.textContent).not.toContain('오늘 ·');
     expect(document.body.textContent).not.toContain('지난 브리프');
     // Insighta is a button with the head's press feel and stays on the home
@@ -273,7 +280,7 @@ describe('daily home routing', () => {
     fireEvent.click(chips[1]!);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
     // the domain name and the date change with the chip
-    expect(screen.getByTestId('mf-home-domain').textContent).toBe('재테크');
+    expect(domainOf(screen)).toBe('재테크');
     expect(screen.getByTestId('mf-home-seen').textContent).toBe('11월 12일 목요일');
     fireEvent.click(screen.getByTestId('mf-home-past'));
     expect(onPast).toHaveBeenLastCalledWith('재테크/투자', '2026-11-12');
@@ -284,21 +291,23 @@ describe('daily home routing', () => {
     fireEvent.click(screen.getByTestId('mf-home-headline'));
     expect(onOpenPage).toHaveBeenLastCalledWith('재테크/투자', 'headline');
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    // a swipe down goes to the next domain with a brief (학습 has none), after the last the first
+    // design v12: a swipe down is the domain before with a brief, up the next; not round again
     const opened = onOpenPage.mock.calls.length;
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('fin');
     swipe(screen.getByTestId('mf-home-headline'), 80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('첫 헤드라인');
-    expect(screen.getByTestId('mf-home-domain').textContent).toBe('기술·개발');
+    expect(domainOf(screen)).toBe('기술·개발');
     expect(screen.getByTestId('mf-home-tint').getAttribute('data-tint')).toBe('tech');
     expect(chips[0]!.hasAttribute('data-on')).toBe(true);
-    // up: the one before, round again
+    // before the first: stays
+    swipe(screen.getByTestId('mf-home-headline'), 80);
+    expect(screen.getByTestId('mf-home-headline').textContent).toBe('첫 헤드라인');
+    // up: the next with a brief (학습 has none)
     swipe(screen.getByTestId('mf-home-headline'), -80);
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
-    // a move more sideways than up-down: the sideways swipe (design v9 version 7), to the right
-    // the one before (and not a tap)
-    swipe(screen.getByTestId('mf-home-headline'), -60, 90);
-    expect(screen.getByTestId('mf-home-headline').textContent).toBe('첫 헤드라인');
+    // a move more sideways than up-down changes nothing (and is not a tap)
+    swipe(screen.getByTestId('mf-home-headline'), -30, 90);
+    expect(screen.getByTestId('mf-home-headline').textContent).toBe('둘째 헤드라인');
     expect(onOpenPage).toHaveBeenCalledTimes(opened);
     onOpenPage.mockClear();
     expect(onOpen).toHaveBeenCalledTimes(1);
@@ -335,92 +344,51 @@ describe('rolling the headline fast', () => {
   const real = Element.prototype.animate;
   beforeAll(() => void Reflect.set(Element.prototype, 'animate', undefined));
   afterAll(() => void Reflect.set(Element.prototype, 'animate', real));
-  it('swipes during a switch change the text once, to where they lead', () => {
-    vi.useFakeTimers();
-    try {
-      const onSwitch = draw(three);
-      swipe(head(), 80);
-      swipe(head(), 80);
-      expect(head().textContent).toBe('하나');
-      act(() => void vi.advanceTimersByTime(250));
-      expect(head().textContent).toBe('셋');
-      expect(onSwitch.mock.calls).toEqual([
-        ['기술/개발', '비즈니스/커리어', 'headline'],
-        ['비즈니스/커리어', '재테크/투자', 'headline'],
-      ]);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('swipes up move through the domains one page at a time (design v12)', () => {
+    const onSwitch = draw(three);
+    swipe(head(), -80);
+    swipe(head(), -80);
+    expect(head().textContent).toBe('셋');
+    expect(onSwitch.mock.calls).toEqual([
+      ['기술/개발', '비즈니스/커리어', 'headline'],
+      ['비즈니스/커리어', '재테크/투자', 'headline'],
+    ]);
   });
-  it('the words appear one after another; the headline itself never fades in', () => {
-    vi.useFakeTimers();
-    const calls: { el: Element; to: unknown; o: KeyframeAnimationOptions }[] = [];
-    Reflect.set(
-      Element.prototype,
-      'animate',
-      function (this: Element, kf: Keyframe[], o: KeyframeAnimationOptions) {
-        calls.push({ el: this, to: kf[1]?.opacity, o });
-        return { cancel: () => undefined };
-      }
-    );
+  it('a page swipe brings the next headline whole: no fade of the headline, no words one by one', () => {
+    const calls: { el: Element }[] = [];
+    Reflect.set(Element.prototype, 'animate', function (this: Element) {
+      calls.push({ el: this });
+      return { cancel: () => undefined };
+    });
     try {
       draw({
         ...three,
         '비즈니스/커리어': { headline: '둘째 헤드라인 세 어절', seenDate: '2026-11-25' },
       });
-      // the whole area under the name rolls, not the letters only
+      // the headline area is pressable; its letters are not on their own
       const area = screen.getByTestId('mf-home-roll');
       expect(area.getAttribute('data-press')).toBe('head');
       expect(head().hasAttribute('data-press')).toBe(false);
-      swipe(area, 80);
-      expect(calls.map((c) => [c.el, c.to, c.o.duration])).toEqual([[head(), 0, 180]]);
-      calls.length = 0;
-      act(() => void vi.advanceTimersByTime(250));
+      swipe(area, -80);
       expect(head().textContent).toBe('둘째 헤드라인 세 어절');
-      expect(calls.map((c) => c.el)).toEqual([...head().children]);
-      expect(calls.map((c) => c.el.textContent)).toEqual(['둘째', '헤드라인', '세', '어절']);
-      expect(calls.map((c) => [c.to, c.o.duration, c.o.delay])).toEqual([
-        [1, 700, 0],
-        [1, 700, 40],
-        [1, 700, 80],
-        [1, 700, 120],
-      ]);
+      expect(calls.filter((c) => c.el === head() || head().contains(c.el))).toEqual([]);
     } finally {
       Reflect.set(Element.prototype, 'animate', undefined);
-      vi.useRealTimers();
     }
   });
-  it('a swipe up during a switch takes back one down', () => {
-    vi.useFakeTimers();
-    try {
-      draw(three);
-      swipe(head(), 80);
-      swipe(head(), 80);
-      swipe(head(), -80);
-      act(() => void vi.advanceTimersByTime(250));
-      expect(head().textContent).toBe('둘');
-    } finally {
-      vi.useRealTimers();
-    }
+  it('a swipe down after two up is the one before', () => {
+    draw(three);
+    swipe(head(), -80);
+    swipe(head(), -80);
+    swipe(head(), 80);
+    expect(head().textContent).toBe('둘');
   });
-  it('a roll that ends where it began is not stuck', () => {
-    vi.useFakeTimers();
-    try {
-      const { '재테크/투자': _gone, ...two } = three;
-      draw(two);
-      swipe(head(), 80);
-      swipe(head(), 80);
-      act(() => void vi.advanceTimersByTime(250));
-      swipe(head(), 80);
-      act(() => void vi.advanceTimersByTime(250));
-      expect(head().textContent).toMatch(/하나|둘/);
-      const was = head().textContent;
-      swipe(head(), 80);
-      act(() => void vi.advanceTimersByTime(250));
-      expect(head().textContent).not.toBe(was);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('past the last domain a swipe up stays', () => {
+    const { '재테크/투자': _gone, ...two } = three;
+    draw(two);
+    swipe(head(), -80);
+    swipe(head(), -80);
+    expect(head().textContent).toBe('둘');
   });
 });
 

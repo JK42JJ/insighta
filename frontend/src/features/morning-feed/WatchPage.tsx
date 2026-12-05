@@ -62,6 +62,9 @@ export interface OtherField {
   onPick: () => void;
 }
 
+/** Design v12 기사 (2026-12-05): the title's size and spacing. */
+const BARE_TITLE = { fontPx: 30, trackEm: -0.04, lineHeight: 1.24 };
+
 export interface WatchPageProps {
   frame: Frame & { width: number };
   account?: R3AccountView;
@@ -75,6 +78,11 @@ export interface WatchPageProps {
   today: string;
   /** Top left: back to the screen this came from ("‹ 홈"). */
   back: { label: string; onBack: () => void };
+  /**
+   * Design v12 (2026-12-05): no top bar (home and the account are in the app menu under the
+   * screen), the design's 30 px title, and room under the text for that menu.
+   */
+  bare?: boolean;
   /** 이 브리프가 쓸모 있었나요 (absent = not drawn). */
   feedback?: BriefFeedbackProps;
   /** 본 순서 (main account only): that day's watch record; empty = the section is hidden. */
@@ -281,7 +289,7 @@ export function WatchPage(p: WatchPageProps): JSX.Element {
 
   const headline = pg?.headline ?? p.title?.headline ?? '';
   const seenDate = pg?.seen_date ?? p.title?.seenDate ?? '';
-  const size = headlineSize(p.frame.width, headline);
+  const size = p.bare ? BARE_TITLE : headlineSize(p.frame.width, headline);
   const share = (title: string, url: string): void => {
     void shareBrief(title, url).then((r) => {
       if (r === 'shared' || r === 'copied') {
@@ -302,19 +310,22 @@ export function WatchPage(p: WatchPageProps): JSX.Element {
     <div
       className="mf-w3-root mf-home mf-page"
       data-testid="mf-page"
+      data-bare={p.bare ? '' : undefined}
       data-narrow={p.frame.width < NARROW_W ? '' : undefined}
       style={rootStyle}
     >
       <div ref={scroll} className="mf-page-scroll" data-testid="mf-page-scroll">
-        <div className="mf-page-top">
-          <BackButton label={p.back.label} onBack={p.back.onBack} testId="mf-page-home" />
-          {p.account ? (
-            <AccountButton
-              account={p.account}
-              onOpen={() => (p.onLeave ?? runNow)(() => setAcct(true))}
-            />
-          ) : null}
-        </div>
+        {p.bare ? null : (
+          <div className="mf-page-top">
+            <BackButton label={p.back.label} onBack={p.back.onBack} testId="mf-page-home" />
+            {p.account ? (
+              <AccountButton
+                account={p.account}
+                onOpen={() => (p.onLeave ?? runNow)(() => setAcct(true))}
+              />
+            ) : null}
+          </div>
+        )}
         <div>
           <div className="mf-page-meta">
             <span className="mf-page-dom">{p.domainTitle}</span>

@@ -204,6 +204,34 @@ export function firstCitation(
   return null;
 }
 
+/**
+ * The line of a brief to open from a video at second `t` (design v12, 영상 -> 기사, 2026-12-05):
+ * of the sentences citing the video, the one whose cited second is the latest at or before `t`;
+ * none before it = the first citation. Null when no sentence cites the video.
+ */
+export function citationNear(
+  page: Pick<MorningPage, 'core' | 'note'>,
+  videoId: string,
+  t: number
+): Citation | null {
+  const text = briefText(page);
+  const parts: Array<{ p: BriefParagraph; from: 'body' | 'note' }> = [
+    ...text.core.map((p) => ({ p, from: 'body' as const })),
+    ...text.note.flatMap((n) => n.paragraphs.map((p) => ({ p, from: 'note' as const }))),
+  ];
+  let best: { c: Citation; t: number } | null = null;
+  let first: Citation | null = null;
+  for (const { p, from } of parts)
+    for (const sentence of p.sentences)
+      sentence.sources.forEach((s, at) => {
+        if (s.video_id !== videoId) return;
+        const c = { sentence, from, at };
+        if (!first) first = c;
+        if (s.t <= t && (!best || s.t > best.t)) best = { c, t: s.t };
+      });
+  return best ? (best as { c: Citation }).c : first;
+}
+
 export interface UsedPart {
   sentenceId: string;
   /**

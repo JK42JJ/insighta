@@ -1,0 +1,109 @@
+/* The app menu (design v12, 2026-12-05): values from the design. */
+.mf-nav {
+  --nav-h: 52px;
+  --nav-bg: #f7f5f0;
+  --nav-line: #e2dfd6;
+  --nav-on: #141a24;
+  --nav-off: #8c93a0;
+  --nav-dark-bg: #141a24;
+  --nav-dark-line: #2a3446;
+  --nav-dark-on: #ffffff;
+  --nav-av-bg: #ffffff;
+  --nav-faint: 0.35;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  height: var(--nav-h);
+  box-sizing: content-box;
+  padding: 0 10px;
+  border-top: 1px solid var(--nav-line);
+  background: var(--nav-bg);
+  display: flex;
+  align-items: flex-start;
+  transform: translateY(0);
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-nav[data-dark] {
+  background: var(--nav-dark-bg);
+  border-top-color: var(--nav-dark-line);
+}
+.mf-nav[data-hidden] {
+  transform: translateY(110%);
+}
+.mf-nav-item {
+  flex: 1;
+  height: var(--nav-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nav-off);
+  transition:
+    color 0.2s,
+    opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-nav-item[data-on] {
+  color: var(--nav-on);
+}
+.mf-nav[data-dark] .mf-nav-item[data-on] {
+  color: var(--nav-dark-on);
+}
+.mf-nav-item[data-off] {
+  opacity: var(--nav-faint);
+  cursor: default;
+}
+.mf-nav-item svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mf-nav-item .mf-nav-fill {
+  fill: currentColor;
+}
+/* the lines inside a filled icon are drawn in the menu's ground */
+.mf-nav-item .mf-nav-cut {
+  stroke: var(--nav-bg);
+}
+.mf-nav[data-dark] .mf-nav-item .mf-nav-cut {
+  stroke: var(--nav-dark-bg);
+}
+.mf-nav-item .mf-nav-play {
+  fill: currentColor;
+}
+.mf-nav-item .mf-nav-play.mf-nav-cut {
+  fill: var(--nav-dark-bg);
+}
+.mf-nav-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--nav-av-bg);
+  box-shadow: 0 0 0 1px var(--nav-line);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-nav-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-nav,
+  .mf-nav-item {
+    transition: none;
+  }
+}

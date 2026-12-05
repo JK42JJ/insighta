@@ -1826,3 +1826,38 @@ button.mf-w3-navy-card {
   font-size: 13px;
   color: var(--w3-navy-body);
 }
+/* 저장한 헤드라인 in the account sheet (design v12 12b, 2026-12-05) */
+.mf-w3-acct-saved {
+  width: 100%;
+  height: 52px;
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--w3-line);
+  background: var(--w3-clear);
+  color: var(--w3-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mf-w3-acct-saved svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.mf-w3-acct-saved-n {
+  margin-left: auto;
+  color: var(--w3-sub);
+  font-variant-numeric: tabular-nums;
+}
+.mf-w3-acct-saved + .mf-w3-logout,
+.mf-w3-acct-saved + .mf-suggest-open {
+  margin-top: 0;
+}

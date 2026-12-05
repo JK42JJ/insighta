@@ -567,3 +567,11 @@
     transition: none;
   }
 }
+/* design v12 기사 (2026-12-05): no top bar; the domain and date 26 px under the status bar; room
+   under the text for the app menu (52 px) */
+.mf-page[data-bare] .mf-page-scroll {
+  padding-bottom: calc(max(var(--w3-safe-bottom, 0px), var(--src-room, 0px)) + 52px + 28px);
+}
+.mf-page[data-bare] .mf-page-meta {
+  margin-top: 26px;
+}

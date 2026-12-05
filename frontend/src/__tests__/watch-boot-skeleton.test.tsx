@@ -13,12 +13,14 @@ import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 afterEach(cleanup);
 
 describe('WatchBoot skeleton', () => {
-  it('has the places of the home: headline lines, the button and the chips', () => {
+  it('has the places of the home (design v12 12c): chips, headline lines, the button, the thumbnail, the menu', () => {
     const { container } = render(<WatchBoot fixed="skeleton" />);
     expect(screen.getByTestId('mf-w-boot').getAttribute('data-stage')).toBe('skeleton');
+    expect(container.querySelectorAll('.mf-boot-pill')).toHaveLength(4);
     expect(screen.getByTestId('mf-boot-headline').children).toHaveLength(3);
     expect(screen.getByTestId('mf-boot-btn')).toBeTruthy();
-    expect(container.querySelectorAll('.mf-boot-chip')).toHaveLength(8);
+    expect(container.querySelector('.mf-boot-thumb')).toBeTruthy();
+    expect(screen.getByTestId('mf-boot-nav').children).toHaveLength(3);
     // nothing of the earlier input screen
     expect(container.querySelector('.mf-boot-card')).toBeNull();
   });
@@ -32,7 +34,7 @@ describe('WatchBoot skeleton', () => {
     // design v9 10c (2026-12-04 version 7): in place of the breathing grey boxes
     const { container } = render(<WatchBoot fixed="skeleton" />);
     expect(container.querySelector('.mf-boot-shimmer')).toBeTruthy();
-    expect(screen.getByTestId('mf-boot-fig').children).toHaveLength(4);
+    expect(container.querySelector('.mf-boot-cap')).toBeTruthy();
     const css = readFileSync('src/features/morning-feed/watch-boot.css', 'utf8');
     expect(css).toMatch(/\.mf-boot-shimmer \{[^}]*animation: mf-boot-shimmer/);
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));

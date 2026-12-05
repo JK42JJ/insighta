@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,6 +31,7 @@ import { keyboardInset } from '@/features/morning-feed/use-keyboard-inset';
 import { WatchHome, WatchHomeEmpty } from '@/features/morning-feed/WatchHome';
 import { WatchPage } from '@/features/morning-feed/WatchPage';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
+import { AccountSheet } from '@/features/morning-feed/watch-r3-screens';
 
 const FRAME = { vh: 844, safeTop: 47, safeBottom: 34, playerH: 219, width: 390 };
 const ACCOUNT = {
@@ -47,25 +49,48 @@ const PAGE: MorningPage = {
   videos: [],
 };
 
-function home(account: Record<string, unknown> = ACCOUNT): void {
-  render(
-    <WatchHome
-      frame={FRAME}
-      account={account as typeof ACCOUNT}
-      chips={[
-        { cell: '기술/개발', title: '기술·개발' },
-        { cell: '재테크/투자', title: '재테크' },
-      ]}
-      pages={{
-        '기술/개발': { headline: 'H1', seenDate: '2026-11-25' },
-        '재테크/투자': { headline: 'H2', seenDate: '2026-11-24' },
-      }}
-      initial="기술/개발"
-      today="2026-11-25"
-      onOpen={() => undefined}
-      onOpenPage={() => undefined}
-    />
+const HOME_PAGES = {
+  '기술/개발': { headline: 'H1', seenDate: '2026-11-25' },
+  '재테크/투자': { headline: 'H2', seenDate: '2026-11-24' },
+};
+/**
+ * The home and the profile of the app menu (design v12, 2026-12-05): the account sheet is the
+ * app's (MorningWatch), sent with the home's shown domain and its brief (WatchHome onFocus).
+ */
+function HomeWithProfile({ account }: { account: typeof ACCOUNT }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const [cell, setCell] = useState('기술/개발');
+  return (
+    <>
+      <WatchHome
+        frame={FRAME}
+        chips={[
+          { cell: '기술/개발', title: '기술·개발' },
+          { cell: '재테크/투자', title: '재테크' },
+        ]}
+        pages={HOME_PAGES}
+        initial="기술/개발"
+        onOpen={() => undefined}
+        onOpenPage={() => undefined}
+        onFocus={(c) => setCell(c)}
+      />
+      <button type="button" data-testid="mf-w3-acct-open" onClick={() => setOpen(true)} />
+      {open ? (
+        <AccountSheet
+          account={account}
+          where={{
+            screen: 'home',
+            cell,
+            date: HOME_PAGES[cell as keyof typeof HOME_PAGES].seenDate,
+          }}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
   );
+}
+function home(account: Record<string, unknown> = ACCOUNT): void {
+  render(<HomeWithProfile account={account as typeof ACCOUNT} />);
 }
 const openForm = (): void => {
   fireEvent.click(screen.getByTestId('mf-w3-acct-open'));

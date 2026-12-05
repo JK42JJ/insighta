@@ -97,7 +97,7 @@
   display: flex;
   flex-direction: column;
   padding: calc(var(--boot-safe-top, env(safe-area-inset-top, 0px)) + 4px) 22px
-    calc(var(--boot-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
+    var(--boot-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 .mf-boot-head {
   height: 44px;
@@ -105,11 +105,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.mf-boot-av {
-  width: 32px;
-  height: 32px;
-  border-radius: 16px;
 }
 /* the running line under the head: it takes no room */
 .mf-boot-wide-line {
@@ -119,39 +114,29 @@
   background: var(--boot-line);
   overflow: hidden;
 }
-.mf-boot-block {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-}
-.mf-boot-meta {
+/* design v12 12c: the chips' pills, the page (headline, buttons, thumbnail), the app menu */
+.mf-boot-pills {
   height: 44px;
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
-.mf-boot-pd {
-  width: 30px;
-  height: 30px;
-  border-radius: 15px;
+.mf-boot-pill {
+  height: 32px;
+  border-radius: 16px;
 }
-.mf-boot-field {
-  width: 58px;
-  height: 12px;
-  border-radius: 6px;
-}
-.mf-boot-date {
-  margin-left: auto;
-  width: 92px;
-  height: 12px;
-  border-radius: 6px;
-}
-.mf-boot-headline {
-  margin-top: auto;
-  padding-top: 12px;
+.mf-boot-page {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+.mf-boot-headline {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   gap: 14px;
 }
 .mf-boot-h {
@@ -162,29 +147,17 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
 }
 .mf-boot-btn {
-  width: 84px;
-  height: 16px;
-  border-radius: 8px;
-}
-.mf-boot-arrow {
-  width: 34px;
-  height: 34px;
-  border-radius: 17px;
-}
-.mf-boot-sep {
-  margin-left: auto;
-  width: 1px;
-  height: 24px;
-  flex: none;
-  background: var(--boot-line);
+  width: 126px;
+  height: 44px;
+  border-radius: 22px;
 }
 .mf-boot-save {
+  margin-left: auto;
+  margin-right: 2px;
   width: 22px;
   height: 28px;
-  margin: 0 2px 0 4px;
   border-radius: 6px;
 }
 .mf-boot-gap {
@@ -193,34 +166,57 @@
 }
 .mf-boot-fig {
   flex: none;
+}
+.mf-boot-thumb-box {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 12px;
-  padding-top: 24px;
-  box-sizing: border-box;
-  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
 }
-.mf-boot-slab {
-  height: 112px;
-  border-radius: 12px;
+.mf-boot-thumb {
+  margin-top: 4px;
+  border-radius: 10px;
 }
-.mf-boot-chips {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
+.mf-boot-cap {
+  margin-top: 9px;
+  width: 120px;
+  height: 10px;
+  border-radius: 5px;
 }
-.mf-boot-chips[data-rows='1'] {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-}
-.mf-boot-chip {
+.mf-boot-count {
+  height: 26px;
   display: flex;
   align-items: center;
 }
-.mf-boot-chip > .mf-boot-s {
-  height: 14px;
-  border-radius: 7px;
+.mf-boot-count-l {
+  width: 84px;
+  height: 10px;
+  border-radius: 5px;
+}
+.mf-boot-count-r {
+  margin-left: auto;
+  width: 34px;
+  height: 10px;
+  border-radius: 5px;
+}
+.mf-boot-nav {
+  flex: none;
+  height: 52px;
+  margin: 0 -22px;
+  padding: 0 10px;
+  border-top: 1px solid var(--boot-line);
+  display: flex;
+  align-items: stretch;
+}
+.mf-boot-nav-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-boot-nav-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
 }
 .mf-boot-shimmer {
   position: absolute;

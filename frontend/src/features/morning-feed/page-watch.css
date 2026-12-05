@@ -29,3 +29,22 @@
   position: absolute;
   inset: 0;
 }
+/* design v12 (2026-12-05): the player docked over the article, the article below it */
+.mf-pw-under[data-dock] {
+  --pw-dock-bg: #f7f5f0;
+  display: flex;
+  flex-direction: column;
+}
+.mf-pw-dock {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  padding-top: var(--src-safe-top, 0px);
+  background: var(--pw-dock-bg);
+}
+.mf-pw-under[data-dock] > .mf-pw-article {
+  position: relative;
+  inset: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}

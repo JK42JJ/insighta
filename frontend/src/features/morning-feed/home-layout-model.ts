@@ -98,6 +98,74 @@ export function homeDims(
   return { fsS, blockH, ctaH, ctaM, chipH, gapT, chipRows, figH, up, heroH };
 }
 
+/** v12 (2026-12-05): the large picture is the column less this on both sides, 16:9. */
+const V12_HERO_SIDE = 68;
+/** The thumbnail keeps at least this height, and leaves this much of the picture's room. */
+const V12_HERO_MIN = 90;
+const V12_HERO_ROOM = 30;
+/** The caption under the thumbnail: this far below it. */
+const V12_CAPTION_GAP = 9;
+/** The domain row over the headline (the design keeps the old domain row's 44 + 7 in hbH). */
+const V12_CHIP_ROW = 44;
+const V12_BLOCK_EXTRA = 51;
+
+export interface HomeV12Dims {
+  fsS: number;
+  /** The headline's block keeps at least this height (the design's hbP). */
+  blockH: number;
+  ctaH: number;
+  ctaM: number;
+  gapT: number;
+  /** The thumbnail (16:9) and the room it takes with its caption. */
+  heroW: number;
+  heroH: number;
+  figH: number;
+  captionTop: number;
+}
+
+/**
+ * The home's layout of design v12 (2026-12-05, its dim()): the domain chips over the headline,
+ * one evidence thumbnail under the buttons in place of the number picture, the app's menu at the
+ * bottom. Same reading of the app's screen as homeDims.
+ */
+export function homeV12Dims(
+  width: number,
+  vh: number,
+  pad: { top: number; bottom: number }
+): HomeV12Dims {
+  const W = clamp(W_MIN, Math.round(width) || DESIGN_W, W_MAX);
+  const H = clamp(
+    H_MIN,
+    Math.round(vh - pad.top - pad.bottom + DESIGN_TOP + DESIGN_BOTTOM) || DESIGN_H,
+    H_MAX
+  );
+  const t = clamp(0, (DESIGN_H - H) / SHRINK_SPAN, 1);
+  const fsS = clamp(0.87, W / DESIGN_W, 1.1) * (1 - 0.2 * t);
+  const hbH = Math.ceil(V12_BLOCK_EXTRA + BLOCK_LINES * BLOCK_LINE_PX * fsS * LINE_HEIGHT);
+  const ctaH = Math.round(64 - 12 * t);
+  const ctaM = Math.round(20 - 8 * t);
+  const chipH = Math.round(44 - 4 * t);
+  const gapT = Math.round(22 - 16 * t);
+  const spare = 46 - 26 * t;
+  const base = DESIGN_TOP + HEAD_H + gapT + hbH + ctaM + ctaH + STRIP_H + DESIGN_BOTTOM;
+  const room = H - base - chipH - spare;
+  const heroH = Math.min(
+    ((W - V12_HERO_SIDE) * 9) / 16,
+    Math.max(V12_HERO_MIN, room - V12_HERO_ROOM)
+  );
+  return {
+    fsS,
+    blockH: hbH - V12_CHIP_ROW,
+    ctaH,
+    ctaM,
+    gapT,
+    heroW: (heroH * 16) / 9,
+    heroH,
+    figH: heroH + V12_HERO_ROOM,
+    captionTop: heroH + V12_CAPTION_GAP,
+  };
+}
+
 /** The design's headline sizes by length (non-space characters), before the scale. */
 export function homeHeadlinePx(text: string, fsS: number): number {
   const n = text.replace(/\s/g, '').length;

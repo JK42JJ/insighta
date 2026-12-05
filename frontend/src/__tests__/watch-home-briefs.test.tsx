@@ -49,6 +49,10 @@ vi.mock('@/features/morning-cards/api', async (orig) => ({
 import { MorningWatchLive } from '@/features/morning-feed/MorningWatchLive';
 import { WATCH_ONB_SEEN_KEY } from '@/features/morning-feed/watch-design';
 
+/** The shown domain: the chosen chip (design v12 has no domain name of its own, 2026-12-05). */
+const domainOf = (q: { getAllByTestId: (id: string) => HTMLElement[] }): string | null =>
+  q.getAllByTestId('mf-home-chip').find((c) => c.hasAttribute('data-on'))?.textContent ?? null;
+
 const TODAY = '2026-11-25';
 const CELLS = [
   { label: '기술/개발', short: '기술·개발', dom: 0 },
@@ -156,7 +160,7 @@ describe('briefs are read ahead and kept', () => {
     expect(screen.queryByTestId('mf-page')).toBeNull();
     expect(screen.getByTestId('mf-stack').hasAttribute('data-moving')).toBe(false);
     expect(screen.getByTestId('mf-home')).toBe(home);
-    expect(screen.getByTestId('mf-home-domain').textContent).toBe('비즈니스');
+    expect(domainOf(screen)).toBe('비즈니스');
     expect(screen.getByTestId('mf-home-headline').textContent).toBe('비즈니스/커리어 2026-11-22');
   });
 });
@@ -198,26 +202,27 @@ describe('다른 분야 (order 2026-11-25 B12)', () => {
     expect(screen.queryByTestId('mf-page-skeleton')).toBeNull();
     await settle();
     expect(events('brief_open')).toHaveLength(2);
-    expect(top().getByTestId('mf-page-home').textContent).toBe('홈');
+    // design v12: the app menu's home in place of the brief's ‹ 홈
+    expect(screen.getByTestId('mf-nav-article').hasAttribute('data-on')).toBe(true);
     await browserBack(1);
     expect(top().getByTestId('mf-page')).toBe(a);
     const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
-    fireEvent.click(top().getByTestId('mf-page-home'));
+    fireEvent.click(screen.getByTestId('mf-nav-home'));
     expect(go).toHaveBeenLastCalledWith(-1);
     await browserBack(0);
     expect(top().getByTestId('mf-home')).toBe(home);
-    expect(top().getByTestId('mf-home-domain').textContent).toBe('비즈니스');
+    expect(domainOf(top())).toBe('비즈니스');
     expect(top().getByTestId('mf-home-headline').textContent).toBe('비즈니스 오늘');
     go.mockRestore();
   });
 
-  it('‹ 홈 goes over the briefs in between', async () => {
+  it("the menu's home goes over the briefs in between", async () => {
     fireEvent.click(screen.getByTestId('mf-home-enter'));
     await settle();
     fireEvent.click(top().getByTestId('mf-page-other'));
     await settle();
     const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
-    fireEvent.click(top().getByTestId('mf-page-home'));
+    fireEvent.click(screen.getByTestId('mf-nav-home'));
     expect(go).toHaveBeenLastCalledWith(-2);
     go.mockRestore();
   });
@@ -234,7 +239,9 @@ describe('다른 분야 (order 2026-11-25 B12)', () => {
         .getAllByTestId('mf-page-other')
         .map((x) => x.textContent)
     ).toEqual(['비즈니스더 지난 헤드라인']);
-    expect(top().getByTestId('mf-page-home').textContent).toBe('지난 브리프');
+    // design v12: no top bar; the browser's back returns to the past list, the menu to the home
+    expect(top().queryByTestId('mf-page-home')).toBeNull();
+    expect(screen.getByTestId('mf-nav-article').hasAttribute('data-on')).toBe(true);
   });
 });
 
@@ -259,7 +266,7 @@ describe('shared brief address (order 2026-11-25 B8)', () => {
     expect(top().getByTestId('mf-page-core').textContent).toContain('비즈니스/커리어 본문.');
     expect(window.history.state).toMatchObject({ mfScreen: 1 });
     await browserBack(0);
-    expect(top().getByTestId('mf-home-domain').textContent).toBe('비즈니스');
+    expect(domainOf(top())).toBe('비즈니스');
     window.history.replaceState(null, '', '/');
   });
 });

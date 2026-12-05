@@ -14,6 +14,7 @@ import { MOTION, prefersReducedMotion } from '@/features/morning-feed/motion-tok
 import { PageWatch, type PageWatchCards } from '@/features/morning-feed/PageWatch';
 import { recordBriefEvent } from '@/features/morning-feed/brief-events';
 import {
+  citationNear,
   firstCitation,
   usedParts,
   type SentenceSource,
@@ -34,6 +35,7 @@ import {
   type WatchPageProps,
 } from '@/features/morning-feed/WatchPage';
 import { loadYouTubeApi } from '@/features/morning-feed/youtube-iframe-api';
+import { DockPlayer } from '@/features/morning-feed/DockPlayer';
 import './page-watch.css';
 
 /*
@@ -74,6 +76,24 @@ export interface PageWithWatchProps extends Omit<
    * citing this video is opened as if tapped, with that video in the player.
    */
   openAt?: string;
+  /**
+   * Design v12 (2026-12-05): a sentence's video plays in a player docked at the top of the article
+   * (DockPlayer) in place of the sheet under it.
+   */
+  dock?: boolean;
+  /** The video screen is the app's (v12): opened here in place of this brief's own layer. */
+  onVideo?: (videoId: string, t: number) => void;
+  /**
+   * Back from the video screen (v12 영상 -> 기사): the line citing the video nearest before `t`,
+   * with the player docked at `t`. A new key opens it again.
+   */
+  cue?: { key: number; videoId: string; t: number } | null;
+  /** What the docked player shows (null = none): the app menu's video goes there. */
+  onDock?: (d: { videoId: string; position: () => number } | null) => void;
+  /** The article is scrolled down (true) or up: the app menu hides and comes back. */
+  onScrollDown?: (down: boolean) => void;
+  /** Set to this brief's way out: the app menu leaves through it (the player's entry goes first). */
+  leaveRef?: { current: ((go: () => void) => void) | null };
 }
 
 const shownOf = (s: Sheet): SentenceSource => s.sources[s.at]!;
@@ -81,6 +101,13 @@ const shownOf = (s: Sheet): SentenceSource => s.sources[s.at]!;
 const WATCH_KEY = 'mfPageWatch';
 /** Frames to wait for the brief's sentences when it opens at a cited video. */
 const OPEN_AT_TRIES = 60;
+/** A docked player's sentence stays this far under the article's top edge (px). */
+const DOCK_TOP_CLEAR_PX = 60;
+/** ... and this far over the app menu (px; the menu and the line's own space). */
+const DOCK_BOTTOM_CLEAR_PX = 80;
+/** The article moved this far is a scroll for the app menu (px); under SCROLL_TOP_PX it shows. */
+const SCROLL_STEP_PX = 8;
+const SCROLL_TOP_PX = 40;
 const SHEET_KEY = 'mfSourceSheet';
 
 /** The entry names the screen underneath, so the screens' own history sees no move. */
@@ -109,6 +136,8 @@ interface Sheet {
   form: SheetForm;
   /** Left for the video screen. */
   frozen: boolean;
+  /** The second to play from in place of the source's (back from the video screen). */
+  t?: number;
 }
 
 const isOpen = (s: Sheet | null): s is Sheet => !!s && s.form !== 'closed' && !s.frozen;
@@ -121,6 +150,12 @@ export function PageWithWatch({
   onEvidence,
   onSheet,
   openAt,
+  dock = false,
+  onVideo,
+  cue,
+  onDock,
+  onScrollDown,
+  leaveRef,
   ...page
 }: PageWithWatchProps): JSX.Element {
   const [watch, setWatch] = useState<{ videoId: string; t: number; key: number } | null>(null);
@@ -353,6 +388,12 @@ export function PageWithWatch({
         afterBack.current = () => open(videoId, t, from);
         return;
       }
+      if (onVideo) {
+        onEvidence?.(videoId, from);
+        event.current('video_full', { videoId, value: from });
+        leave(() => onVideo(videoId, t));
+        return;
+      }
       // a list row under the open sheet: the sheet rides away and its entry is the video screen's
       const s = endSheet('list');
       if (s) setSheet({ ...s, frozen: true });
@@ -366,7 +407,7 @@ export function PageWithWatch({
       else if (!pushed.current) window.history.pushState(layerState(WATCH_KEY), '');
       pushed.current = 'watch';
     },
-    [onEvidence, keepPlace, endSheet, setSheet]
+    [onEvidence, keepPlace, endSheet, setSheet, onVideo, leave]
   );
   const close = useCallback(() => {
     if (pushed.current) appBack();
@@ -457,7 +498,7 @@ export function PageWithWatch({
       if (!isOpen(s) || !next || to === s.at) return;
       seq.current += 1;
       onEvidence?.(next.video_id, s.from);
-      setSheet({ ...s, key: seq.current, at: to });
+      setSheet({ ...s, key: seq.current, at: to, t: undefined });
     },
     [onEvidence, setSheet]
   );
@@ -468,6 +509,14 @@ export function PageWithWatch({
     if (!isOpen(s)) return;
     const at = player.current?.position() ?? null;
     player.current?.pause();
+    if (onVideo) {
+      const { video_id: vid, t: t0 } = shownOf(s);
+      usage.current?.({ kind: 'source_sheet_full', videoId: vid });
+      event.current('video_full', { sentenceId: s.sid, videoId: vid, value: 'sheet' });
+      const from = at === null ? (s.t ?? t0) : Math.floor(at);
+      leave(() => onVideo(vid, from));
+      return;
+    }
     keepPlace();
     const { video_id: videoId, t } = shownOf(s);
     usage.current?.({ kind: 'source_sheet_full', videoId });
@@ -479,7 +528,118 @@ export function PageWithWatch({
     // the sheet's entry becomes the video screen's: back returns to the article
     window.history.replaceState(layerState(WATCH_KEY), '');
     pushed.current = 'watch';
-  }, [setSheet, keepPlace]);
+  }, [setSheet, keepPlace, onVideo, leave]);
+
+  // back from the video screen (v12): the line citing it nearest before the second, docked there
+  const cueDone = useRef<number | null>(null);
+  useEffect(() => {
+    if (!cue || cueDone.current === cue.key || !brief) return undefined;
+    const c = citationNear(brief, cue.videoId, cue.t);
+    if (!c) {
+      cueDone.current = cue.key;
+      return undefined;
+    }
+    let tries = 0;
+    let raf = 0;
+    const find = (): void => {
+      const el = scroll.current?.querySelector<HTMLElement>('[data-sid="' + c.sentence.id + '"]');
+      if (el) {
+        cueDone.current = cue.key;
+        openSource({
+          sources: c.sentence.sources,
+          scope: c.sentence.scope,
+          from: c.from,
+          sid: c.sentence.id,
+          el,
+          at: c.at,
+        });
+        // at the video screen's second (a new key: the player plays from there)
+        const s = sheetRef.current;
+        if (s) {
+          seq.current += 1;
+          setSheet({ ...s, key: seq.current, t: Math.floor(cue.t) });
+        }
+        return;
+      }
+      if ((tries += 1) < OPEN_AT_TRIES) raf = requestAnimationFrame(find);
+    };
+    raf = requestAnimationFrame(find);
+    return () => cancelAnimationFrame(raf);
+  }, [cue, brief, openSource, setSheet]);
+
+  // the app menu leaves the brief through `leave`, so the player's history entry goes first
+  useEffect(() => {
+    if (!leaveRef) return undefined;
+    leaveRef.current = leave;
+    return () => {
+      if (leaveRef.current === leave) leaveRef.current = null;
+    };
+  }, [leaveRef, leave]);
+
+  // what the docked player shows, for the app menu's video
+  const docked = dock && isOpen(sheet) ? sheet : null;
+  const dockedVideo = docked ? shownOf(docked).video_id : null;
+  const dockedT = docked ? (docked.t ?? shownOf(docked).t) : 0;
+  const dockRef = useRef(onDock);
+  dockRef.current = onDock;
+  useEffect(() => {
+    if (!dockRef.current) return;
+    if (!dockedVideo) {
+      dockRef.current(null);
+      return;
+    }
+    dockRef.current({
+      videoId: dockedVideo,
+      position: () => Math.floor(player.current?.position() ?? dockedT),
+    });
+  }, [dockedVideo, dockedT]);
+  useEffect(() => () => dockRef.current?.(null), []);
+
+  // the docked sentence in view: under the player, over the app menu
+  const dockTap = docked?.tap;
+  const dockSid = docked?.sid;
+  useEffect(() => {
+    if (!dock || dockTap === undefined || !dockSid) return undefined;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        const el = scroll.current;
+        const line = el?.querySelector<HTMLElement>('[data-sid="' + dockSid + '"]');
+        if (!el || !line) return;
+        const view = el.getBoundingClientRect();
+        const r = line.getBoundingClientRect();
+        const over = r.bottom - (view.bottom - DOCK_BOTTOM_CLEAR_PX);
+        if (over > 0) el.scrollTop += over;
+        else if (r.top - view.top < DOCK_TOP_CLEAR_PX)
+          el.scrollTop = Math.max(0, el.scrollTop + r.top - view.top - DOCK_TOP_CLEAR_PX);
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [dock, dockTap, dockSid]);
+
+  // the app menu hides while the article is read downwards
+  const downRef = useRef(onScrollDown);
+  downRef.current = onScrollDown;
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el || !downRef.current) return undefined;
+    let last = el.scrollTop;
+    let down = false;
+    const onScroll = (): void => {
+      const y = el.scrollTop;
+      if (Math.abs(y - last) < SCROLL_STEP_PX) return;
+      const next = y > last && y > SCROLL_TOP_PX;
+      last = y;
+      if (next !== down) {
+        down = next;
+        downRef.current?.(next);
+      }
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      downRef.current?.(false);
+    };
+  }, [brief]);
 
   const onWatched = useCallback(
     (videoId: string, seconds: number): void =>
@@ -497,7 +657,7 @@ export function PageWithWatch({
     []
   );
   const shown = isOpen(sheet) ? sheet : null;
-  const room = shown ? heights[shown.form === 'mini' ? 'mini' : 'base'] : 0;
+  const room = shown && !dock ? heights[shown.form === 'mini' ? 'mini' : 'base'] : 0;
   const source = useMemo(
     () => (shown ? { sid: shown.sid, tap: shown.tap, room } : null),
     // the next source of the same sentence is no new place in the text
@@ -507,7 +667,12 @@ export function PageWithWatch({
   const target = useMemo(
     () =>
       sheet
-        ? { videoId: shownOf(sheet).video_id, t: shownOf(sheet).t, key: sheet.key, sid: sheet.sid }
+        ? {
+            videoId: shownOf(sheet).video_id,
+            t: sheet.t ?? shownOf(sheet).t,
+            key: sheet.key,
+            sid: sheet.sid,
+          }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sheet?.key]
@@ -531,6 +696,7 @@ export function PageWithWatch({
     <div className="mf-pw-host" data-testid="mf-page-host" data-phase={phase ?? undefined}>
       <div
         ref={under}
+        data-dock={dock ? '' : undefined}
         className="mf-pw-under"
         data-covered={watch && !phase ? '' : undefined}
         aria-hidden={watch ? true : undefined}
@@ -541,6 +707,20 @@ export function PageWithWatch({
           } as CSSProperties
         }
       >
+        {dock && docked && target ? (
+          <div className="mf-pw-dock">
+            <DockPlayer
+              target={target}
+              channel={video?.channel ?? ''}
+              title={video?.title ?? ''}
+              player={player}
+              onFull={openFull}
+              onClose={() => closeSheet('button')}
+              onWatched={onWatched}
+              onRange={onRange}
+            />
+          </div>
+        ) : null}
         <div className="mf-pw-article">
           <WatchPage
             {...page}
@@ -557,7 +737,7 @@ export function PageWithWatch({
             scrollRef={scroll}
           />
         </div>
-        {sheet && target ? (
+        {!dock && sheet && target ? (
           <SourceSheet
             key={sheet.id}
             target={target}

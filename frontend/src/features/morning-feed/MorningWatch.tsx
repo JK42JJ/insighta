@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   fetchMorningPageList,
@@ -38,6 +38,8 @@ import {
 import { WatchFeed, type R3Verdict } from '@/features/morning-feed/watch-r3-feed';
 import { r3VideoOf } from '@/features/morning-feed/watch-r3-video';
 import {
+  AccountSheet,
+  Avatar,
   WatchDoneR3,
   WatchInputR3,
   type R3AccountView,
@@ -71,12 +73,23 @@ import {
   type OpenFrom,
   type OtherField,
 } from '@/features/morning-feed/WatchPage';
-import { PageWithWatch, type SheetUsage } from '@/features/morning-feed/PageWithWatch';
+import {
+  PageWithWatch,
+  type PageWithWatchProps,
+  type SheetUsage,
+} from '@/features/morning-feed/PageWithWatch';
 import { TestClockControls } from '@/features/morning-feed/TestClockControls';
 import { useTestClock } from '@/features/morning-feed/use-test-clock';
 import type { PageWatchCards } from '@/features/morning-feed/PageWatch';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
+import { AppNav, type AppTab } from '@/features/morning-feed/AppNav';
+import { SavedScreen, type SavedItem } from '@/features/morning-feed/SavedScreen';
+import { VideoScreen } from '@/features/morning-feed/VideoScreen';
+import type { SourcePlayerHandle } from '@/features/morning-feed/SourcePlayer';
+import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
+import { homeV12Dims } from '@/features/morning-feed/home-layout-model';
+import { usedParts } from '@/features/morning-feed/brief-sentences';
 import './watch.css';
 import './watch-r3.css';
 
@@ -148,7 +161,11 @@ type Screen =
    */
   | { kind: 'page'; cell: string; date: string; headline: string; video?: string }
   /** 지난 장 목록, starting at a domain; `from` = the date being looked at when it was opened. */
-  | { kind: 'past'; cell: string; from: string };
+  | { kind: 'past'; cell: string; from: string }
+  /** Design v12 (2026-12-05) 영상: one video of a brief, from a second. */
+  | { kind: 'video'; cell: string; date: string; videoId: string; t: number }
+  /** Design v12 12d: the saved headlines (from the profile). */
+  | { kind: 'saved' };
 
 const R3_TO_VERDICT: Record<R3Verdict, WatchVerdict> = {
   useful: 'useful',
@@ -196,6 +213,39 @@ export function MorningWatch({
   const openPage = (cell: string, date: string, headline: string, video?: string): void => {
     setLastRead(cell);
     setScreen({ kind: 'page', cell, date, headline, ...(video ? { video } : {}) });
+  };
+  // ---- design v12 (2026-12-05): the app menu, the video screen, the saved headlines ----
+  /** What the home shows (domain, thumbnail): where the menu's article and video go from it. */
+  const homeAt = useRef<{ cell?: string; video?: HomeEvidence }>({});
+  /** The article's docked player: where the menu's video goes from the article. */
+  const docked = useRef<{ videoId: string; position: () => number } | null>(null);
+  /** The video screen's player: the second the menu's article opens the line at. */
+  const videoPlayer = useRef<SourcePlayerHandle | null>(null);
+  /** The top brief's way out (its docked player's history entry goes first). */
+  const pageLeave = useRef<((go: () => void) => void) | null>(null);
+  /** The menu is down while an article is read downwards. */
+  const [navDown, setNavDown] = useState(false);
+  const [acctOpen, setAcctOpen] = useState(false);
+  /** Back from the video screen to its brief: the line citing the video, docked at the second. */
+  const [cue, setCue] = useState<{
+    key: number;
+    cell: string;
+    date: string;
+    videoId: string;
+    t: number;
+  } | null>(null);
+  const cueSeq = useRef(0);
+  const openVideo = (
+    cell: string,
+    date: string,
+    videoId: string,
+    t: number,
+    from: 'home' | 'article' | 'menu'
+  ): void => {
+    recordBriefEvent('video_full', { cell, seenDate: date, videoId, value: from });
+    void postUsageEvent({ kind: 'evidence_open', cell, date, video_id: videoId, value: from });
+    setLastRead(cell);
+    setScreen({ kind: 'video', cell, date, videoId, t: Math.max(0, Math.floor(t)) });
   };
   const [connecting, setConnecting] = useState(false);
   // today's state per goal, moved on locally with each batch and answer so no reload is needed
@@ -380,11 +430,14 @@ export function MorningWatch({
   const [seen, setSeen] = useState<Record<string, number>>({});
   /** Headlines the reader saved ('cell|date'), read once for the visit (home bookmark, 2026-12-04). */
   const [saved, setSaved] = useState<ReadonlySet<string>>(() => new Set());
+  /** The saved headlines were read (or could not be): the saved list stops waiting. */
+  const [savesRead, setSavesRead] = useState(false);
   useEffect(() => {
     let on = true;
     fetchHeadlineSaves()
       .then((rows) => on && setSaved(new Set(rows.map((r) => r.cell + '|' + r.seen_date))))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => on && setSavesRead(true));
     return () => {
       on = false;
     };
@@ -662,7 +715,11 @@ export function MorningWatch({
               value: 'evidence',
               videoId: v.videoId,
             });
-            openPage(cell, h.seenDate, h.headline, v.videoId);
+            // design v12: a thumbnail opens its video's screen
+            openVideo(cell, h.seenDate, v.videoId, v.t ?? 0, 'home');
+          }}
+          onFocus={(cell, v) => {
+            homeAt.current = { cell, video: v };
           }}
           onKakao={(cell) => {
             const h = home.pages[cell];
@@ -767,6 +824,53 @@ export function MorningWatch({
           pageWatch={pageWatch}
           todayVideos={todayVideosOf(screen.cell)}
           experiment={experiment}
+          v12={{
+            onVideo: (videoId, t) => openVideo(screen.cell, screen.date, videoId, t, 'article'),
+            // only on top: opening the line pushes the player's history entry
+            cue:
+              cue &&
+              depth === entries.length - 1 &&
+              cue.cell === screen.cell &&
+              cue.date === screen.date
+                ? { key: cue.key, videoId: cue.videoId, t: cue.t }
+                : null,
+            onDock: depth === entries.length - 1 ? (d) => (docked.current = d) : undefined,
+            onScrollDown: depth === entries.length - 1 ? setNavDown : undefined,
+            leaveRef: depth === entries.length - 1 ? pageLeave : undefined,
+          }}
+        />
+      );
+    } else if (screen.kind === 'video') {
+      body = (
+        <LiveVideo
+          key={screen.cell + screen.date}
+          frame={frame}
+          cell={screen.cell}
+          date={screen.date}
+          videoId={screen.videoId}
+          t={screen.t}
+          domainTitle={shortOf(screen.cell)}
+          briefs={briefs}
+          handle={videoPlayer}
+          onPick={(videoId, t) => setScreen({ ...screen, videoId, t }, { replace: true })}
+          onGone={() => appBack()}
+        />
+      );
+    } else if (screen.kind === 'saved') {
+      body = (
+        <LiveSaved
+          frame={frame}
+          today={dayToday}
+          saved={saved}
+          ready={savesRead}
+          briefs={briefs}
+          shortOf={shortOf}
+          onOpen={(x) => {
+            if (x.headline === null) return;
+            recordBriefEvent('headline_select', { cell: x.cell, seenDate: x.date, value: 'saved' });
+            openPage(x.cell, x.date, x.headline);
+          }}
+          onSave={(x, to) => saveHeadline(x.cell, x.date, to)}
         />
       );
     } else if (screen.kind === 'past') {
@@ -831,6 +935,117 @@ export function MorningWatch({
     return body;
   };
 
+  // ---- the app menu (design v12) ----
+  const depthTop = entries.length - 1;
+  const tab: AppTab | null =
+    screen.kind === 'input'
+      ? 'home'
+      : screen.kind === 'page'
+        ? 'article'
+        : screen.kind === 'video'
+          ? 'video'
+          : null;
+  const navShown =
+    !!home &&
+    (screen.kind === 'input' ||
+      screen.kind === 'page' ||
+      screen.kind === 'video' ||
+      screen.kind === 'saved' ||
+      screen.kind === 'past');
+  const canRead = !!home && Object.keys(home.pages).length > 0;
+  /** The home's shown domain and its brief. */
+  const homeBrief = (): { cell: string; h: HomeHeadline } | null => {
+    const cell = homeAt.current.cell ?? home?.initial;
+    const h = cell ? home?.pages[cell] : undefined;
+    return cell && h ? { cell, h } : null;
+  };
+  /** From a brief: out through it (its docked player's entry first), else at once. */
+  const viaPage = (go: () => void): void => {
+    const out = screen.kind === 'page' ? pageLeave.current : null;
+    if (out) out(go);
+    else go();
+  };
+  const navHome = (): void => {
+    if (screen.kind === 'input') return;
+    let i = depthTop - 1;
+    while (i >= 0 && entries[i]!.screen.kind !== 'input') i -= 1;
+    viaPage(() => {
+      if (i >= 0) appBackBy(depthTop - i);
+      else setScreen({ kind: 'input' });
+    });
+  };
+  const navArticle = (): void => {
+    if (screen.kind === 'page') return;
+    if (screen.kind === 'video') {
+      const at = videoPlayer.current?.position() ?? screen.t;
+      cueSeq.current += 1;
+      setCue({
+        key: cueSeq.current,
+        cell: screen.cell,
+        date: screen.date,
+        videoId: screen.videoId,
+        t: Math.floor(at),
+      });
+      const under = entries[depthTop - 1]?.screen;
+      if (under?.kind === 'page' && under.cell === screen.cell && under.date === screen.date) {
+        appBack();
+        return;
+      }
+      const headline =
+        briefs.peek(screen.cell, screen.date)?.headline ??
+        (home?.pages[screen.cell]?.seenDate === screen.date
+          ? home.pages[screen.cell]!.headline
+          : '');
+      openPage(screen.cell, screen.date, headline);
+      return;
+    }
+    const b = homeBrief();
+    if (!b) return;
+    recordBriefEvent('headline_select', { cell: b.cell, seenDate: b.h.seenDate, value: 'menu' });
+    openPage(b.cell, b.h.seenDate, b.h.headline);
+  };
+  const navVideo = (): void => {
+    if (screen.kind === 'video') return;
+    if (screen.kind === 'page') {
+      const d = docked.current;
+      if (d) {
+        const at = d.position();
+        const { cell, date } = screen;
+        viaPage(() => openVideo(cell, date, d.videoId, at, 'menu'));
+        return;
+      }
+      const pg = briefs.peek(screen.cell, screen.date);
+      const first = pg?.videos[0];
+      if (pg && first)
+        openVideo(
+          screen.cell,
+          screen.date,
+          first.video_id,
+          usedParts(pg, first.video_id)[0]?.t ?? 0,
+          'menu'
+        );
+      return;
+    }
+    const b = homeBrief();
+    if (!b) return;
+    const v = homeAt.current.cell === b.cell ? homeAt.current.video : undefined;
+    const first = v ?? evidence[b.cell]?.[0];
+    if (first) openVideo(b.cell, b.h.seenDate, first.videoId, first.t ?? 0, 'menu');
+  };
+  const navAvatar = persona?.value ? (
+    <PersonaFigure persona={persona.value} />
+  ) : (
+    <Avatar url={userAvatar} size={30} icon={18} />
+  );
+  // where 제안하기 is sent from: the screen and the brief on it (the home's shown one)
+  const homeNow = screen.kind === 'input' ? homeBrief() : null;
+  const acctWhere =
+    screen.kind === 'page' || screen.kind === 'video'
+      ? { screen: screen.kind, cell: screen.cell, date: screen.date }
+      : homeNow
+        ? { screen: 'home', cell: homeNow.cell, date: homeNow.h.seenDate }
+        : { screen: screen.kind === 'input' ? 'home' : screen.kind };
+
   // screens under the top stay mounted only when going back to them should not read them again
   // (home, brief, past briefs); the video and summary screens are drawn only on top
   const layers = entries.flatMap((e, d) =>
@@ -849,6 +1064,32 @@ export function MorningWatch({
         style={motionStyleVars()}
       >
         <ScreenStack layers={layers} move={stack.move} />
+        {navShown ? (
+          <AppNav
+            active={tab}
+            canRead={canRead}
+            hidden={screen.kind === 'page' && navDown}
+            safeBottom={frame.safeBottom}
+            onHome={navHome}
+            onArticle={navArticle}
+            onVideo={navVideo}
+            onProfile={() => setAcctOpen(true)}
+            avatar={navAvatar}
+          />
+        ) : null}
+        {acctOpen ? (
+          <AccountSheet
+            account={pageAccount}
+            where={acctWhere}
+            onClose={() => setAcctOpen(false)}
+            saved={{
+              count: saved.size,
+              onOpen: () => {
+                if (screen.kind !== 'saved') setScreen({ kind: 'saved' });
+              },
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -1090,9 +1331,12 @@ function LivePage({
   pageWatch,
   todayVideos,
   experiment,
+  v12,
 }: {
   frame: ReturnType<typeof useWatchFrame>;
   account: R3AccountView;
+  /** Design v12 (2026-12-05): the top player, the app's video screen and menu. */
+  v12?: Pick<PageWithWatchProps, 'onVideo' | 'cue' | 'onDock' | 'onScrollDown' | 'leaveRef'>;
   cell: string;
   title: string;
   date: string;
@@ -1169,6 +1413,179 @@ function LivePage({
       }}
       onEvidence={(id, from) => pageWatch.onEvidence(cell, date, id, from)}
       onSheet={(e) => pageWatch.onSheet(cell, date, e)}
+      {...(v12 ? { ...v12, dock: true, bare: true } : {})}
+    />
+  );
+}
+
+/** Design v12 영상 (2026-12-05): one video of a brief, its cited parts, the next one. */
+function LiveVideo({
+  frame,
+  cell,
+  date,
+  videoId,
+  t,
+  domainTitle,
+  briefs,
+  handle,
+  onPick,
+  onGone,
+}: {
+  frame: ReturnType<typeof useWatchFrame>;
+  cell: string;
+  date: string;
+  videoId: string;
+  t: number;
+  domainTitle: string;
+  briefs: BriefCache;
+  handle: { current: SourcePlayerHandle | null };
+  /** Another video of the brief, from its first cited second. */
+  onPick: (videoId: string, t: number) => void;
+  /** The brief cannot be read: back. */
+  onGone: () => void;
+}): JSX.Element {
+  const [page, setPage] = useState<MorningPage | null | undefined>(() => briefs.peek(cell, date));
+  useEffect(() => {
+    let on = true;
+    briefs
+      .load(cell, date)
+      .then((pg) => on && setPage(pg))
+      .catch(() => on && setPage((was) => was ?? null));
+    return () => {
+      on = false;
+    };
+    // one brief per mount (keyed by cell and date)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (page === null) onGone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+  const videos = useMemo(
+    () =>
+      (page?.videos ?? []).map((v) => ({
+        videoId: v.video_id,
+        channel: v.channel,
+        title: v.title,
+      })),
+    [page]
+  );
+  const parts = useCallback((id: string) => (page ? usedParts(page, id) : []), [page]);
+  const index = Math.max(
+    0,
+    videos.findIndex((v) => v.videoId === videoId)
+  );
+  if (!page || videos.length === 0) {
+    return <div className="mf-w3-root mf-vd-wait" data-testid="mf-video-wait" />;
+  }
+  return (
+    <VideoScreen
+      domainTitle={domainTitle}
+      videos={videos}
+      index={index}
+      startT={t}
+      parts={parts}
+      onIndex={(i) => {
+        const v = videos[i];
+        if (v) onPick(v.videoId, parts(v.videoId)[0]?.t ?? 0);
+      }}
+      handle={handle}
+      onWatched={() => undefined}
+      onRange={(r, sid) =>
+        recordBriefEvent('play_range', {
+          ...r,
+          cell,
+          seenDate: date,
+          sentenceId: sid,
+          value: 'video',
+        })
+      }
+      bottomRoom={frame.safeBottom + NAV_ROOM_PX}
+    />
+  );
+}
+
+/** The app menu's height (AppNav). */
+const NAV_ROOM_PX = 52;
+
+/** Design v12 12d: the saved headlines, newest brief first, their headlines read as needed. */
+function LiveSaved({
+  frame,
+  today,
+  saved,
+  ready,
+  briefs,
+  shortOf,
+  onOpen,
+  onSave,
+}: {
+  frame: ReturnType<typeof useWatchFrame>;
+  today: string;
+  saved: ReadonlySet<string>;
+  ready: boolean;
+  briefs: BriefCache;
+  shortOf: (label: string) => string;
+  onOpen: (x: SavedItem) => void;
+  onSave: (x: SavedItem, to: boolean) => void;
+}): JSX.Element {
+  // the rows of the list as it was opened: one taken off stays, so it can be saved again
+  const [keys, setKeys] = useState<string[]>(() => [...saved]);
+  useEffect(() => {
+    if (ready) setKeys((was) => [...new Set([...was, ...saved])]);
+    // the list as read once the saves are in
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+  const [heads, setHeads] = useState<Record<string, string | null>>({});
+  const rows = useMemo(
+    () =>
+      keys
+        .map((k) => {
+          const [cell = '', date = ''] = k.split('|');
+          return { k, cell, date };
+        })
+        .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)),
+    [keys]
+  );
+  useEffect(() => {
+    let on = true;
+    rows.forEach((r) => {
+      if (r.k in heads) return;
+      const kept = briefs.peek(r.cell, r.date);
+      if (kept) {
+        setHeads((was) => ({ ...was, [r.k]: kept.headline }));
+        return;
+      }
+      briefs
+        .load(r.cell, r.date)
+        .then((pg) => on && setHeads((was) => ({ ...was, [r.k]: pg?.headline ?? null })))
+        .catch(() => undefined);
+    });
+    return () => {
+      on = false;
+    };
+    // each row is read once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows]);
+  const items: SavedItem[] = rows.map((r) => ({
+    cell: r.cell,
+    date: r.date,
+    domainTitle: shortOf(r.cell),
+    headline: heads[r.k] ?? null,
+    saved: saved.has(r.k),
+  }));
+  const gapTop = homeV12Dims(frame.width, frame.vh, {
+    top: frame.safeTop,
+    bottom: frame.safeBottom,
+  }).gapT;
+  return (
+    <SavedScreen
+      frame={frame}
+      today={today}
+      items={items}
+      loading={!ready}
+      gapTop={gapTop}
+      onOpen={onOpen}
+      onSave={onSave}
     />
   );
 }

@@ -1,0 +1,321 @@
+/*
+ * Video screen, design v12 ("영상" block of the v12 template). Dark ground only. Colours and
+ * sizes are tokens defined on .mf-vd; values are the template's.
+ */
+.mf-vd {
+  --vd-bg: #141a24;
+  --vd-fg: #ffffff;
+  --vd-sub: #b9c2d4;
+  --vd-time: #8fb0e0;
+  --vd-line: #2a3446;
+  --vd-black: #000000;
+  --vd-pill: rgba(20, 26, 36, 0.7);
+  --vd-press: rgba(255, 255, 255, 0.05);
+  --vd-clear: transparent;
+
+  --vd-row-h: 44px;
+  --vd-pad-x: 22px;
+  --vd-head-pad-r: 8px;
+  --vd-step-w: 40px;
+  --vd-count-min-w: 40px;
+  --vd-chev-sm: 14px;
+  --vd-chev-md: 16px;
+  --vd-chev-stroke-sm: 1.8;
+  --vd-chev-stroke-md: 2;
+  --vd-step-pressed: 0.5;
+  --vd-row-pressed: 0.6;
+
+  --vd-domain-size: 15px;
+  --vd-channel-size: 14px;
+  --vd-count-size: 14px;
+  --vd-time-size: 12.5px;
+  --vd-time-left: 14px;
+  --vd-time-bottom: 12px;
+  --vd-time-pad: 2px 6px;
+  --vd-time-radius: 4px;
+
+  --vd-body-pad: 16px var(--vd-pad-x) 12px;
+  --vd-title-size: 16px;
+  --vd-title-lh: 1.4;
+  --vd-title-ls: -0.01em;
+  --vd-used-gap: 18px;
+  --vd-used-size: 12.5px;
+  --vd-part-gap-top: 6px;
+  --vd-part-pad-y: 6px;
+  --vd-part-gap: 14px;
+  --vd-part-t-w: 42px;
+  --vd-part-size: 14px;
+  --vd-part-lh: 21px;
+  --vd-part-lines: 2;
+
+  --vd-next-h: 78px;
+  --vd-next-pad: 0 14px 0 var(--vd-pad-x);
+  --vd-next-gap: 12px;
+  --vd-next-thumb-w: 96px;
+  --vd-next-thumb-h: 54px;
+  --vd-next-thumb-radius: 6px;
+  --vd-next-text-gap: 2px;
+  --vd-next-sub-size: 12px;
+  --vd-next-title-size: 14px;
+  --vd-focus-w: 2px;
+
+  /* set inline from the bottomRoom prop */
+  --vd-room: 0px;
+
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: var(--vd-room);
+  background: var(--vd-bg);
+  color: var(--vd-fg);
+}
+.mf-vd button {
+  font-family: inherit;
+  color: inherit;
+  border: 0;
+  background: var(--vd-clear);
+  cursor: pointer;
+  -webkit-tap-highlight-color: var(--vd-clear);
+}
+.mf-vd button:focus-visible {
+  outline: var(--vd-focus-w) solid var(--vd-time);
+  outline-offset: calc(var(--vd-focus-w) * -1);
+}
+
+.mf-vd-head {
+  flex: none;
+  height: var(--vd-row-h);
+  padding: 0 var(--vd-head-pad-r) 0 var(--vd-pad-x);
+  display: flex;
+  align-items: center;
+}
+.mf-vd-domain {
+  font-size: var(--vd-domain-size);
+  font-weight: 700;
+}
+.mf-vd-nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.mf-vd-step {
+  flex: none;
+  width: var(--vd-step-w);
+  height: var(--vd-row-h);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-vd-step:active {
+  opacity: var(--vd-step-pressed);
+}
+.mf-vd-chev {
+  width: var(--vd-chev-sm);
+  height: var(--vd-chev-sm);
+  stroke-width: var(--vd-chev-stroke-sm);
+}
+.mf-vd-chev--up {
+  flex: none;
+  width: var(--vd-chev-md);
+  height: var(--vd-chev-md);
+  stroke-width: var(--vd-chev-stroke-md);
+  color: var(--vd-sub);
+}
+.mf-vd-count {
+  min-width: var(--vd-count-min-w);
+  text-align: center;
+  font-size: var(--vd-count-size);
+  font-weight: 600;
+  color: var(--vd-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-vd-channel {
+  flex: none;
+  height: var(--vd-row-h);
+  padding: 0 var(--vd-pad-x);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.mf-vd-channel > span {
+  font-size: var(--vd-channel-size);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mf-vd-player {
+  flex: none;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* YouTube: the player is at least 200 px high */
+  min-height: 200px;
+  background: var(--vd-black);
+  overflow: hidden;
+}
+.mf-vd-player-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the shared player's host (same rules as the source sheet's, kept here so this screen stands alone) */
+.mf-vd .mf-src-yt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.mf-vd .mf-src-yt[data-shown] {
+  opacity: 1;
+}
+.mf-vd .mf-src-yt iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.mf-vd .mf-src-fail {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--vd-channel-size);
+  color: var(--vd-sub);
+}
+.mf-vd-time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--vd-time);
+  font-size: var(--vd-time-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-vd-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: var(--vd-body-pad);
+}
+.mf-vd-body::-webkit-scrollbar {
+  display: none;
+}
+.mf-vd-title {
+  margin: 0;
+  font-size: var(--vd-title-size);
+  font-weight: 700;
+  line-height: var(--vd-title-lh);
+  letter-spacing: var(--vd-title-ls);
+  word-break: keep-all;
+}
+.mf-vd-used-head {
+  margin-top: var(--vd-used-gap);
+  font-size: var(--vd-used-size);
+  font-weight: 600;
+  color: var(--vd-sub);
+}
+.mf-vd .mf-vd-row {
+  width: 100%;
+  min-height: var(--vd-row-h);
+  margin-top: var(--vd-part-gap-top);
+  padding: var(--vd-part-pad-y) 0;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vd-part-gap);
+  color: var(--vd-sub);
+}
+.mf-vd .mf-vd-row[data-lit] {
+  color: var(--vd-fg);
+}
+.mf-vd-row:active {
+  opacity: var(--vd-row-pressed);
+}
+.mf-vd-row-t {
+  flex: none;
+  width: var(--vd-part-t-w);
+  font-size: var(--vd-part-size);
+  line-height: var(--vd-part-lh);
+  font-weight: 700;
+  color: var(--vd-time);
+  font-variant-numeric: tabular-nums;
+}
+.mf-vd-row-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--vd-part-size);
+  line-height: var(--vd-part-lh);
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: var(--vd-part-lines);
+  line-clamp: var(--vd-part-lines);
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mf-vd .mf-vd-next {
+  flex: none;
+  height: var(--vd-next-h);
+  padding: var(--vd-next-pad);
+  border-top: 1px solid var(--vd-line);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--vd-next-gap);
+}
+.mf-vd .mf-vd-next:active {
+  background: var(--vd-press);
+}
+.mf-vd-next-thumb {
+  flex: none;
+  position: relative;
+  width: var(--vd-next-thumb-w);
+  height: var(--vd-next-thumb-h);
+  border-radius: var(--vd-next-thumb-radius);
+  overflow: hidden;
+  background: var(--vd-black);
+}
+.mf-vd-next-thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mf-vd-next-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vd-next-text-gap);
+}
+.mf-vd-next-sub {
+  font-size: var(--vd-next-sub-size);
+  color: var(--vd-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-vd-next-title {
+  font-size: var(--vd-next-title-size);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-vd-num {
+  font-variant-numeric: tabular-nums;
+}

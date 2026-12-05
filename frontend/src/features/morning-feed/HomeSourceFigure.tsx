@@ -477,6 +477,10 @@ function paint(
   c.globalAlpha = 1;
 }
 
+/**
+ * @deprecated Design v12 (2026-12-05) replaced the number picture with the evidence thumbnails
+ * (HomeThumbs); kept, unused by the home, until the design settles.
+ */
 export function HomeSourceFigure(p: HomeSourceFigureProps): JSX.Element | null {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);

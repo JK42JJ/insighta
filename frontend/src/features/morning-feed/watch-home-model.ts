@@ -147,3 +147,19 @@ export function nextWithPage(
   const to = open[(((Math.max(0, open.indexOf(from)) + steps) % n) + n) % n];
   return to === undefined || to === from ? null : to;
 }
+
+/**
+ * The domain with a page next to `from` in the chips' order, one way (+1 the one after, -1 the one
+ * before), not round again: past either end there is none (design v12 page swipe, 2026-12-05).
+ */
+export function neighbourWithPage(
+  cells: string[],
+  pages: Record<string, unknown>,
+  from: string,
+  d: 1 | -1
+): string | null {
+  const open = cells.filter((c) => c in pages);
+  const i = open.indexOf(from);
+  if (i < 0) return null;
+  return open[i + d] ?? null;
+}

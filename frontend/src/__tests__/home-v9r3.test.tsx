@@ -10,6 +10,10 @@ import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { kakaoFeed } from '@/features/morning-feed/kakao-share';
 import { WatchHome } from '@/features/morning-feed/WatchHome';
 
+/** The shown domain: the chosen chip (design v12 has no domain name of its own, 2026-12-05). */
+const domainOf = (q: { getAllByTestId: (id: string) => HTMLElement[] }): string | null =>
+  q.getAllByTestId('mf-home-chip').find((c) => c.hasAttribute('data-on'))?.textContent ?? null;
+
 /*
  * Home design v9, 2026-12-03 version (WO-2026-12-03-home-v9r3-kakao): layout by screen height,
  * the thumbnail row under the number, a thumbnail opening the brief at its line, the 카톡 message.
@@ -264,9 +268,15 @@ describe('home bookmark (design v9, James 2026-12-04)', () => {
   });
 });
 
-describe('home sideways swipe over the domain row, headline and buttons (design v9 version 7)', () => {
+describe('home page swipe and thumbnails (design v12, 2026-12-05)', () => {
   const FRAME = { vh: 844, safeTop: 47, safeBottom: 34, playerH: 219, width: 390 };
-  const draw = (onOpenPage = vi.fn()) =>
+  const EV2: HomeEvidence[] = [
+    { videoId: 'v1', title: 'T1', channel: 'C1', t: 75 },
+    { videoId: 'v2', title: 'T2', channel: 'C2' },
+  ];
+  const draw = (
+    o: { onOpenPage?: () => void; onEvidence?: () => void; onFocus?: () => void } = {}
+  ) =>
     render(
       <WatchHome
         frame={FRAME}
@@ -279,22 +289,59 @@ describe('home sideways swipe over the domain row, headline and buttons (design 
           '기술/개발': { headline: '첫 헤드라인', seenDate: '2026-12-04' },
           '재테크/투자': { headline: '둘째 헤드라인', seenDate: '2026-12-04' },
         }}
+        evidence={{ '기술/개발': EV2, '재테크/투자': [] }}
         initial="기술/개발"
         onOpen={vi.fn()}
-        onOpenPage={onOpenPage}
+        onOpenPage={o.onOpenPage ?? vi.fn()}
+        onEvidence={o.onEvidence}
+        onFocus={o.onFocus}
       />
     );
-  it('a swipe to the left on the buttons is the next domain, and its end is not a tap', () => {
+  const swipe = (el: HTMLElement, dx: number, dy: number): void => {
+    fireEvent.pointerDown(el, { clientX: 200, clientY: 400, pointerId: 1, pointerType: 'touch' });
+    fireEvent.pointerMove(el, { clientX: 200 + dx / 2, clientY: 400 + dy / 2, pointerId: 1 });
+    fireEvent.pointerMove(el, { clientX: 200 + dx, clientY: 400 + dy, pointerId: 1 });
+    fireEvent.pointerUp(el, { clientX: 200 + dx, clientY: 400 + dy, pointerId: 1 });
+  };
+  it('the chips are over the headline, no domain row, no number picture', () => {
+    draw();
+    const chips = screen.getByTestId('mf-home-chips');
+    const page = screen.getByTestId('mf-home-page');
+    expect(chips.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('mf-home-persona')).toBeNull();
+    expect(screen.queryByTestId('mf-home-fig')).toBeNull();
+    expect(domainOf(screen)).toBe('기술·개발');
+  });
+  it('a swipe up on the page is the next domain, and the click that ends it is not a tap', () => {
     const onOpenPage = vi.fn();
-    draw(onOpenPage);
-    const area = screen.getByTestId('mf-home-swipe');
+    draw({ onOpenPage });
     const enter = screen.getByTestId('mf-home-enter');
-    fireEvent.pointerDown(enter, { clientX: 300, clientY: 400 });
-    fireEvent.pointerUp(enter, { clientX: 220, clientY: 404 });
+    swipe(enter, 0, -120);
     fireEvent.click(enter);
     expect(onOpenPage).not.toHaveBeenCalled();
-    expect(area.contains(enter)).toBe(true);
-    expect(screen.getByTestId('mf-home-domain').textContent).toBe('재테크');
+    expect(domainOf(screen)).toBe('재테크');
+  });
+  it('a swipe down before the first domain stays', () => {
+    draw();
+    swipe(screen.getByTestId('mf-home-enter'), 0, 120);
+    expect(domainOf(screen)).toBe('기술·개발');
+  });
+  it('a sideways swipe on the buttons does not change the domain', () => {
+    draw();
+    swipe(screen.getByTestId('mf-home-enter'), -120, 0);
+    expect(domainOf(screen)).toBe('기술·개발');
+  });
+  it('the thumbnail: caption, count, a tap opens that video; a chip moves the focus', () => {
+    const onEvidence = vi.fn();
+    const onFocus = vi.fn();
+    draw({ onEvidence, onFocus });
+    expect(screen.getByTestId('mf-home-thumb-cap').textContent).toBe('C1 · 1:15');
+    expect(screen.getByTestId('mf-home-thumbs-n').textContent).toBe('1 / 2');
+    fireEvent.click(screen.getByTestId('mf-home-thumb'));
+    expect(onEvidence).toHaveBeenCalledWith('기술/개발', EV2[0]);
+    expect(onFocus).toHaveBeenLastCalledWith('기술/개발', EV2[0]);
+    fireEvent.click(screen.getAllByTestId('mf-home-chip')[1]!);
+    expect(onFocus).toHaveBeenLastCalledWith('재테크/투자', undefined);
   });
 });
 

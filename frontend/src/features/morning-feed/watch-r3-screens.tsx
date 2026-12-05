@@ -159,7 +159,7 @@ function PersonIcon({ size }: { size: number }): JSX.Element {
   );
 }
 
-function Avatar({
+export function Avatar({
   url,
   size,
   icon,
@@ -180,11 +180,14 @@ export function AccountSheet({
   account,
   where,
   onClose,
+  saved,
 }: {
   account: R3AccountView;
   /** Where 제안하기 is sent from: the screen and the brief on it. */
   where: AppFeedbackWhere;
   onClose: () => void;
+  /** 저장한 헤드라인 (design v12 12b, 2026-12-05): the count and the list's screen. */
+  saved?: { count: number; onOpen: () => void };
 }): JSX.Element {
   const [suggesting, setSuggesting] = useState(false);
   return (
@@ -216,6 +219,24 @@ export function AccountSheet({
                 <CloseButton onClick={close} />
               </div>
               {account.persona ? <PersonaSection persona={account.persona} /> : null}
+              {saved ? (
+                <button
+                  type="button"
+                  className="mf-w3-acct-saved"
+                  data-press="row"
+                  data-testid="mf-acct-saved"
+                  onClick={() => {
+                    close();
+                    saved.onOpen();
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5l-6.5-4.3-6.5 4.3V5A1.5 1.5 0 0 1 7 3.5Z" />
+                  </svg>
+                  <span>저장한 헤드라인</span>
+                  <span className="mf-w3-acct-saved-n">{saved.count}</span>
+                </button>
+              ) : null}
               {account.extra}
               {account.suggest ? (
                 <button
