@@ -44,8 +44,11 @@ interface Props {
 
 /** The column's side padding: the thumbnail starts there, the strip is the screen's width. */
 const SIDE_PX = 22;
-/** Between one thumbnail and the next on the rail: the next waits just outside the screen. */
-const RAIL_GAP_PX = SIDE_PX;
+/**
+ * Between one thumbnail and the next on the rail: the next waits outside the screen, its 2 px ring
+ * and shadow too (at SIDE_PX alone the ring showed at the screen's right edge).
+ */
+const RAIL_GAP_PX = SIDE_PX + 10;
 /** Past the first or last video the thumbnail follows the finger this much. */
 const EDGE_GIVE = 0.28;
 const SETTLE_MS = 300;
