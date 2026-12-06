@@ -13,8 +13,11 @@ import {
 
 import './video-screen.css';
 
-/*
- * The video screen of design v12 ("영상"): the brief's source videos one at a time on a dark
+/**
+ * @deprecated James 2026-12-06: the app shows the earlier watch feed (PageWatch) as its video
+ * screen. Kept for its tests and a return.
+ *
+ * The video screen of design v12 ("영상"):the brief's source videos one at a time on a dark
  * ground. Head: domain and "k / n" with previous / next. Under it the channel, the player (the
  * shared SourcePlayer, no overlay of its own), the title and the parts of the video the brief
  * cites; tapping a part plays from its second. The bottom button opens the next video. Previous,

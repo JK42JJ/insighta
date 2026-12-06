@@ -96,6 +96,11 @@
   align-items: center;
   justify-content: center;
 }
+/* the persona's figure (62 px elsewhere) fills the menu's circle (James 2026-12-06: 잘림) */
+.mf-nav-av .mf-persona-fig {
+  width: 100%;
+  height: 100%;
+}
 .mf-nav-av img {
   width: 100%;
   height: 100%;

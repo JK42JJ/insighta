@@ -98,11 +98,17 @@ export function homeDims(
   return { fsS, blockH, ctaH, ctaM, chipH, gapT, chipRows, figH, up, heroH };
 }
 
-/** v12 (2026-12-05): the large picture is the column less this on both sides, 16:9. */
-const V12_HERO_SIDE = 68;
-/** The thumbnail keeps at least this height, and leaves this much of the picture's room. */
-const V12_HERO_MIN = 90;
+/**
+ * v12 (James 2026-12-06): the thumbnail is the column's whole width (the screen less 22 px on
+ * each side), 16:9, at every screen height; the neighbour waits outside the screen.
+ */
+const V12_HERO_SIDE = 44;
+/** The thumbnail leaves this much of the picture's room (its caption). */
 const V12_HERO_ROOM = 30;
+/** On a short screen the free space under the thumbnail gives way first, down to this. */
+const V12_SPARE_MIN = 8;
+/** Then the headline gets smaller, at most down to this scale. */
+const V12_FS_MIN = 0.72;
 /** The caption under the thumbnail: this far below it. */
 const V12_CAPTION_GAP = 9;
 /** The domain row over the headline (the design keeps the old domain row's 44 + 7 in hbH). */
@@ -140,26 +146,34 @@ export function homeV12Dims(
     H_MAX
   );
   const t = clamp(0, (DESIGN_H - H) / SHRINK_SPAN, 1);
-  const fsS = clamp(0.87, W / DESIGN_W, 1.1) * (1 - 0.2 * t);
-  const hbH = Math.ceil(V12_BLOCK_EXTRA + BLOCK_LINES * BLOCK_LINE_PX * fsS * LINE_HEIGHT);
   const ctaH = Math.round(64 - 12 * t);
   const ctaM = Math.round(20 - 8 * t);
   const chipH = Math.round(44 - 4 * t);
   const gapT = Math.round(22 - 16 * t);
-  const spare = 46 - 26 * t;
-  const base = DESIGN_TOP + HEAD_H + gapT + hbH + ctaM + ctaH + STRIP_H + DESIGN_BOTTOM;
-  const room = H - base - chipH - spare;
-  const heroH = Math.min(
-    ((W - V12_HERO_SIDE) * 9) / 16,
-    Math.max(V12_HERO_MIN, room - V12_HERO_ROOM)
-  );
+  const heroW = W - V12_HERO_SIDE;
+  const heroH = (heroW * 9) / 16;
+  const blockOf = (s: number): number =>
+    Math.ceil(V12_BLOCK_EXTRA + BLOCK_LINES * BLOCK_LINE_PX * s * LINE_HEIGHT);
+  let fsS = clamp(0.87, W / DESIGN_W, 1.1) * (1 - 0.2 * t);
+  // what is left for the free space once the thumbnail has its whole width
+  const free = (): number =>
+    H -
+    (DESIGN_TOP + HEAD_H + gapT + blockOf(fsS) + ctaM + ctaH + STRIP_H + DESIGN_BOTTOM) -
+    chipH -
+    (heroH + V12_HERO_ROOM);
+  const short = V12_SPARE_MIN - free();
+  if (short > 0) {
+    const perScale = BLOCK_LINES * BLOCK_LINE_PX * LINE_HEIGHT;
+    fsS = Math.max(V12_FS_MIN, fsS - short / perScale);
+  }
+  const hbH = blockOf(fsS);
   return {
     fsS,
     blockH: hbH - V12_CHIP_ROW,
     ctaH,
     ctaM,
     gapT,
-    heroW: (heroH * 16) / 9,
+    heroW,
     heroH,
     figH: heroH + V12_HERO_ROOM,
     captionTop: heroH + V12_CAPTION_GAP,

@@ -192,6 +192,8 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   const swipedAt = useRef(0);
   const entrance = useRef(false);
   const pendingJump = useRef<{ to: string; dir: 1 | -1 } | null>(null);
+  /** A page swipe ended: the track is put back when the new domain is drawn. */
+  const settle = useRef(false);
 
   const animate = (el: Element | null, kf: Keyframe[], o: KeyframeAnimationOptions): void => {
     if (el?.animate) anims.current.push(el.animate(kf, { fill: 'backwards', ...o }));
@@ -330,17 +332,20 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     p.onSwitch?.(from, to, how);
     setSel(to);
     setJump(null);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const t = track.current;
-        if (t) {
-          t.style.transition = 'none';
-          t.style.transform = '';
-        }
-        busy.current = false;
-      })
-    );
+    // the track goes back in the same frame the new domain is drawn (useLayoutEffect below): a
+    // frame between them showed the page after the new one (James 2026-12-06: 꾸뻑거림)
+    settle.current = true;
   };
+  useLayoutEffect(() => {
+    if (!settle.current) return;
+    settle.current = false;
+    const t = track.current;
+    if (t) {
+      t.style.transition = 'none';
+      t.style.transform = '';
+    }
+    busy.current = false;
+  }, [sel, jump]);
 
   /** The page slides away one way (+1 up to the next) and the domain `to` is shown. */
   const slideTo = (to: string, dir: 1 | -1, how: 'chip' | 'headline'): void => {

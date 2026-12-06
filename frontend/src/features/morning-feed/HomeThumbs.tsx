@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { secondLabel } from '@/features/morning-feed/home-source-model';
@@ -6,12 +6,15 @@ import { youtubeThumb } from '@/features/morning-feed/feed-format';
 
 /*
  * The home's evidence thumbnails (design "Insighta Home Concept v12" 12a, 2026-12-05), in place of
- * the number picture: one 16:9 thumbnail of the shown brief's evidence videos at a time, the next
- * one peeking at the right edge, its channel and cited second under it and "k / n" on the row
- * below. A sideways swipe moves to the next or previous one (the thumbnail follows the finger, the
- * neighbour slides in after it; past either end it gives a little and comes back); a tap opens
- * that video's screen. The gesture is the home's (WatchHome decides between this and its own
- * up/down swipe and calls the handle).
+ * the number picture: one 16:9 thumbnail of the shown brief's evidence videos at a time, the
+ * column's whole width (James 2026-12-06), its channel and cited second under it and "k / n" on
+ * the row below. A sideways swipe moves to the next or previous one: the thumbnail follows the
+ * finger and the next one comes in from the screen's edge after it; past either end it gives a
+ * little and comes back. A tap opens that video's screen. The gesture is the home's (WatchHome
+ * decides between this and its own up/down swipe and calls the handle).
+ *
+ * All the thumbnails are laid on one rail and stay mounted; a swipe only moves the rail, so no
+ * picture is swapped or loaded again while it is on screen (James 2026-12-06: 꾸뻑거림).
  */
 
 export interface HomeThumbsHandle {
@@ -41,8 +44,8 @@ interface Props {
 
 /** The column's side padding: the thumbnail starts there, the strip is the screen's width. */
 const SIDE_PX = 22;
-/** Between the thumbnail and the one peeking after it. */
-const PEEK_GAP_PX = 12;
+/** Between one thumbnail and the next on the rail: the next waits just outside the screen. */
+const RAIL_GAP_PX = SIDE_PX;
 /** Past the first or last video the thumbnail follows the finger this much. */
 const EDGE_GIVE = 0.28;
 const SETTLE_MS = 300;
@@ -63,11 +66,11 @@ function captionOf(v: HomeEvidence | undefined): string {
 export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumbs(p, ref) {
   const [at, setAt] = useState(0);
   const [keyOf, setKeyOf] = useState(p.briefKey);
-  const hero = useRef<HTMLButtonElement>(null);
-  const peek = useRef<HTMLDivElement>(null);
-  const peekImg = useRef<HTMLImageElement>(null);
-  const dir = useRef<0 | 1 | -1>(0);
+  const rail = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
+  const timer = useRef(0);
+  /** The swipe's last distance (its sign is its direction). */
+  const lastDx = useRef(0);
   // another brief: from its first video again (during render, so the old index never shows)
   let idx = at;
   if (keyOf !== p.briefKey) {
@@ -78,8 +81,7 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
   const n = p.evidence.length;
   idx = Math.min(idx, Math.max(0, n - 1));
   const cur = p.evidence[idx];
-  const next = p.evidence[idx + 1];
-  const gap = p.heroW + PEEK_GAP_PX;
+  const gap = p.heroW + RAIL_GAP_PX;
   const shownRef = useRef(p.onShown);
   shownRef.current = p.onShown;
   const curId = cur?.videoId;
@@ -88,86 +90,46 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
     // only when the shown video changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curId]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  /** The peeking card at rest: the next video at the right edge, none after the last. */
-  const rest = (): void => {
-    const el = peek.current;
+  const place = (x: number, ms: number): void => {
+    const el = rail.current;
     if (!el) return;
-    el.style.transition = 'none';
-    el.style.transform = 'translateX(' + gap.toFixed(1) + 'px)';
-    if (peekImg.current && next) peekImg.current.src = youtubeThumb(next.videoId);
-    el.style.visibility = next ? 'visible' : 'hidden';
+    el.style.transition = ms > 0 ? 'transform ' + ms + 'ms ' + SETTLE_EASE : 'none';
+    el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
   };
 
   useImperativeHandle(ref, () => ({
     canSwipe: () => n > 1 && !busy.current,
     start: () => {
-      dir.current = 0;
-      if (hero.current) hero.current.style.transition = 'none';
-      if (peek.current) peek.current.style.transition = 'none';
+      window.clearTimeout(timer.current);
+      lastDx.current = 0;
+      place(-idx * gap, 0);
     },
     drag: (dx: number) => {
-      const h = hero.current;
-      const k = peek.current;
-      if (!h || !k) return;
-      const d: 1 | -1 = dx < 0 ? 1 : -1;
-      const to = idx + d;
+      lastDx.current = dx;
+      const to = idx + (dx < 0 ? 1 : -1);
       const edge = to < 0 || to >= n;
-      if (d !== dir.current) {
-        dir.current = d;
-        if (edge) k.style.visibility = 'hidden';
-        else {
-          if (peekImg.current) peekImg.current.src = youtubeThumb(p.evidence[to]!.videoId);
-          k.style.visibility = 'visible';
-        }
-      }
-      h.style.transform = 'translateX(' + (edge ? dx * EDGE_GIVE : dx).toFixed(1) + 'px)';
-      if (!edge) k.style.transform = 'translateX(' + (dx + d * gap).toFixed(1) + 'px)';
+      place(-idx * gap + (edge ? dx * EDGE_GIVE : dx), 0);
     },
     end: (go: boolean) => {
-      const h = hero.current;
-      const k = peek.current;
-      const d = dir.current || 1;
+      if (!rail.current) return;
+      const d = lastDx.current < 0 ? 1 : -1;
       const to = idx + d;
-      const edge = to < 0 || to >= n;
-      if (!h || !k) return;
-      if (reducedMotion()) {
-        h.style.transform = '';
-        if (go && !edge) setAt(to);
-        window.requestAnimationFrame(rest);
-        return;
-      }
-      const tr = 'transform ' + SETTLE_MS + 'ms ' + SETTLE_EASE;
-      h.style.transition = tr;
-      k.style.transition = tr;
+      const move = go && to >= 0 && to < n;
+      const still = reducedMotion();
+      place(-(move ? to : idx) * gap, still ? 0 : SETTLE_MS);
+      if (move) setAt(to);
+      if (still) return;
       busy.current = true;
-      if (!go || edge) {
-        h.style.transform = 'translateX(0px)';
-        k.style.transform = 'translateX(' + (d * gap).toFixed(1) + 'px)';
-        window.setTimeout(() => {
-          busy.current = false;
-          rest();
-        }, SETTLE_MS);
-        return;
-      }
-      h.style.transform = 'translateX(' + (-d * gap).toFixed(1) + 'px)';
-      k.style.transform = 'translateX(0px)';
-      window.setTimeout(() => {
-        setAt(to);
-        window.requestAnimationFrame(() =>
-          window.requestAnimationFrame(() => {
-            h.style.transition = 'none';
-            h.style.transform = '';
-            busy.current = false;
-            rest();
-          })
-        );
+      timer.current = window.setTimeout(() => {
+        busy.current = false;
+        place(-(move ? to : idx) * gap, 0);
       }, SETTLE_MS);
     },
   }));
 
   const box = {
-    left: SIDE_PX + 'px',
     width: p.heroW.toFixed(1) + 'px',
     height: p.heroH.toFixed(1) + 'px',
   };
@@ -178,47 +140,48 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
       style={{ visibility: p.hidden ? 'hidden' : 'visible' }}
     >
       <div className="mf-home-thumbs-strip" style={{ height: p.figH.toFixed(1) + 'px' }}>
-        {cur ? (
-          <>
-            <div
-              ref={peek}
-              className="mf-home-thumb mf-home-thumb-peek"
-              aria-hidden="true"
-              style={{
-                ...box,
-                transform: 'translateX(' + gap.toFixed(1) + 'px)',
-                visibility: next ? 'visible' : 'hidden',
-              }}
-            >
-              <img
-                ref={peekImg}
-                alt=""
-                draggable={false}
-                src={next ? youtubeThumb(next.videoId) : undefined}
-              />
-            </div>
-            <button
-              ref={hero}
-              type="button"
-              className="mf-home-thumb"
-              data-press="soft"
-              data-testid="mf-home-thumb"
-              aria-label={captionOf(cur) + ' 영상 보기'}
-              style={box}
-              onClick={() => p.onPick(cur)}
-            >
-              <img key={cur.videoId} alt="" draggable={false} src={youtubeThumb(cur.videoId)} />
-            </button>
-            <div
-              className="mf-home-thumb-cap"
-              data-testid="mf-home-thumb-cap"
-              style={{ left: box.left, width: box.width, top: p.captionTop.toFixed(1) + 'px' }}
-            >
-              {captionOf(cur)}
-            </div>
-          </>
+        {n > 0 ? (
+          <div
+            ref={rail}
+            className="mf-home-thumbs-rail"
+            style={{ transform: 'translate3d(' + (-idx * gap).toFixed(1) + 'px,0,0)' }}
+          >
+            {p.evidence.map((v, i) => {
+              const on = i === idx;
+              const left = (SIDE_PX + i * gap).toFixed(1) + 'px';
+              return (
+                <Fragment key={v.videoId + ':' + i}>
+                  <button
+                    type="button"
+                    className="mf-home-thumb"
+                    data-press={on ? 'soft' : undefined}
+                    data-testid={on ? 'mf-home-thumb' : undefined}
+                    aria-label={captionOf(v) + ' 영상 보기'}
+                    aria-hidden={on ? undefined : true}
+                    tabIndex={on ? 0 : -1}
+                    style={{ ...box, left }}
+                    onClick={on ? () => p.onPick(v) : undefined}
+                  >
+                    <img alt="" draggable={false} decoding="async" src={youtubeThumb(v.videoId)} />
+                  </button>
+                  <div
+                    className="mf-home-thumb-cap"
+                    data-testid={on ? 'mf-home-thumb-cap' : undefined}
+                    aria-hidden={on ? undefined : true}
+                    style={{ left, width: box.width, top: p.captionTop.toFixed(1) + 'px' }}
+                  >
+                    {captionOf(v)}
+                  </div>
+                </Fragment>
+              );
+            })}
+          </div>
         ) : p.waiting ? (
-          <div className="mf-home-thumb mf-home-thumb-wait" aria-hidden="true" style={box} />
+          <div
+            className="mf-home-thumb mf-home-thumb-wait"
+            aria-hidden="true"
+            style={{ ...box, left: SIDE_PX + 'px' }}
+          />
         ) : null}
       </div>
       <div className="mf-home-thumbs-row">

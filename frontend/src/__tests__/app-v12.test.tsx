@@ -59,22 +59,23 @@ const PAGE: MorningPage = {
 };
 
 describe('homeV12Dims (design v12 dim())', () => {
-  it('the design screen: the thumbnail 322 x 181 under the buttons', () => {
+  it('the design screen: the thumbnail the column wide (390 - 2 x 22) under the buttons', () => {
     const d = homeV12Dims(390, 844, { top: 51, bottom: 46 });
     expect(d.fsS).toBe(1);
     expect(d.gapT).toBe(22);
     expect(d.ctaH).toBe(64);
-    expect(d.heroW).toBeCloseTo(322, 5);
-    expect(d.heroH).toBeCloseTo((322 * 9) / 16, 5);
+    expect(d.heroW).toBeCloseTo(346, 5);
+    expect(d.heroH).toBeCloseTo((346 * 9) / 16, 5);
     expect(d.figH).toBeCloseTo(d.heroH + 30, 5);
     expect(d.captionTop).toBeCloseTo(d.heroH + 9, 5);
     expect(d.blockH).toBe(176);
   });
-  it('a phone browser 390 x 663: smaller, the thumbnail from the room that is left', () => {
+  it('a phone browser 390 x 663: the thumbnail keeps the whole width, the headline gives way', () => {
     const d = homeV12Dims(390, 663, { top: 4, bottom: 12 });
-    expect(d.fsS).toBeLessThan(1);
-    expect(d.heroH).toBeLessThan((322 * 9) / 16);
-    expect(d.heroH).toBeGreaterThanOrEqual(90);
+    expect(d.heroW).toBeCloseTo(346, 5);
+    expect(d.heroH).toBeCloseTo((346 * 9) / 16, 5);
+    expect(d.fsS).toBeLessThan(0.9);
+    expect(d.fsS).toBeGreaterThanOrEqual(0.72);
   });
 });
 
@@ -279,5 +280,12 @@ describe('the article under the docked player (regression 2026-12-05, stg E2E)',
   it('the v12 article is not the screen high (mf.css gives .mf-page 100dvh)', () => {
     const css = readFileSync('src/features/morning-feed/watch-page.css', 'utf8');
     expect(css).toMatch(/\.mf-page\[data-bare\] \{\s*height: auto;/);
+  });
+});
+
+describe('the persona picture in the menu (regression 2026-12-06, 잘림)', () => {
+  it('the figure (62 px elsewhere) is sized to the 30 px circle', () => {
+    const css = readFileSync('src/features/morning-feed/app-nav.css', 'utf8');
+    expect(css).toMatch(/\.mf-nav-av \.mf-persona-fig \{\s*width: 100%;\s*height: 100%;/);
   });
 });

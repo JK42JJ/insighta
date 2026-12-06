@@ -1007,6 +1007,7 @@ button.mf-home-date {
 .mf-home-track {
   position: absolute;
   inset: 0;
+  will-change: transform;
 }
 .mf-home-sheet {
   position: absolute;
@@ -1105,8 +1106,15 @@ button.mf-home-date {
   object-fit: cover;
   filter: saturate(0.85);
 }
-.mf-home-thumb-peek {
-  pointer-events: none;
+/* all the thumbnails on one rail; a swipe moves only the rail (no picture swapped on screen) */
+.mf-home-thumbs-rail {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.mf-home-thumb:not([data-testid]) {
+  cursor: default;
 }
 .mf-home-thumb-wait {
   background: var(--h12-wait);

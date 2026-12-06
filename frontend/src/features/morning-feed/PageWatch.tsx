@@ -39,6 +39,8 @@ export interface PageWatchProps {
   onJudge: (video: WatchVideo, verdict: WatchVerdict, index: number) => void;
   /** The back button or the end of the list. */
   onClose: () => void;
+  /** Where the player is (the app menu's 기사 opens the brief at the line citing that second). */
+  onAt?: (videoId: string, seconds: number) => void;
 }
 
 const REACTION_OF: Record<WatchVerdict, R3Reaction> = {
@@ -138,6 +140,7 @@ export function PageWatch(p: PageWatchProps): JSX.Element {
               onMuted={events.onMuted}
               onTick={(t) => {
                 ranges.sample(t.videoId, t.seconds, t.playing, Date.now());
+                p.onAt?.(t.videoId, t.seconds);
                 events.onTick(t);
               }}
               onFailed={events.onFailed}

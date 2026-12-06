@@ -80,13 +80,11 @@ import {
 } from '@/features/morning-feed/PageWithWatch';
 import { TestClockControls } from '@/features/morning-feed/TestClockControls';
 import { useTestClock } from '@/features/morning-feed/use-test-clock';
-import type { PageWatchCards } from '@/features/morning-feed/PageWatch';
+import { PageWatch, type PageWatchCards } from '@/features/morning-feed/PageWatch';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
 import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
 import { AppNav, type AppTab } from '@/features/morning-feed/AppNav';
 import { SavedScreen, type SavedItem } from '@/features/morning-feed/SavedScreen';
-import { VideoScreen } from '@/features/morning-feed/VideoScreen';
-import type { SourcePlayerHandle } from '@/features/morning-feed/SourcePlayer';
 import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
 import { homeV12Dims } from '@/features/morning-feed/home-layout-model';
 import { usedParts } from '@/features/morning-feed/brief-sentences';
@@ -219,8 +217,8 @@ export function MorningWatch({
   const homeAt = useRef<{ cell?: string; video?: HomeEvidence }>({});
   /** The article's docked player: where the menu's video goes from the article. */
   const docked = useRef<{ videoId: string; position: () => number } | null>(null);
-  /** The video screen's player: the second the menu's article opens the line at. */
-  const videoPlayer = useRef<SourcePlayerHandle | null>(null);
+  /** Where the video screen's player is (the menu's 기사 opens the brief at that line). */
+  const videoAt = useRef<{ videoId: string; t: number } | null>(null);
   /** The top brief's way out (its docked player's history entry goes first). */
   const pageLeave = useRef<((go: () => void) => void) | null>(null);
   /** The menu is down while an article is read downwards. */
@@ -245,6 +243,7 @@ export function MorningWatch({
     recordBriefEvent('video_full', { cell, seenDate: date, videoId, value: from });
     void postUsageEvent({ kind: 'evidence_open', cell, date, video_id: videoId, value: from });
     setLastRead(cell);
+    videoAt.current = null;
     setScreen({ kind: 'video', cell, date, videoId, t: Math.max(0, Math.floor(t)) });
   };
   const [connecting, setConnecting] = useState(false);
@@ -851,8 +850,10 @@ export function MorningWatch({
           t={screen.t}
           domainTitle={shortOf(screen.cell)}
           briefs={briefs}
-          handle={videoPlayer}
-          onPick={(videoId, t) => setScreen({ ...screen, videoId, t }, { replace: true })}
+          pageWatch={pageWatch}
+          onAt={(videoId, seconds) => {
+            videoAt.current = { videoId, t: seconds };
+          }}
           onGone={() => appBack()}
         />
       );
@@ -977,14 +978,14 @@ export function MorningWatch({
   const navArticle = (): void => {
     if (screen.kind === 'page') return;
     if (screen.kind === 'video') {
-      const at = videoPlayer.current?.position() ?? screen.t;
+      const at = videoAt.current ?? { videoId: screen.videoId, t: screen.t };
       cueSeq.current += 1;
       setCue({
         key: cueSeq.current,
         cell: screen.cell,
         date: screen.date,
-        videoId: screen.videoId,
-        t: Math.floor(at),
+        videoId: at.videoId,
+        t: Math.floor(at.t),
       });
       const under = entries[depthTop - 1]?.screen;
       if (under?.kind === 'page' && under.cell === screen.cell && under.date === screen.date) {
@@ -1418,7 +1419,12 @@ function LivePage({
   );
 }
 
-/** Design v12 영상 (2026-12-05): one video of a brief, its cited parts, the next one. */
+/**
+ * The video screen of the app menu (design v12 영상, 2026-12-05) drawn as the earlier one (James
+ * 2026-12-06 "영상재생 화면은 기존 버전으로"): the brief's videos in the watch feed, moved through
+ * by swiping up and down, on the ground coloured from each video (PageWatch). The menu stays under
+ * it, so the feed keeps its height free.
+ */
 function LiveVideo({
   frame,
   cell,
@@ -1427,8 +1433,8 @@ function LiveVideo({
   t,
   domainTitle,
   briefs,
-  handle,
-  onPick,
+  pageWatch,
+  onAt,
   onGone,
 }: {
   frame: ReturnType<typeof useWatchFrame>;
@@ -1438,10 +1444,9 @@ function LiveVideo({
   t: number;
   domainTitle: string;
   briefs: BriefCache;
-  handle: { current: SourcePlayerHandle | null };
-  /** Another video of the brief, from its first cited second. */
-  onPick: (videoId: string, t: number) => void;
-  /** The brief cannot be read: back. */
+  pageWatch: PageWatchBridge;
+  onAt: (videoId: string, seconds: number) => void;
+  /** The brief cannot be read or has no videos: back. */
   onGone: () => void;
 }): JSX.Element {
   const [page, setPage] = useState<MorningPage | null | undefined>(() => briefs.peek(cell, date));
@@ -1461,47 +1466,30 @@ function LiveVideo({
     if (page === null) onGone();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
-  const videos = useMemo(
-    () =>
-      (page?.videos ?? []).map((v) => ({
-        videoId: v.video_id,
-        channel: v.channel,
-        title: v.title,
-      })),
-    [page]
-  );
   const parts = useCallback((id: string) => (page ? usedParts(page, id) : []), [page]);
-  const index = Math.max(
-    0,
-    videos.findIndex((v) => v.videoId === videoId)
-  );
-  if (!page || videos.length === 0) {
-    return <div className="mf-w3-root mf-vd-wait" data-testid="mf-video-wait" />;
-  }
+  const fit = useMemo(() => ({ ...frame, safeBottom: frame.safeBottom + NAV_ROOM_PX }), [frame]);
+  if (!page) return <div className="mf-w3-root" data-testid="mf-video-wait" />;
   return (
-    <VideoScreen
-      domainTitle={domainTitle}
-      videos={videos}
-      index={index}
-      startT={t}
-      parts={parts}
-      onIndex={(i) => {
-        const v = videos[i];
-        if (v) onPick(v.videoId, parts(v.videoId)[0]?.t ?? 0);
-      }}
-      handle={handle}
-      onWatched={() => undefined}
-      onRange={(r, sid) =>
-        recordBriefEvent('play_range', {
-          ...r,
-          cell,
-          seenDate: date,
-          sentenceId: sid,
-          value: 'video',
-        })
-      }
-      bottomRoom={frame.safeBottom + NAV_ROOM_PX}
-    />
+    <div className="mf-w3-root" data-testid="mf-video">
+      <PageWatch
+        frame={fit}
+        goalTitle={domainTitle}
+        load={() => pageWatch.load(cell, date)}
+        start={{ videoId, t }}
+        parts={parts}
+        onRange={(r) =>
+          recordBriefEvent('play_range', { ...r, cell, seenDate: date, value: 'video' })
+        }
+        sound={pageWatch.sound}
+        onSound={pageWatch.onSound}
+        onJudge={(video, verdict, index) => {
+          pageWatch.onJudge(video, verdict, index);
+          pageWatch.onReaction(cell, date, video, verdict);
+        }}
+        onClose={onGone}
+        onAt={onAt}
+      />
+    </div>
   );
 }
 

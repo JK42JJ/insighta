@@ -321,6 +321,24 @@ describe('home page swipe and thumbnails (design v12, 2026-12-05)', () => {
     expect(onOpenPage).not.toHaveBeenCalled();
     expect(domainOf(screen)).toBe('재테크');
   });
+  it('the page is back in place in the same frame the new domain is drawn (regression 2026-12-06)', () => {
+    draw();
+    const track = screen.getByTestId('mf-home-page').firstElementChild as HTMLElement;
+    swipe(screen.getByTestId('mf-home-enter'), 0, -120);
+    expect(domainOf(screen)).toBe('재테크');
+    // no frame waited for: a frame between them showed the page after the new one
+    expect(track.style.transform).toBe('');
+  });
+  it('the thumbnails stay mounted on one rail: a swipe moves it, no picture is drawn again', () => {
+    draw();
+    const imgs = Array.from(screen.getByTestId('mf-home-thumbs').querySelectorAll('img'));
+    expect(imgs).toHaveLength(EV2.length);
+    swipe(screen.getByTestId('mf-home-thumb'), -120, 0);
+    expect(screen.getByTestId('mf-home-thumbs-n').textContent).toBe('2 / 2');
+    expect(screen.getByTestId('mf-home-thumb-cap').textContent).toBe('C2');
+    const after = Array.from(screen.getByTestId('mf-home-thumbs').querySelectorAll('img'));
+    expect(after).toEqual(imgs);
+  });
   it('a swipe down before the first domain stays', () => {
     draw();
     swipe(screen.getByTestId('mf-home-enter'), 0, 120);
