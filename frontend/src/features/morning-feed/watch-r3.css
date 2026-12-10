@@ -411,6 +411,10 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+/* the brief's video feed: the video's own title is quieter than the brief's line under it */
+.mf-pw-body .mf-w3-title {
+  font-weight: 600;
+}
 .mf-w3-meta {
   height: 18px;
   font-size: 12.5px;

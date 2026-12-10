@@ -335,9 +335,17 @@ describe('home page swipe and thumbnails (design v12, 2026-12-05)', () => {
     expect(imgs).toHaveLength(EV2.length);
     swipe(screen.getByTestId('mf-home-thumb'), -120, 0);
     expect(screen.getByTestId('mf-home-thumbs-n').textContent).toBe('2 / 2');
-    expect(screen.getByTestId('mf-home-thumb-cap').textContent).toBe('C2');
+    expect(screen.getByTestId('mf-home-thumb-cap').textContent).toBe('T2');
+    expect(screen.getByTestId('mf-home-thumbs-ch').textContent).toBe('C2');
     const after = Array.from(screen.getByTestId('mf-home-thumbs').querySelectorAll('img'));
     expect(after).toEqual(imgs);
+  });
+  it('the screen-wide thumbnail is the 1280 x 720 still, a missing one steps down (regression 2026-12-07)', () => {
+    draw();
+    const img = screen.getByTestId('mf-home-thumb').querySelector('img') as HTMLImageElement;
+    expect(img.src).toMatch(/\/maxresdefault\.jpg$/);
+    fireEvent.error(img);
+    expect(img.src).toMatch(/\/sddefault\.jpg$/);
   });
   it('a swipe down before the first domain stays', () => {
     draw();
@@ -353,7 +361,8 @@ describe('home page swipe and thumbnails (design v12, 2026-12-05)', () => {
     const onEvidence = vi.fn();
     const onFocus = vi.fn();
     draw({ onEvidence, onFocus });
-    expect(screen.getByTestId('mf-home-thumb-cap').textContent).toBe('C1 · 1:15');
+    expect(screen.getByTestId('mf-home-thumb-cap').textContent).toBe('T1');
+    expect(screen.getByTestId('mf-home-thumbs-ch').textContent).toBe('C1 · 1:15');
     expect(screen.getByTestId('mf-home-thumbs-n').textContent).toBe('1 / 2');
     fireEvent.click(screen.getByTestId('mf-home-thumb'));
     expect(onEvidence).toHaveBeenCalledWith('기술/개발', EV2[0]);

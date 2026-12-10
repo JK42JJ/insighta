@@ -2,7 +2,8 @@ import { forwardRef, Fragment, useEffect, useImperativeHandle, useRef, useState 
 
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { secondLabel } from '@/features/morning-feed/home-source-model';
-import { youtubeThumb } from '@/features/morning-feed/feed-format';
+import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
+import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
 
 /*
  * The home's evidence thumbnails (design "Insighta Home Concept v12" 12a, 2026-12-05), in place of
@@ -165,7 +166,13 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
                     style={{ ...box, left }}
                     onClick={on ? () => p.onPick(v) : undefined}
                   >
-                    <img alt="" draggable={false} decoding="async" src={youtubeThumb(v.videoId)} />
+                    <img
+                      alt=""
+                      draggable={false}
+                      decoding="async"
+                      src={youtubeThumbHd(v.videoId)}
+                      {...thumbnailImgHandlers}
+                    />
                   </button>
                   <div
                     className="mf-home-thumb-cap"
@@ -173,7 +180,7 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
                     aria-hidden={on ? undefined : true}
                     style={{ left, width: box.width, top: p.captionTop.toFixed(1) + 'px' }}
                   >
-                    {captionOf(v)}
+                    {v.title}
                   </div>
                 </Fragment>
               );
@@ -188,6 +195,9 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
         ) : null}
       </div>
       <div className="mf-home-thumbs-row">
+        <span className="mf-home-thumbs-ch" data-testid="mf-home-thumbs-ch">
+          {captionOf(p.evidence[idx])}
+        </span>
         <span className="mf-home-thumbs-n" data-testid="mf-home-thumbs-n">
           {n > 0 ? idx + 1 + ' / ' + n : ''}
         </span>

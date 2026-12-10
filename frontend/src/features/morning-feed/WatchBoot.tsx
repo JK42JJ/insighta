@@ -31,8 +31,8 @@ const HEADLINE_LINES = ['90%', '100%', '62%'] as const;
 const CHIP_PILLS = [84, 72, 64, 56] as const;
 /** The app menu's place: three icons (design 12c). */
 const NAV_ICONS = 3;
-/** The home's own column padding under its content (WatchHome COL_PAD_BOTTOM). */
-const HOME_PAD_BOTTOM = 12;
+/** The app menu's height under the content (WatchHome V12_NAV_H, .mf-boot-nav). */
+const HOME_PAD_BOTTOM = 52;
 /** Before the screen is measured: the design's phone. */
 const FIRST_W = 390;
 const FIRST_H = 844;
@@ -128,7 +128,7 @@ export function WatchBoot({
             <div
               className="mf-boot-headline"
               data-testid="mf-boot-headline"
-              style={{ minHeight: dims.blockH + 'px' }}
+              style={{ marginTop: dims.headGap + 'px' }}
             >
               {HEADLINE_LINES.map((width) => (
                 <span key={width} className="mf-boot-h mf-boot-s" style={{ width }} />
@@ -137,12 +137,12 @@ export function WatchBoot({
             <div
               className="mf-boot-cta"
               data-testid="mf-boot-btn"
-              style={{ marginTop: dims.ctaM + 'px', height: dims.ctaH + 'px' }}
+              style={{ marginTop: dims.ctaGap + 'px', height: dims.ctaH + 'px' }}
             >
               <span className="mf-boot-btn mf-boot-s" />
               <span className="mf-boot-save mf-boot-s" />
             </div>
-            <div className="mf-boot-gap" />
+            <div className="mf-boot-gap" style={{ minHeight: dims.thumbGap + 'px' }} />
             <div className="mf-boot-fig" data-testid="mf-boot-fig">
               <div className="mf-boot-thumb-box" style={{ height: dims.figH + 'px' }}>
                 <span
@@ -156,7 +156,7 @@ export function WatchBoot({
                 <span className="mf-boot-count-r mf-boot-s" />
               </div>
             </div>
-            <div className="mf-boot-gap" />
+            <div style={{ flex: 'none', height: dims.endGap + 'px' }} />
           </div>
           <div className="mf-boot-nav" data-testid="mf-boot-nav">
             {Array.from({ length: NAV_ICONS }, (_, i) => (

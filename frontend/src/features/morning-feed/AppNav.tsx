@@ -18,6 +18,8 @@ export interface AppNavProps {
   canRead: boolean;
   hidden?: boolean;
   safeBottom: number;
+  /** The screen under the menu is dark (the video feed is on the paper ground: not set there). */
+  dark?: boolean;
   onHome: () => void;
   onArticle: () => void;
   onVideo: () => void;
@@ -27,7 +29,7 @@ export interface AppNavProps {
 }
 
 export function AppNav(p: AppNavProps): JSX.Element {
-  const dark = p.active === 'video';
+  const dark = p.dark === true;
   const item = (
     tab: AppTab,
     label: string,

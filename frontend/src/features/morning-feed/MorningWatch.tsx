@@ -679,6 +679,7 @@ export function MorningWatch({
           // decision 2026-11-14: chips only change the headline; only domains with a page
           chips={pageChips.map((g) => ({ cell: g.label, title: g.short }))}
           pages={home.pages}
+          today={dayToday}
           initial={focus ?? home.initial}
           // a home opened again later in the visit has its fonts already
           settled={depth > 0}

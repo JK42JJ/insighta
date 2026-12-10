@@ -279,7 +279,7 @@ describe('오늘로', () => {
     await browserBack(0);
     // the head shows the earlier date of the chosen domain
     fireEvent.click(screen.getAllByTestId('mf-home-chip')[1]!);
-    expect(screen.getByTestId('mf-home-past').textContent).toBe('11월 22일 일요일');
+    expect(screen.getByTestId('mf-home-past').textContent).toBe('11월 22일 일요일 · 3일 전');
     fireEvent.click(screen.getByTestId('mf-home-past'));
     await settle();
     fireEvent.click(top().getByTestId('mf-past-today'));

@@ -7,7 +7,8 @@ import {
 } from '@/features/morning-feed/SourcePlayer';
 import type { PlayRange } from '@/features/morning-feed/play-range';
 import { stampOf } from '@/features/morning-feed/watch-page-model';
-import { youtubeThumb } from '@/features/morning-feed/feed-format';
+import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
+import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
 import './source-sheet.css';
 import './dock-player.css';
 
@@ -59,7 +60,8 @@ export function DockPlayer(p: DockPlayerProps): JSX.Element {
       <div className="mf-dock-video">
         <img
           className="mf-dock-thumb"
-          src={youtubeThumb(p.target.videoId)}
+          src={youtubeThumbHd(p.target.videoId)}
+          {...thumbnailImgHandlers}
           alt=""
           draggable={false}
         />

@@ -83,6 +83,9 @@
   fill: currentColor;
 }
 .mf-nav-item .mf-nav-play.mf-nav-cut {
+  fill: var(--nav-bg);
+}
+.mf-nav[data-dark] .mf-nav-item .mf-nav-play.mf-nav-cut {
   fill: var(--nav-dark-bg);
 }
 .mf-nav-av {

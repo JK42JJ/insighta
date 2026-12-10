@@ -87,6 +87,24 @@ export function seenDateLabel(day: string): string {
   return d.getUTCMonth() + 1 + '월 ' + d.getUTCDate() + '일 ' + WEEKDAYS[d.getUTCDay()];
 }
 
+const MS_PER_DAY = 86_400_000;
+/** How many days `day` is before `today` (both 'YYYY-MM-DD'); 0 for today, later or invalid. */
+export function daysBefore(day: string, today: string): number {
+  const a = DAY_RE.exec(day);
+  const b = DAY_RE.exec(today);
+  if (!a || !b) return 0;
+  const at = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
+  const now = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
+  return Math.max(0, Math.round((now - at) / MS_PER_DAY));
+}
+
+/** The home's date: a brief from an earlier day says how old it is ('12월 8일 화요일 · 2일 전'). */
+export function homeDateLabel(day: string, today: string | undefined): string {
+  const label = seenDateLabel(day);
+  const ago = today ? daysBefore(day, today) : 0;
+  return label && ago > 0 ? label + ' · ' + ago + '일 전' : label;
+}
+
 /** 지난 장 목록 headline (page README): (width − 44) ÷ 16.5, to 0.5 px; 320 -> 16.5, 390 -> 21, 430 -> 23.5. */
 const PAST_PER_LINE = 16.5;
 export function pastHeadlinePx(width: number): number {

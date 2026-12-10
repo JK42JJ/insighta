@@ -4,6 +4,8 @@ import {
   headlineSize,
   pastHeadlinePx,
   seenDateLabel,
+  homeDateLabel,
+  daysBefore,
   briefDateLabel,
   HOME_BUTTON_LABEL,
   homeTint,
@@ -34,6 +36,16 @@ describe('seen date label', () => {
   it('writes the calendar date with its weekday', () => {
     expect(seenDateLabel('2026-11-13')).toBe('11월 13일 금요일');
     expect(seenDateLabel('2026-11-14')).toBe('11월 14일 토요일');
+  });
+  it('a brief from an earlier day says how many days ago; today and unknown today do not', () => {
+    expect(daysBefore('2026-12-08', '2026-12-10')).toBe(2);
+    expect(daysBefore('2026-11-30', '2026-12-01')).toBe(1);
+    expect(daysBefore('2026-12-10', '2026-12-10')).toBe(0);
+    expect(daysBefore('2026-12-11', '2026-12-10')).toBe(0);
+    expect(daysBefore('x', '2026-12-10')).toBe(0);
+    expect(homeDateLabel('2026-12-08', '2026-12-10')).toBe('12월 8일 화요일 · 2일 전');
+    expect(homeDateLabel('2026-12-10', '2026-12-10')).toBe('12월 10일 목요일');
+    expect(homeDateLabel('2026-12-08', undefined)).toBe('12월 8일 화요일');
   });
   it('empty for anything that is not a real date', () => {
     expect(seenDateLabel('2026-02-30')).toBe('');

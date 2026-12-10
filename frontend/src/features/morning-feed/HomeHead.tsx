@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 
-import { seenDateLabel } from '@/features/morning-feed/watch-home-model';
+import { homeDateLabel } from '@/features/morning-feed/watch-home-model';
 import { AccountButton, type R3AccountView } from '@/features/morning-feed/watch-r3-screens';
 import { BrandLogo } from '@/shared/ui/brand-logo';
 import './watch-home.css';
@@ -14,6 +14,7 @@ export function HomeHead({
   account,
   onAccount,
   day,
+  today,
   onDate,
   hidden = false,
   dateRef,
@@ -24,6 +25,8 @@ export function HomeHead({
   onAccount?: () => void;
   /** The date shown ('YYYY-MM-DD'). */
   day: string;
+  /** Today ('YYYY-MM-DD'): a brief of an earlier day says how many days ago. */
+  today?: string;
   /** Past briefs; absent = the date is text only (nothing to open). */
   onDate?: () => void;
   /** The date row keeps its place until the fonts are in. */
@@ -37,7 +40,7 @@ export function HomeHead({
    */
   inline?: boolean;
 }): JSX.Element {
-  const label = <span data-testid="mf-home-seen">{seenDateLabel(day)}</span>;
+  const label = <span data-testid="mf-home-seen">{homeDateLabel(day, today)}</span>;
   if (inline) {
     return (
       <div className="mf-home-top">

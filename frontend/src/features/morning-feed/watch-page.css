@@ -482,6 +482,17 @@
   border-radius: 3px;
   -webkit-tap-highlight-color: transparent;
 }
+/* a line with a source video ends in a small play mark (James 2026-12-10) */
+.mf-page-sent[data-tap]::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.56em;
+  margin-left: 0.28em;
+  background: var(--h-accent);
+  opacity: 0.6;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
 .mf-page-sent[data-tap]:focus {
   outline: none;
 }

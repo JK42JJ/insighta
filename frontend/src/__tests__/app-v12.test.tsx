@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { MorningPage } from '@/features/morning-cards/api';
@@ -58,24 +58,73 @@ const PAGE: MorningPage = {
   ],
 };
 
-describe('homeV12Dims (design v12 dim())', () => {
-  it('the design screen: the thumbnail the column wide (390 - 2 x 22) under the buttons', () => {
-    const d = homeV12Dims(390, 844, { top: 51, bottom: 46 });
-    expect(d.fsS).toBe(1);
-    expect(d.gapT).toBe(22);
-    expect(d.ctaH).toBe(64);
+describe('homeV12Dims (v12 layout rules, 2026-12-10)', () => {
+  /** What the column holds, top to bottom, with a four-line headline at the 34 px tier. */
+  const used = (d: ReturnType<typeof homeV12Dims>): number =>
+    44 +
+    d.gapT +
+    44 +
+    d.headGap +
+    Math.ceil(4 * 34 * 1.24 * d.fsS) +
+    d.ctaGap +
+    d.ctaH +
+    d.thumbGap +
+    d.figH +
+    26 +
+    d.endGap;
+  const SIZES: [number, number][] = [
+    [360, 560],
+    [360, 640],
+    [375, 553],
+    [375, 667],
+    [390, 663],
+    [390, 750],
+    [412, 780],
+    [430, 800],
+    [430, 932],
+  ];
+  it('the thumbnail is the column wide (390 - 2 x 22) with its title line under it', () => {
+    const d = homeV12Dims(390, 750, { top: 4, bottom: 52 });
     expect(d.heroW).toBeCloseTo(346, 5);
     expect(d.heroH).toBeCloseTo((346 * 9) / 16, 5);
     expect(d.figH).toBeCloseTo(d.heroH + 30, 5);
     expect(d.captionTop).toBeCloseTo(d.heroH + 9, 5);
-    expect(d.blockH).toBe(176);
+    expect(d.ctaH).toBe(44);
+    expect(d.fsS).toBe(1);
   });
-  it('a phone browser 390 x 663: the thumbnail keeps the whole width, the headline gives way', () => {
-    const d = homeV12Dims(390, 663, { top: 4, bottom: 12 });
-    expect(d.heroW).toBeCloseTo(346, 5);
-    expect(d.heroH).toBeCloseTo((346 * 9) / 16, 5);
-    expect(d.fsS).toBeLessThan(0.9);
-    expect(d.fsS).toBeGreaterThanOrEqual(0.72);
+  it('on every phone size nothing goes under the menu (regression: 360 x 560, 375 x 553)', () => {
+    for (const [w, h] of SIZES) {
+      const d = homeV12Dims(w, h, { top: 4, bottom: 52 });
+      expect(d.over, w + 'x' + h).toBe(0);
+      expect(used(d), w + 'x' + h).toBeLessThanOrEqual(h - 4 - 52 + 2);
+    }
+  });
+  it('the height left over is shared by the same weights: the gaps keep their order', () => {
+    for (const [w, h] of SIZES) {
+      const d = homeV12Dims(w, h, { top: 4, bottom: 52 });
+      expect(d.headGap, w + 'x' + h).toBeLessThanOrEqual(d.gapT + 2);
+      expect(d.gapT, w + 'x' + h).toBeLessThanOrEqual(d.ctaGap);
+      expect(d.ctaGap, w + 'x' + h).toBeLessThanOrEqual(d.thumbGap);
+    }
+    const tall = homeV12Dims(390, 750, { top: 4, bottom: 52 });
+    const taller = homeV12Dims(390, 850, { top: 4, bottom: 52 });
+    // 100 px more height: every gap grows, by its weight (22 : 10 : 29 : 50 of 111)
+    expect(taller.gapT - tall.gapT).toBe(20);
+    expect(taller.headGap - tall.headGap).toBe(9);
+    expect(taller.ctaGap - tall.ctaGap).toBe(26);
+    expect(taller.thumbGap - tall.thumbGap).toBe(45);
+  });
+  it('short of height: headline a little, gaps, headline to its smallest, then the thumbnail (width kept)', () => {
+    const mid = homeV12Dims(390, 663, { top: 4, bottom: 52 });
+    expect(mid.fsS).toBe(0.85);
+    expect(mid.thumbGap).toBeGreaterThan(14);
+    expect(mid.heroH).toBeCloseTo((346 * 9) / 16, 5);
+    const low = homeV12Dims(360, 560, { top: 4, bottom: 52 });
+    expect(low.fsS).toBe(0.72);
+    expect(low.heroW).toBe(316);
+    expect(low.heroH).toBeLessThan((316 * 9) / 16);
+    expect(low.heroH).toBeGreaterThanOrEqual(316 * 0.38);
+    expect([low.gapT, low.headGap, low.ctaGap, low.thumbGap]).toEqual([6, 8, 12, 14]);
   });
 });
 
@@ -127,9 +176,14 @@ describe('AppNav', () => {
     expect(p.onVideo).toHaveBeenCalledTimes(1);
     expect(p.onProfile).toHaveBeenCalledTimes(1);
   });
-  it('dark on the video screen; article and video faint without a brief; hidden while reading down', () => {
+  it('dark only when asked (the video feed is on the paper ground, 2026-12-10); article and video faint without a brief; hidden while reading down', () => {
     draw({ active: 'video', canRead: false, hidden: true });
+    expect(screen.getByTestId('mf-nav').hasAttribute('data-dark')).toBe(false);
+    cleanup();
+    draw({ active: 'video', dark: true });
     expect(screen.getByTestId('mf-nav').hasAttribute('data-dark')).toBe(true);
+    cleanup();
+    draw({ active: 'video', canRead: false, hidden: true });
     expect(screen.getByTestId('mf-nav').hasAttribute('data-hidden')).toBe(true);
     expect((screen.getByTestId('mf-nav-article') as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId('mf-nav-home') as HTMLButtonElement).disabled).toBe(false);

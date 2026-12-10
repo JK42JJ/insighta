@@ -15,7 +15,8 @@ import { HomeThumbs, type HomeThumbsHandle } from '@/features/morning-feed/HomeT
 import { homeHeadlinePx, homeV12Dims } from '@/features/morning-feed/home-layout-model';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { secondLabel } from '@/features/morning-feed/home-source-model';
-import { youtubeThumb } from '@/features/morning-feed/feed-format';
+import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
+import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
 import {
   headlineSize,
   HOME_BUTTON_LABEL,
@@ -74,6 +75,8 @@ export interface WatchHomeProps {
   onOpenPage: (cell: string, via?: 'headline') => void;
   /** The date in the head: past briefs, from the shown brief's date (absent = date text only). */
   onPast?: (cell: string, date: string) => void;
+  /** Today ('YYYY-MM-DD'): the date of an older brief says how many days ago. */
+  today?: string;
   /** A domain was chosen. */
   onShow?: (cell: string) => void;
   /** A later home of the same visit: its fonts are in, so it is drawn at once, without entrance. */
@@ -116,6 +119,8 @@ const UI_TEXT = '브리프 읽기 →0123456789월일화수목금토요카톡/·
 /** The column's own top and bottom padding (watch-home.css .mf-home-col). */
 const COL_PAD_TOP = 4;
 const COL_PAD_BOTTOM = 12;
+/** The app menu's height (AppNav, --h12-nav): the v12 column ends on it. */
+const V12_NAV_H = 52;
 /** The design's headline spacing (v9, 2026-12-03). */
 const HEADLINE_TRACK_EM = -0.035;
 const HEADLINE_LINE_HEIGHT = 1.24;
@@ -515,7 +520,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
   const day = p.pages[sel]?.seenDate ?? '';
   const dims = homeV12Dims(p.frame.width, p.frame.vh, {
     top: p.frame.safeTop + COL_PAD_TOP,
-    bottom: p.frame.safeBottom + COL_PAD_BOTTOM,
+    bottom: p.frame.safeBottom + V12_NAV_H,
   });
   const vis = ready ? 'visible' : 'hidden';
   const skeleton = useSkeleton(ready);
@@ -547,7 +552,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
     };
     return (
       <>
-        <div className="mf-home-block" style={{ minHeight: dims.blockH + 'px' }}>
+        <div className="mf-home-block" style={{ marginTop: dims.headGap + 'px' }}>
           {live ? (
             <>
               {skeleton ? <SkeletonLines testId="mf-home-skeleton" /> : null}
@@ -585,7 +590,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
         <div
           className="mf-home-cta"
           ref={live ? keepRest : undefined}
-          style={{ marginTop: dims.ctaM + 'px', height: dims.ctaH + 'px', visibility: vis }}
+          style={{ marginTop: dims.ctaGap + 'px', height: dims.ctaH + 'px', visibility: vis }}
         >
           {live ? (
             <button
@@ -647,7 +652,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
             )
           ) : null}
         </div>
-        <div className="mf-home-gap" />
+        <div className="mf-home-gap" style={{ minHeight: dims.thumbGap + 'px' }} />
         {p.evidence ? (
           live ? (
             <div ref={thumbsBox} className="mf-home-thumbs-box">
@@ -679,7 +684,12 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                   }}
                 >
                   {first ? (
-                    <img alt="" draggable={false} src={youtubeThumb(first.videoId)} />
+                    <img
+                      alt=""
+                      draggable={false}
+                      src={youtubeThumbHd(first.videoId)}
+                      {...thumbnailImgHandlers}
+                    />
                   ) : null}
                 </div>
                 {first ? (
@@ -691,19 +701,24 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                       top: dims.captionTop.toFixed(1) + 'px',
                     }}
                   >
-                    {first.t === undefined
-                      ? first.channel
-                      : first.channel + ' · ' + secondLabel(first.t)}
+                    {first.title}
                   </div>
                 ) : null}
               </div>
               <div className="mf-home-thumbs-row">
+                <span className="mf-home-thumbs-ch">
+                  {!first
+                    ? ''
+                    : first.t === undefined
+                      ? first.channel
+                      : first.channel + ' · ' + secondLabel(first.t)}
+                </span>
                 <span className="mf-home-thumbs-n">{ev.length ? '1 / ' + ev.length : ''}</span>
               </div>
             </div>
           )
         ) : null}
-        <div className="mf-home-gap" />
+        <div className="mf-home-gap-end" style={{ height: dims.endGap + 'px' }} />
       </>
     );
   };
@@ -729,6 +744,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
         <HomeHead
           inline
           day={day}
+          today={p.today}
           dateRef={date}
           hidden={!ready}
           onDate={p.onPast ? () => p.onPast?.(sel, day) : undefined}

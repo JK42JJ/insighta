@@ -1123,22 +1123,36 @@ button.mf-home-date {
 .mf-home-thumb-cap {
   position: absolute;
   height: 18px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--h-fg);
-  text-align: center;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+.mf-home-gap-end {
+  flex: none;
+}
+.mf-home-thumbs-ch {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-thumbs-n {
+  flex: none;
+  padding-left: 12px;
+}
 .mf-home-thumbs-row {
   height: 26px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--h12-sub);

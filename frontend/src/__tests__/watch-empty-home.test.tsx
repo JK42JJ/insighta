@@ -88,7 +88,7 @@ describe('participant without today’s brief', () => {
     await waitFor(() =>
       expect(screen.getByTestId('mf-home-headline').textContent).toBe('지난 브리프 헤드라인')
     );
-    expect(screen.getByTestId('mf-home-seen').textContent).toBe('11월 22일 일요일');
+    expect(screen.getByTestId('mf-home-seen').textContent).toBe('11월 22일 일요일 · 2일 전');
     expect(screen.queryByTestId('mf-home-empty')).toBeNull();
     expect(document.body.textContent).not.toContain('아직 준비된 브리프가 없습니다');
   });
