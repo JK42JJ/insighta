@@ -19,15 +19,6 @@ export function youtubeThumb(videoId: string): string | undefined {
   return videoId ? `${YT_THUMB}${videoId}/mqdefault.jpg` : undefined;
 }
 
-/**
- * The 1280x720 still for a picture drawn at the screen's width (mqdefault is 320x180 and blurs
- * on a phone). Older videos lack it: spread `thumbnailImgHandlers` on the img so a missing one
- * walks down sddefault -> hqdefault -> mqdefault (object-fit: cover crops the 4:3 tiers' bars).
- */
-export function youtubeThumbHd(videoId: string): string | undefined {
-  return videoId ? `${YT_THUMB}${videoId}/maxresdefault.jpg` : undefined;
-}
-
 /** SPEC section 5.4: N일 전 (1~6), N주 전, N개월 전. Under 7 days the badge is orange. */
 export function agoLabel(
   publishedAt: string,

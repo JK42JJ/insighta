@@ -7,8 +7,7 @@ import {
 } from '@/features/morning-feed/SourcePlayer';
 import type { PlayRange } from '@/features/morning-feed/play-range';
 import { stampOf } from '@/features/morning-feed/watch-page-model';
-import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
-import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
+import { YtThumb } from '@/features/morning-feed/YtThumb';
 import './source-sheet.css';
 import './dock-player.css';
 
@@ -58,13 +57,7 @@ export function DockPlayer(p: DockPlayerProps): JSX.Element {
       data-testid="mf-dock"
     >
       <div className="mf-dock-video">
-        <img
-          className="mf-dock-thumb"
-          src={youtubeThumbHd(p.target.videoId)}
-          {...thumbnailImgHandlers}
-          alt=""
-          draggable={false}
-        />
+        <YtThumb className="mf-dock-thumb" videoId={p.target.videoId} first />
         <SourcePlayer
           target={p.target}
           live

@@ -340,12 +340,10 @@ describe('home page swipe and thumbnails (design v12, 2026-12-05)', () => {
     const after = Array.from(screen.getByTestId('mf-home-thumbs').querySelectorAll('img'));
     expect(after).toEqual(imgs);
   });
-  it('the screen-wide thumbnail is the 1280 x 720 still, a missing one steps down (regression 2026-12-07)', () => {
+  it('the screen-wide thumbnail shows the small still at once (the sharp one comes in when loaded: thumb-load)', () => {
     draw();
     const img = screen.getByTestId('mf-home-thumb').querySelector('img') as HTMLImageElement;
-    expect(img.src).toMatch(/\/maxresdefault\.jpg$/);
-    fireEvent.error(img);
-    expect(img.src).toMatch(/\/sddefault\.jpg$/);
+    expect(img.src).toMatch(/\/mqdefault\.jpg$/);
   });
   it('a swipe down before the first domain stays', () => {
     draw();

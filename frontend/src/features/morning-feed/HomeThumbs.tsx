@@ -2,8 +2,7 @@ import { forwardRef, Fragment, useEffect, useImperativeHandle, useRef, useState 
 
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { secondLabel } from '@/features/morning-feed/home-source-model';
-import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
-import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
+import { YtThumb } from '@/features/morning-feed/YtThumb';
 
 /*
  * The home's evidence thumbnails (design "Insighta Home Concept v12" 12a, 2026-12-05), in place of
@@ -166,13 +165,7 @@ export const HomeThumbs = forwardRef<HomeThumbsHandle, Props>(function HomeThumb
                     style={{ ...box, left }}
                     onClick={on ? () => p.onPick(v) : undefined}
                   >
-                    <img
-                      alt=""
-                      draggable={false}
-                      decoding="async"
-                      src={youtubeThumbHd(v.videoId)}
-                      {...thumbnailImgHandlers}
-                    />
+                    <YtThumb videoId={v.videoId} first={on} near={Math.abs(i - idx) <= 1} />
                   </button>
                   <div
                     className="mf-home-thumb-cap"

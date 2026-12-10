@@ -16,6 +16,7 @@ import { usePhoneLandscape } from '@/features/morning-feed/use-phone-landscape';
 import { cutInside, leftOut } from '@/features/morning-feed/watch-r3-clip';
 import type { UsedPart } from '@/features/morning-feed/brief-sentences';
 import { stampOf } from '@/features/morning-feed/watch-page-model';
+import { YtThumb } from '@/features/morning-feed/YtThumb';
 import { chapterStamp } from '@/features/morning-feed/watch-design';
 import {
   ambientOrDefault,
@@ -730,7 +731,7 @@ export function WatchFeed(p: WatchFeedProps): JSX.Element {
                     }
                     data-testid="mf-w3-slot"
                   >
-                    {v.thumbUrl ? <img src={v.thumbUrl} alt="" draggable={false} /> : null}
+                    {v.thumbUrl ? <YtThumb src={v.thumbUrl} first={isCur} /> : null}
                   </div>
                   <div className="mf-w3-line">
                     {isCur && !playing ? <div className="mf-w3-line-run" /> : null}

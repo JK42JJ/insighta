@@ -15,8 +15,7 @@ import { HomeThumbs, type HomeThumbsHandle } from '@/features/morning-feed/HomeT
 import { homeHeadlinePx, homeV12Dims } from '@/features/morning-feed/home-layout-model';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
 import { secondLabel } from '@/features/morning-feed/home-source-model';
-import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
-import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
+import { YtThumb } from '@/features/morning-feed/YtThumb';
 import {
   headlineSize,
   HOME_BUTTON_LABEL,
@@ -116,9 +115,8 @@ const REST_IN_MS = 400;
 /** Below this width the chips use 12.5 px (README §배치 5). */
 const NARROW_W = 360;
 const UI_TEXT = '브리프 읽기 →0123456789월일화수목금토요카톡/·';
-/** The column's own top and bottom padding (watch-home.css .mf-home-col). */
+/** The column's own top padding (watch-home.css .mf-home-col). */
 const COL_PAD_TOP = 4;
-const COL_PAD_BOTTOM = 12;
 /** The app menu's height (AppNav, --h12-nav): the v12 column ends on it. */
 const V12_NAV_H = 52;
 /** The design's headline spacing (v9, 2026-12-03). */
@@ -683,14 +681,7 @@ export function WatchHome(p: WatchHomeProps): JSX.Element {
                     height: dims.heroH.toFixed(1) + 'px',
                   }}
                 >
-                  {first ? (
-                    <img
-                      alt=""
-                      draggable={false}
-                      src={youtubeThumbHd(first.videoId)}
-                      {...thumbnailImgHandlers}
-                    />
-                  ) : null}
+                  {first ? <YtThumb videoId={first.videoId} near /> : null}
                 </div>
                 {first ? (
                   <div

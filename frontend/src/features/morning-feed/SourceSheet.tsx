@@ -16,8 +16,7 @@ import {
 } from '@/features/morning-feed/SourcePlayer';
 import type { PlayRange } from '@/features/morning-feed/play-range';
 import { stampOf } from '@/features/morning-feed/watch-page-model';
-import { youtubeThumbHd } from '@/features/morning-feed/feed-format';
-import { thumbnailImgHandlers } from '@/shared/lib/image-utils';
+import { YtThumb } from '@/features/morning-feed/YtThumb';
 import './source-sheet.css';
 
 /*
@@ -196,7 +195,7 @@ export function SourceSheet(p: Props): JSX.Element {
       </div>
       {/* under the player until it has the video (never over it); it shrinks into the bar */}
       <div className="mf-src-media" data-testid="mf-src-media" aria-hidden="true">
-        <img src={youtubeThumbHd(videoId)} {...thumbnailImgHandlers} alt="" draggable={false} />
+        <YtThumb videoId={videoId} first />
       </div>
       <div className="mf-src-player" data-testid="mf-src-player" data-live={live ? '' : undefined}>
         {!p.frozen ? (

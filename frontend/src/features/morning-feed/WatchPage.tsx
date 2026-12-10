@@ -21,7 +21,8 @@ import {
   type BriefSentence,
   type SentenceSource,
 } from '@/features/morning-feed/brief-sentences';
-import { formatDuration, youtubeThumb } from '@/features/morning-feed/feed-format';
+import { formatDuration } from '@/features/morning-feed/feed-format';
+import { YtThumb } from '@/features/morning-feed/YtThumb';
 import { BackButton } from '@/features/morning-feed/BackButton';
 import { haptic, popIcon } from '@/features/morning-feed/motion-tokens';
 import { briefDateLabel, headlineSize } from '@/features/morning-feed/watch-home-model';
@@ -424,12 +425,7 @@ export function WatchPage(p: WatchPageProps): JSX.Element {
                     }
                   >
                     <div className="mf-page-video-top">
-                      <img
-                        className="mf-page-thumb"
-                        src={youtubeThumb(v.video_id)}
-                        alt=""
-                        draggable={false}
-                      />
+                      <YtThumb className="mf-page-thumb" videoId={v.video_id} />
                       <div className="mf-page-video-text">
                         <div className="mf-page-video-title">{v.title}</div>
                         <div className="mf-page-video-ch" data-testid="mf-page-video-ch">
