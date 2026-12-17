@@ -672,14 +672,27 @@ export async function postUsageEvent(input: {
   await sendFeedEvent(body);
 }
 
-/** Same values as the server's BRIEF_PERSONAS (src/config/morning-cards.ts); general = no row. */
+/** The personas every server has (src/config/morning-cards.ts); general = no row. */
 export const BRIEF_PERSONAS = ['general', 'independent', 'company'] as const;
-export type BriefPersona = (typeof BRIEF_PERSONAS)[number];
+/**
+ * A persona id. The list is the server's data (GET /persona options, 2026-12-18): the three above
+ * and whatever the server has configured.
+ */
+export type BriefPersona = string;
+
+/** One persona as the account sheet draws it. */
+export interface BriefPersonaOption {
+  value: BriefPersona;
+  label: string;
+  description: string;
+}
 
 /** GET /morning-feed/persona: the reader's brief persona and whether the setting is offered. */
 export interface BriefPersonaDto {
   persona: BriefPersona;
   offered: boolean;
+  /** What the reader can choose, general first. Absent from an older server and from PUT. */
+  options?: BriefPersonaOption[];
 }
 
 export async function fetchBriefPersona(): Promise<BriefPersonaDto> {

@@ -7,6 +7,7 @@ import { getPrismaClient } from '@/modules/database/client';
 import {
   briefOwnerFor,
   getMorningCardsConfig,
+  briefPersonaOptions,
   isBriefPersona,
   isBriefPersonaOffered,
   isBriefReader,
@@ -587,7 +588,11 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!userId) return reply;
         const offered = isBriefPersonaOffered(userId);
         const persona = offered ? await readBriefPersona(deps.getDb(), userId) : 'general';
-        return reply.send({ status: 'ok', data: { persona, offered } });
+        // options: the list the account sheet draws (general first; data since 2026-12-18)
+        return reply.send({
+          status: 'ok',
+          data: { persona, offered, options: briefPersonaOptions() },
+        });
       }
     );
 

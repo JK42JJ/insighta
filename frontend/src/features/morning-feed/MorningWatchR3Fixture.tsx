@@ -22,6 +22,7 @@ import { evidenceOf, type HomeEvidence } from '@/features/morning-feed/home-sour
 import { PageWithWatch } from '@/features/morning-feed/PageWithWatch';
 import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { WatchPast } from '@/features/morning-feed/WatchPast';
+import { BRIEF_PERSONA_COPY } from '@/features/morning-feed/brief-persona';
 import articleFixture from '@/features/morning-feed/page-fixture-article.json';
 import pageFixture from '@/features/morning-feed/page-fixture.json';
 import type { BriefPersona, MorningPage } from '@/features/morning-cards/api';
@@ -528,7 +529,12 @@ export function MorningWatchR3Fixture({
           name: '[이름]',
           email: '[이메일]',
           onLogout: () => undefined,
-          persona: { value: fxPersona, busy: false, onPick: setFxPersona },
+          persona: {
+            value: fxPersona,
+            options: BRIEF_PERSONA_COPY.options,
+            busy: false,
+            onPick: setFxPersona,
+          },
         }}
         chips={CHIPS.slice(0, pr.homeChips ?? HOME_PAGE_CHIPS).map((c) => ({ cell: c, title: c }))}
         pages={pages}

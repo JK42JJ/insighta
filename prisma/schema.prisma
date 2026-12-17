@@ -3679,6 +3679,7 @@ model morning_brief_concepts {
 }
 
 /// Reader's brief persona (2026-11-30); no row = general. Checks (persona, source) in raw SQL DDL: prisma/migrations/morning-feed/012_brief_persona.sql
+/// persona = any configured id except 'general' since prisma/migrations/morning-feed/015_brief_persona_any.sql
 model morning_brief_persona {
   user_id    String   @id @db.Uuid
   persona    String   @db.VarChar(16)

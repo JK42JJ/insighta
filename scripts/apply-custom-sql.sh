@@ -110,6 +110,8 @@ APPLY_FILES=(
   "prisma/migrations/morning-feed/013_pages_funnel.sql"
   # Headlines a reader saved from the home (one row per reader, cell, date; RLS on, no policy). Idempotent.
   "prisma/migrations/morning-feed/014_headline_saves.sql"
+  # Brief persona ids are data: the persona check takes any config-shaped id except 'general'. Idempotent.
+  "prisma/migrations/morning-feed/015_brief_persona_any.sql"
   # Per-mandala learner context column (nullable jsonb, no reader/writer yet). IF NOT EXISTS -- idempotent.
   "prisma/migrations/mandala-context/001_context.sql"
   "prisma/migrations/mandala_embeddings/001_add_ivfflat_index.sql"

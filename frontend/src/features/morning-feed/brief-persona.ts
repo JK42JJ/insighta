@@ -5,6 +5,7 @@ import {
   postUsageEvent,
   putBriefPersona,
   type BriefPersona,
+  type BriefPersonaOption,
 } from '@/features/morning-cards/api';
 import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
 
@@ -16,11 +17,13 @@ import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
  */
 
 /**
- * Every word of the setting, in one place (the title and the two persona labels are not final).
+ * The words of the setting that are the app's: the title and the note. The personas and their
+ * words come from the server (GET /persona options, 2026-12-18); `options` here is what is drawn
+ * when the server sends none (a server from before that).
  */
 export const BRIEF_PERSONA_COPY = {
   title: '일에 관한 글 맞춤',
-  note: '비즈니스·학습·인간관계·창작 네 분야에만 적용됩니다.',
+  note: '8개 분야 전체에 적용됩니다.',
   options: [
     {
       value: 'general',
@@ -42,12 +45,21 @@ export const BRIEF_PERSONA_COPY = {
 } as const satisfies {
   title: string;
   note: string;
-  options: ReadonlyArray<{ value: BriefPersona; label: string; description: string }>;
+  options: ReadonlyArray<BriefPersonaOption>;
 };
+
+/** The options to draw: the server's, or the three built-in ones when it sent none. */
+export function briefPersonaOptions(
+  fromServer: ReadonlyArray<BriefPersonaOption> | null | undefined
+): ReadonlyArray<BriefPersonaOption> {
+  return fromServer && fromServer.length > 0 ? fromServer : BRIEF_PERSONA_COPY.options;
+}
 
 /** What the account sheet draws: the current persona and how to change it. */
 export interface BriefPersonaView {
   value: BriefPersona;
+  /** The personas to choose from, in the order they are drawn (briefPersonaOptions). */
+  options: ReadonlyArray<BriefPersonaOption>;
   /** A change is on its way: the options do not take another. */
   busy: boolean;
   onPick: (persona: BriefPersona) => void;
@@ -62,12 +74,19 @@ const reloadWatch = (): void => window.location.assign(WATCH_RETURN_PATH);
  */
 export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaView | undefined {
   const [value, setValue] = useState<BriefPersona | null>(null);
+  const [options, setOptions] = useState<ReadonlyArray<BriefPersonaOption>>(
+    BRIEF_PERSONA_COPY.options
+  );
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   useEffect(() => {
     let on = true;
     fetchBriefPersona()
-      .then((d) => on && d.offered && setValue(d.persona))
+      .then((d) => {
+        if (!on || !d.offered) return;
+        setOptions(briefPersonaOptions(d.options));
+        setValue(d.persona);
+      })
       .catch(() => undefined);
     return () => {
       on = false;
@@ -76,6 +95,7 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
   if (value === null) return undefined;
   return {
     value,
+    options,
     busy,
     onPick: (persona) => {
       if (busyRef.current || persona === value) return;

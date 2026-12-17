@@ -1,5 +1,6 @@
 /**
- * Brief persona (decision 2026-11-30): a reader may read the persona cells' briefs
+ * Brief persona (decision 2026-11-30; any configured persona and all eight cells since
+ * 2026-12-18): a reader may read the persona cells' briefs
  * (BRIEF_PERSONA_CELLS) from a persona owner's pages (MORNING_BRIEF_PERSONA_OWNERS) instead of the
  * shared owner's. No row in morning_brief_persona = general. The table is written only here.
  *
@@ -9,23 +10,32 @@
  */
 import {
   BRIEF_PERSONA_CELLS,
+  BRIEF_PERSONA_GENERAL,
   briefOwnerFor,
   getMorningCardsConfig,
+  isBriefPersona,
   isBriefPersonaCell,
   isBriefPersonaOffered,
   type BriefPersona,
 } from '@/config/morning-cards';
 import { FeedValidationError, kstDayString, type FeedDb } from '@/modules/morning-feed/feed';
 
-/** The viewer's stored persona; 'general' when there is no row (or an unknown value). */
-export async function readBriefPersona(db: FeedDb, userId: string): Promise<BriefPersona> {
+/**
+ * The viewer's stored persona; 'general' when there is no row or the stored id is not in the
+ * current list (briefPersonaOptions: a persona taken out of the configuration).
+ */
+export async function readBriefPersona(
+  db: FeedDb,
+  userId: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<BriefPersona> {
   if (!userId) throw new FeedValidationError('user_id required');
   const rows = await db.$queryRawUnsafe<Array<{ persona: string }>>(
     `SELECT persona FROM public.morning_brief_persona WHERE user_id = $1::uuid`,
     userId
   );
   const p = rows[0]?.persona;
-  return p === 'independent' || p === 'company' ? p : 'general';
+  return isBriefPersona(p, env) ? p : BRIEF_PERSONA_GENERAL;
 }
 
 /** Stores the viewer's choice: 'general' removes the row, the others upsert it (source 'self'). */
@@ -35,7 +45,7 @@ export async function saveBriefPersona(
   persona: BriefPersona
 ): Promise<void> {
   if (!userId) throw new FeedValidationError('user_id required');
-  if (persona === 'general') {
+  if (persona === BRIEF_PERSONA_GENERAL) {
     await db.$executeRawUnsafe(
       `DELETE FROM public.morning_brief_persona WHERE user_id = $1::uuid`,
       userId
@@ -105,12 +115,12 @@ export function createBriefOwnerResolver(
     if (persona) return persona;
     const owners = getMorningCardsConfig(env).personaOwners;
     // nothing configured, or not offered to this viewer: no read at all
-    if ((!owners.independent && !owners.company) || !isBriefPersonaOffered(viewerId, env)) {
+    if (Object.keys(owners).length === 0 || !isBriefPersonaOffered(viewerId, env)) {
       persona = Promise.resolve(null);
       return persona;
     }
-    persona = readBriefPersona(db, viewerId).then((p) => {
-      if (p === 'general') return null;
+    persona = readBriefPersona(db, viewerId, env).then((p) => {
+      if (p === BRIEF_PERSONA_GENERAL) return null;
       const ownerId = owners[p];
       return ownerId && ownerId !== general ? { ownerId, cells: BRIEF_PERSONA_CELLS } : null;
     });

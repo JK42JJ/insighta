@@ -84,9 +84,9 @@ export interface R3AccountView {
 }
 
 /**
- * 일에 관한 글 맞춤 in the account sheet: the three personas side by side, each a card with its
- * character, the name and what it is for; the chosen card has a dark ring (decision 2026-12-01,
- * cards from design v9 10b, 2026-12-02).
+ * 일에 관한 글 맞춤 in the account sheet: the personas the server lists (persona.options), three
+ * to a row, each a card with its character, the name and what it is for; the chosen card has a
+ * dark ring (decision 2026-12-01, cards from design v9 10b, 2026-12-02).
  */
 export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.Element {
   const copy = BRIEF_PERSONA_COPY;
@@ -102,7 +102,7 @@ export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.
       </h2>
       <p className="mf-persona-note">{copy.note}</p>
       <div className="mf-persona-list">
-        {copy.options.map((o) => {
+        {persona.options.map((o) => {
           const on = o.value === persona.value;
           return (
             <button

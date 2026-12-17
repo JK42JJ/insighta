@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { BRIEF_PERSONA_COPY } from '@/features/morning-feed/brief-persona';
 import { HomeSourceDisc } from '@/features/morning-feed/HomeSourceDisc';
 import type { HomeEvidence } from '@/features/morning-feed/home-source-model';
+import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
 import { PersonaSection } from '@/features/morning-feed/watch-r3-screens';
 
 /*
@@ -122,12 +124,31 @@ describe('HomeSourceDisc', () => {
 
 describe('persona characters', () => {
   it('every persona row has its own character', () => {
-    render(<PersonaSection persona={{ value: 'general', busy: false, onPick: () => undefined }} />);
+    render(
+      <PersonaSection
+        persona={{
+          value: 'general',
+          options: BRIEF_PERSONA_COPY.options,
+          busy: false,
+          onPick: () => undefined,
+        }}
+      />
+    );
     const figs = screen.getAllByTestId('mf-persona-fig');
     expect(figs.map((f) => f.getAttribute('data-persona'))).toEqual([
       'general',
       'independent',
       'company',
     ]);
+  });
+
+  it('a persona id without a drawing gets the general figure (2026-12-18, the list is data)', () => {
+    const general = render(<PersonaFigure persona="general" />);
+    const generalSvg = general.container.querySelector('svg')!.innerHTML;
+    general.unmount();
+    const { container } = render(<PersonaFigure persona="parent" />);
+    const fig = screen.getByTestId('mf-persona-fig');
+    expect(fig.getAttribute('data-persona')).toBe('parent');
+    expect(container.querySelector('svg')!.innerHTML).toBe(generalSvg);
   });
 });
