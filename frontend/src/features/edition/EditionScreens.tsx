@@ -408,7 +408,8 @@ export function MeScreen(p: {
             <div className="ed-sec">{BRIEF_PERSONA_COPY.title}</div>
             <p className="ed-sec-note">{BRIEF_PERSONA_COPY.note}</p>
             <div className="ed-opts">
-              {BRIEF_PERSONA_COPY.options.map((o) => (
+              {/* the server's list: the three shared ones, then the reader's own */}
+              {p.persona.options.map((o) => (
                 <button
                   key={o.value}
                   type="button"
