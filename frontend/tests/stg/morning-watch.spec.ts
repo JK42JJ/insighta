@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Watch screen (/morning-cards?view=watch) on the deployed staging site, user-test structure
+// The screens before the edition app (2026-12-18), kept at /morning-cards?view=classic, on the
+// deployed staging site (the edition app has its own spec, edition.spec.ts). User-test structure
 // (decision 2026-11-14): every signed-in account reads the shared briefs; the experiment UI
 // (today's videos, viewing order, judgments) belongs to the main account only. The staging test
 // account is a participant. Design v12 (2026-12-05): the app menu under the screen (home, article,
@@ -50,7 +51,7 @@ test('morning watch: a participant reads a brief, opens its evidence and comes b
   });
   await signIn(page);
   briefReads.length = 0;
-  await page.goto('/morning-cards?view=watch');
+  await page.goto('/morning-cards?view=classic');
 
   // the brief home (v12): Insighta and the date (a button to the past briefs) in one row, the
   // domain chips over the headline, always 브리프 읽기; the app menu with home chosen
