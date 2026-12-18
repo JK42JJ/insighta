@@ -3,40 +3,31 @@ import { memo, type CSSProperties, type ReactNode } from 'react';
 import type { MorningPage } from '@/features/morning-cards/api';
 import {
   briefKey,
-  citedPlaces,
-  clock,
-  evidenceRows,
   fullDays,
+  factsOf,
   minutesLabel,
-  readMinutes,
   shortDate,
-  sourcedCount,
-  tickAt,
-  videoSeconds,
+  sourcedLine,
   weekOf,
   type EditionField,
-  type EvidenceRow,
   type ReadRecord,
 } from '@/features/edition/edition-model';
 import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
 
 /*
- * The edition app's screens other than the article (WO-2026-12-18-edition-app): the cover of one
- * field, the index, the edition's end, the saved headlines and the profile. They only draw what
- * they are given.
+ * The edition app's screens other than the brief (WO-2026-12-18-edition-app; laid out again from
+ * the reader scenarios of WO-2026-12-19-edition-usability): the cover of one field, the index, the
+ * edition's end, the saved headlines and the profile. They only draw what they are given.
  */
 
 /** Headlines longer than this (spaces left out) are set one size smaller. */
 const LONG_HEADLINE = 30;
 
-/** Rows held for a brief that is not here yet (most briefs have five videos). */
-const WAIT_ROWS = [0, 1, 2, 3, 4];
-
 export type FieldState = 'read' | 'now' | 'new' | 'none';
 
-export function Segments(p: { states: FieldState[]; all?: boolean }): JSX.Element {
+export function Segments(p: { states: FieldState[] }): JSX.Element {
   return (
-    <div className="ed-seg" data-all={p.all ? '' : undefined} aria-hidden="true">
+    <div className="ed-seg" aria-hidden="true">
       {p.states.map((s, i) => (
         <i key={i} data-s={s} />
       ))}
@@ -44,136 +35,85 @@ export function Segments(p: { states: FieldState[]; all?: boolean }): JSX.Elemen
   );
 }
 
+const ICON_SHARE =
+  'M11 3.5c-4.4 0-8 2.8-8 6.3 0 2.2 1.4 4.1 3.6 5.2L6 18.5l3.5-2.5c.5.1 1 .1 1.5.1 4.4 0 8-2.8 8-6.3s-3.6-6.3-8-6.3z';
+const ICON_SAVE = 'M6 3.5h10v15l-5-3.6-5 3.6z';
+
+export function ShareIcon(): JSX.Element {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <path d={ICON_SHARE} />
+    </svg>
+  );
+}
+export function SaveIcon(): JSX.Element {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <path d={ICON_SAVE} />
+    </svg>
+  );
+}
+export function Chevron(p: { back?: boolean }): JSX.Element {
+  return (
+    <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">
+      <path d={p.back ? 'M8 2L2 8l6 6' : 'M2 2l6 6-6 6'} />
+    </svg>
+  );
+}
+
 export interface CoverProps {
   field: EditionField;
+  /** 'YYYY-MM-DD': a brief of another day says so. */
+  today: string;
   /** undefined = not read from the server yet. */
   page: MorningPage | undefined;
+  read: boolean;
+  /** Left part-way in this visit: it opens where it was left. */
+  partway: boolean;
   saved: boolean;
   onRead: (field: EditionField) => void;
-  onVideo: (field: EditionField, row: EvidenceRow) => void;
   onShare: (field: EditionField) => void;
   onSave: (field: EditionField, to: boolean) => void;
 }
 
-/** One field's cover: how long its videos are against how long the brief reads, and its headline. */
+/**
+ * One field's cover: the headline first and largest, one line of what it was made from, and the
+ * actions in the lower part of the screen. It holds no picture.
+ */
 export const Cover = memo(function Cover(p: CoverProps): JSX.Element {
   const { field, page } = p;
-  const rows = page ? evidenceRows(page) : [];
-  const total = page ? videoSeconds(page) : null;
-  const count = page ? sourcedCount(page) : null;
-  const places = citedPlaces(rows);
   const long = (field.headline ?? '').replace(/\s/g, '').length > LONG_HEADLINE;
+  const facts = page ? factsOf(page) : null;
   return (
     <section className="ed-page" data-testid="ed-cover" data-cell={field.cell}>
       <div className="ed-page-in">
-        {page ? (
-          <div className="ed-condense">
-            <div className="ed-condense-from">
-              <small>{total !== null ? '영상 ' + rows.length + '편' : '영상'}</small>
-              <span className="ed-num" data-plain={total === null ? '' : undefined}>
-                {total !== null ? minutesLabel(total) : rows.length + '편'}
-              </span>
-            </div>
-            <svg width="56" height="24" viewBox="0 0 56 24" fill="none" aria-hidden="true">
-              <path
-                d="M2 12h50M42 3l10 9-10 9"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <div className="ed-condense-to">
-              <small>읽기</small>
-              <span className="ed-num">
-                {readMinutes(page)}
-                <em>분</em>
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="ed-condense" data-wait="" aria-hidden="true">
-            <div className="ed-condense-from">
-              <small>&nbsp;</small>
-              <span className="ed-num">&nbsp;</span>
-            </div>
-            <div className="ed-condense-to">
-              <small>&nbsp;</small>
-              <span className="ed-num">&nbsp;</span>
-            </div>
-          </div>
-        )}
-        {!page ? (
-          <>
-            <div className="ed-rows" aria-hidden="true">
-              {WAIT_ROWS.map((k) => (
-                <div key={k} className="ed-row" />
-              ))}
-            </div>
-            <div className="ed-rows-note" data-wait="">
-              &nbsp;
-            </div>
-          </>
-        ) : null}
-        {rows.length > 0 ? (
-          <>
-            <div className="ed-rows">
-              {rows.map((r) => (
-                <button
-                  key={r.videoId}
-                  type="button"
-                  className="ed-row"
-                  title={r.title}
-                  onClick={() => p.onVideo(field, r)}
-                >
-                  <b className="ed-num">{r.n}</b>
-                  <span className="ed-row-name">{r.channel || r.title}</span>
-                  <span className="ed-row-bar">
-                    {r.durationSec ? (
-                      <>
-                        <i style={{ width: r.share * 100 + '%' }} />
-                        {r.ticks.map((t) => (
-                          <u
-                            key={t}
-                            style={{ left: tickAt(t, r.durationSec!) * r.share * 100 + '%' }}
-                          />
-                        ))}
-                      </>
-                    ) : (
-                      <em>{r.sentences > 0 ? '인용 ' + r.sentences + '문장' : ''}</em>
-                    )}
-                  </span>
-                  <span className="ed-row-len ed-num">
-                    {r.durationSec ? clock(r.durationSec) : ''}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {places > 0 ? (
-              <div className="ed-rows-note">글에 쓰인 {places}곳 · 누르면 그 장면부터 재생</div>
-            ) : null}
-          </>
-        ) : null}
+        <div className="ed-kicker">
+          <b className="ed-num">{field.no}</b>
+          {field.title}
+          {field.date && field.date !== p.today ? <span>{shortDate(field.date)} 발행</span> : null}
+        </div>
         <button
           type="button"
           className="ed-headline"
           data-long={long ? '' : undefined}
           data-testid="ed-headline"
-          aria-label={'브리프 읽기: ' + (field.headline ?? '')}
           onClick={() => p.onRead(field)}
         >
           <h2>{field.headline}</h2>
         </button>
-        <div className="ed-cover-foot">
-          <span className="ed-num">{shortDate(field.date)}</span>
-          {count && count.sentences > 0 ? (
-            <span className="ed-stamp">
-              출처
-              <b className="ed-num">
-                {count.sourced} / {count.sentences}
-              </b>
-            </span>
-          ) : null}
-        </div>
+        {facts ? (
+          <p className="ed-facts" data-testid="ed-facts">
+            <b>{facts.videos}</b>을 <b>{facts.read}</b>에 읽습니다.
+            <br />
+            {sourcedLine(page!)}
+          </p>
+        ) : (
+          <p className="ed-facts" data-wait="" aria-hidden="true">
+            &nbsp;
+            <br />
+            &nbsp;
+          </p>
+        )}
         <div className="ed-cta">
           <button
             type="button"
@@ -181,10 +121,7 @@ export const Cover = memo(function Cover(p: CoverProps): JSX.Element {
             data-testid="ed-read"
             onClick={() => p.onRead(field)}
           >
-            브리프 읽기
-            <span className="ed-num" aria-hidden="true">
-              →
-            </span>
+            {p.read ? '다시 읽기' : p.partway ? '이어 읽기' : '읽기'}
           </button>
           <button
             type="button"
@@ -193,9 +130,7 @@ export const Cover = memo(function Cover(p: CoverProps): JSX.Element {
             data-testid="ed-share"
             onClick={() => p.onShare(field)}
           >
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-              <path d="M11 3.5c-4.4 0-8 2.8-8 6.3 0 2.2 1.4 4.1 3.6 5.2L6 18.5l3.5-2.5c.5.1 1 .1 1.5.1 4.4 0 8-2.8 8-6.3s-3.6-6.3-8-6.3z" />
-            </svg>
+            <ShareIcon />
           </button>
           <button
             type="button"
@@ -205,9 +140,7 @@ export const Cover = memo(function Cover(p: CoverProps): JSX.Element {
             data-testid="ed-save"
             onClick={() => p.onSave(field, !p.saved)}
           >
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-              <path d="M6 3.5h10v15l-5-3.6-5 3.6z" />
-            </svg>
+            <SaveIcon />
           </button>
         </div>
       </div>
@@ -215,13 +148,45 @@ export const Cover = memo(function Cover(p: CoverProps): JSX.Element {
   );
 });
 
+/** Under the covers: the field before, where the reader is among the fields, and the field after by name. */
+export function Turn(p: {
+  states: FieldState[];
+  prev: EditionField | null;
+  next: EditionField | null;
+  onGo: (field: EditionField) => void;
+}): JSX.Element {
+  return (
+    <div className="ed-turn" data-testid="ed-turn">
+      <button
+        type="button"
+        className="ed-turn-prev"
+        aria-label={p.prev ? '이전 분야: ' + p.prev.title : '이전 분야 없음'}
+        disabled={!p.prev}
+        onClick={() => p.prev && p.onGo(p.prev)}
+      >
+        <Chevron back />
+      </button>
+      <Segments states={p.states} />
+      <button
+        type="button"
+        className="ed-turn-next"
+        data-testid="ed-turn-next"
+        disabled={!p.next}
+        onClick={() => p.next && p.onGo(p.next)}
+      >
+        <span>{p.next ? p.next.title : '마지막 분야'}</span>
+        <Chevron />
+      </button>
+    </div>
+  );
+}
+
 export function IndexScreen(p: {
   fields: EditionField[];
   states: FieldState[];
   today: string;
   readCount: number;
   openCount: number;
-  videoCount: (field: EditionField) => number | null;
   onOpen: (field: EditionField) => void;
   onEnd: () => void;
 }): JSX.Element {
@@ -229,14 +194,13 @@ export function IndexScreen(p: {
     <>
       <div className="ed-head">
         <h1>오늘의 {p.fields.length}분야</h1>
-        <button type="button" className="ed-head-meta ed-num" onClick={p.onEnd}>
-          {p.readCount} / {p.openCount} 읽음 →
+        <button type="button" className="ed-head-meta" onClick={p.onEnd}>
+          {p.readCount} / {p.openCount} 읽음
         </button>
       </div>
       <div className="ed-scroll">
         <div className="ed-list" data-testid="ed-index">
           {p.fields.map((f, i) => {
-            const n = p.videoCount(f);
             const s = p.states[i]!;
             return (
               <button
@@ -251,9 +215,8 @@ export function IndexScreen(p: {
                 <span>
                   <span className="ed-item-top">
                     <span className="ed-item-name">{f.title}</span>
-                    <span className="ed-item-meta ed-num">
+                    <span className="ed-item-meta">
                       {[
-                        n !== null ? '영상 ' + n + '편' : '',
                         f.date && f.date !== p.today ? shortDate(f.date) : '',
                         s === 'read' ? '읽음' : '',
                       ]
@@ -278,7 +241,8 @@ export function Week(p: { record: ReadRecord; today: string }): JSX.Element {
   return (
     <>
       <div className="ed-week-top">
-        이번 주<span className="ed-num">{fullDays(week)}일 완독</span>
+        최근 7일
+        <span>{fullDays(week)}일 모두 읽음</span>
       </div>
       <div className="ed-week">
         {week.map((d) => (
@@ -301,9 +265,8 @@ export function EndScreen(p: {
   record: ReadRecord;
   readCount: number;
   openCount: number;
-  /** Lengths of every brief's videos together and the videos' number; null while any is unknown. */
+  /** The videos of every brief and their lengths together; null while a brief is not read yet. */
   totals: { videos: number; seconds: number | null; readMin: number } | null;
-  states: FieldState[];
   onBack: () => void;
   onContinue: () => void;
   onIndex: () => void;
@@ -311,67 +274,61 @@ export function EndScreen(p: {
   const done = p.openCount > 0 && p.readCount >= p.openCount;
   return (
     <>
-      <div className="ed-art-head">
-        <button type="button" className="ed-back" onClick={p.onBack}>
-          <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">
-            <path d="M8 2L2 8l6 6" />
-          </svg>
-          <span className="ed-sr">뒤로</span>
-          오늘 판
-        </button>
-        <span className="ed-head-meta ed-num">{shortDate(p.today)}</span>
-      </div>
-      <Segments states={p.states} all={done} />
+      <div className="ed-progress" />
       <div className="ed-end" data-testid="ed-end">
         <div className="ed-end-in">
           <div className="ed-end-say">
-            {done ? '오늘 판을 다 읽었습니다' : '오늘 판을 읽는 중입니다'}
+            {shortDate(p.today)} · {done ? '오늘 판을 다 읽었습니다' : '오늘 판을 읽는 중입니다'}
           </div>
           <div className="ed-end-big">
-            <b className="ed-num">
+            <b>
               {p.readCount}
-              <i>/</i>
+              <i> / </i>
               {p.openCount}
             </b>
             <span>분야</span>
           </div>
           {p.totals ? (
-            <div className="ed-end-sum">
-              <div>
-                <small>영상 {p.totals.videos}편</small>
-                {p.totals.seconds !== null ? (
-                  <span className="ed-num">{minutesLabel(p.totals.seconds)}</span>
-                ) : null}
-              </div>
-              <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true">
-                <path d="M2 8h22M18 3l6 5-6 5" />
-              </svg>
-              <div>
-                <small>읽기</small>
-                <span className="ed-num">{p.totals.readMin}분</span>
-              </div>
-            </div>
+            <p className="ed-end-sum" data-testid="ed-end-sum">
+              오늘 판은{' '}
+              <b>
+                영상 {p.totals.videos}편
+                {p.totals.seconds !== null ? ' · ' + minutesLabel(p.totals.seconds) : ''}
+              </b>
+              을 <b>{p.totals.readMin}분</b>에 읽도록 줄인 것입니다.
+            </p>
           ) : null}
           <Week record={p.record} today={p.today} />
           <div className="ed-end-foot">
-            {done ? (
-              <div className="ed-end-next">
-                다음 판<b>내일</b>
-              </div>
-            ) : (
-              <button type="button" className="ed-cta-read" onClick={p.onContinue}>
-                이어서 읽기
-                <span className="ed-num" aria-hidden="true">
-                  →
-                </span>
-              </button>
-            )}
+            {done ? <p className="ed-end-next">다음 판은 내일 나옵니다.</p> : null}
             <button type="button" className="ed-end-again" onClick={p.onIndex}>
               오늘 판 목차
-              <span className="ed-num">→</span>
+              <Chevron />
             </button>
           </div>
         </div>
+      </div>
+      <div className="ed-bar">
+        <button
+          type="button"
+          className="ed-bar-btn"
+          aria-label="뒤로"
+          data-testid="ed-back"
+          onClick={p.onBack}
+        >
+          <Chevron back />
+        </button>
+        {done ? null : (
+          <button
+            type="button"
+            className="ed-bar-next"
+            data-testid="ed-continue"
+            onClick={p.onContinue}
+          >
+            <span>이어서 읽기</span>
+            <Chevron />
+          </button>
+        )}
       </div>
     </>
   );
@@ -389,7 +346,6 @@ export interface SavedRow {
 export function SavedScreen(p: {
   rows: SavedRow[];
   loading: boolean;
-  today: string;
   onOpen: (row: SavedRow) => void;
   onSave: (row: SavedRow, to: boolean) => void;
 }): JSX.Element {
@@ -398,19 +354,15 @@ export function SavedScreen(p: {
     <>
       <div className="ed-head">
         <h1>저장</h1>
-        <span className="ed-head-meta ed-num">{p.loading ? '' : n}</span>
+        <span className="ed-head-meta">{p.loading ? '' : n + '개'}</span>
       </div>
       <div className="ed-scroll">
         <div className="ed-list" data-testid="ed-saved">
           {!p.loading && p.rows.length === 0 ? (
-            <p className="ed-empty">표지에서 책갈피를 누른 헤드라인이 여기에 모입니다.</p>
+            <p className="ed-empty">표지나 글에서 책갈피를 누른 헤드라인이 여기에 모입니다.</p>
           ) : null}
           {p.rows.map((r) => (
-            <div
-              key={briefKey(r.cell, r.date)}
-              className="ed-item"
-              data-s={r.saved ? 'new' : 'read'}
-            >
+            <div key={briefKey(r.cell, r.date)} className="ed-item">
               <button
                 type="button"
                 className="ed-mark"
@@ -418,18 +370,14 @@ export function SavedScreen(p: {
                 aria-pressed={r.saved}
                 onClick={() => p.onSave(r, !r.saved)}
               >
-                <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-                  <path d="M6 3.5h10v15l-5-3.6-5 3.6z" />
-                </svg>
+                <SaveIcon />
               </button>
               <button type="button" disabled={r.headline === null} onClick={() => p.onOpen(r)}>
                 <span className="ed-item-top">
                   <span className="ed-item-name">{r.title}</span>
-                  <span className="ed-item-meta ed-num">{shortDate(r.date)}</span>
+                  <span className="ed-item-meta">{shortDate(r.date)}</span>
                 </span>
-                <span className="ed-item-hl" style={{ display: 'block' }}>
-                  {r.headline ?? ''}
-                </span>
+                <span className="ed-item-hl">{r.headline ?? ''}</span>
               </button>
             </div>
           ))}
@@ -448,25 +396,19 @@ export function MeScreen(p: {
   extra?: ReactNode;
   onLogout: () => void;
 }): JSX.Element {
-  const letters = 'ABC';
   return (
     <div className="ed-scroll">
       <div className="ed-me" data-testid="ed-me">
         <div className="ed-me-who">
-          <div className="ed-me-mark" aria-hidden="true">
-            {(p.name || p.email || 'I').slice(0, 1).toUpperCase()}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <h1>{p.name || '내 계정'}</h1>
-            <p>{p.email}</p>
-          </div>
+          <h1>{p.name || '내 계정'}</h1>
+          <p>{p.email}</p>
         </div>
         {p.persona ? (
           <>
             <div className="ed-sec">{BRIEF_PERSONA_COPY.title}</div>
             <p className="ed-sec-note">{BRIEF_PERSONA_COPY.note}</p>
             <div className="ed-opts">
-              {BRIEF_PERSONA_COPY.options.map((o, i) => (
+              {BRIEF_PERSONA_COPY.options.map((o) => (
                 <button
                   key={o.value}
                   type="button"
@@ -475,7 +417,6 @@ export function MeScreen(p: {
                   disabled={p.persona!.busy}
                   onClick={() => p.persona!.onPick(o.value)}
                 >
-                  <b className="ed-num">{letters[i]}</b>
                   <span>
                     <strong>{o.label}</strong>
                     <small>{o.description}</small>
@@ -486,19 +427,20 @@ export function MeScreen(p: {
             </div>
           </>
         ) : null}
-        <div className="ed-sec">내 기록 (이 기기)</div>
+        <div className="ed-sec">내 기록</div>
+        <p className="ed-sec-note">이 기기에서 읽은 것만 셉니다.</p>
         <Week record={p.record} today={p.today} />
         <div className="ed-stats">
           <div>
             <small>지금까지 읽은 글</small>
-            <b className="ed-num">
+            <b>
               {p.record.keys.length}
               <em> 편</em>
             </b>
           </div>
           <div>
             <small>읽은 날</small>
-            <b className="ed-num">
+            <b>
               {Object.values(p.record.days).filter((d) => d.cells.length > 0).length}
               <em> 일</em>
             </b>

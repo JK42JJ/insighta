@@ -1,10 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// The edition app (/morning-cards?view=watch, WO-2026-12-18-edition-app) on the deployed staging
-// site with the staging test account (a participant): the cover of the first unread field is
-// drawn from the real briefs with no picture and no layout shift; opening its brief reads nothing
-// again; a source chip docks the real YouTube player over the text; the video view uses that same
-// player; the reaction is saved; the screen never asks a route of the experiment.
+// The edition app (/morning-cards?view=watch, WO-2026-12-18-edition-app, laid out again in
+// WO-2026-12-19-edition-usability) on the deployed staging site with the staging test account (a
+// participant): the cover of the first unread field is drawn from the real briefs, headline first,
+// with no picture and no layout shift; opening its brief reads nothing again; a source mark docks
+// the real YouTube player over the text and its sentence is never left under the player; the video
+// view uses that same player; save and the reaction are stored; back, save, share and next are in
+// the lower part of the screen; the screen never asks a route of the experiment.
 
 const EMAIL = process.env.STG_TEST_EMAIL ?? '';
 const PASSWORD = process.env.STG_TEST_PASSWORD ?? '';
@@ -85,9 +87,19 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   await expect(cover).toBeInViewport();
   const headline = ((await cover.getByTestId('ed-headline').textContent()) ?? '').trim();
   expect(headline).not.toBe('');
-  await expect(cover.locator('.ed-condense-to')).toContainText(/읽기\s*\d+분/);
-  expect(await cover.locator('.ed-row').count()).toBeGreaterThan(0);
-  await expect(cover.locator('.ed-stamp')).toHaveText(/^출처\s*\d+ \/ \d+$/);
+  await expect(cover.getByTestId('ed-facts')).toContainText(/영상 \d+편.*\d+분에 읽습니다/);
+  await expect(cover.getByTestId('ed-facts')).toContainText('영상 출처');
+  // the headline is the first and the largest thing of the cover
+  const sizes = await cover.evaluate((el) =>
+    [...el.querySelectorAll<HTMLElement>('.ed-page-in *')]
+      .filter((x) => x.children.length === 0 && (x.textContent ?? '').trim() !== '')
+      .map((x) => parseFloat(getComputedStyle(x).fontSize))
+  );
+  const headlinePx = await cover
+    .locator('h2')
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(Math.max(...sizes)).toBe(headlinePx);
+  expect((await cover.locator('h2').boundingBox())!.y).toBeLessThan(844 * 0.25);
   // every field's brief is read once when the edition opens, each with a good answer
   await expect
     .poll(() => briefReads.length, { timeout: LOAD_TIMEOUT_MS })
@@ -98,8 +110,9 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   await info.attach('cover', { body: await page.screenshot(), contentType: 'image/png' });
   // the read button is the seal colour and 56 px high (the reset must not undo it)
   const read = cover.getByTestId('ed-read');
-  expect((await read.boundingBox())?.height).toBe(56);
-  await expect(read).toHaveCSS('background-color', 'rgb(255, 90, 31)');
+  expect((await read.boundingBox())?.height).toBe(52);
+  await expect(read).toHaveCSS('background-color', 'rgb(42, 46, 53)');
+  expect((await read.boundingBox())!.y).toBeGreaterThan(844 * 0.55);
 
   // the brief: the same headline, nothing read again, small stills already drawn, no shift
   const readsBefore = briefReads.length;
@@ -107,11 +120,13 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   const article = page.getByTestId('ed-article');
   await expect(article).toBeVisible();
   await expect(article.locator('h2')).toHaveText(headline);
-  await expect(article.locator('.ed-cite').first()).toBeVisible();
+  await expect(article.getByTestId('ed-ref').first()).toBeVisible();
+  // the text starts in the first screen
+  expect((await article.locator('.ed-para').first().boundingBox())!.y).toBeLessThan(844 * 0.5);
   expect(briefReads.length).toBe(readsBefore);
   await page.waitForTimeout(700);
   const stills = await article
-    .locator('.ed-ev-pic img')
+    .locator('.ed-src-pic img')
     .evaluateAll((imgs) =>
       (imgs as HTMLImageElement[]).map((i) => i.complete && i.naturalWidth > 0)
     );
@@ -121,11 +136,12 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   await page.waitForTimeout(800);
   expect(await shiftSince(page)).toBeLessThan(SHIFT_MAX);
 
-  // a source chip docks the real player (at least 200 x 200) over the text; its sentence is lit
-  // and stays under the player
-  const chip = article.locator('.ed-cite').first();
-  await expect(chip).toHaveCSS('font-size', '12px');
-  await chip.click();
+  // a source mark is the video's number at note size; touching it docks the real player (at least
+  // 200 x 200) over the text, and its sentence is lit and wholly under the player
+  const mark = article.getByTestId('ed-ref').first();
+  await expect(mark).toHaveCSS('font-size', '11px');
+  await expect(mark).toHaveText(/^\d+$/);
+  await mark.click();
   const dock = page.getByTestId('ed-dock');
   await expect(dock).toBeVisible();
   await expect(dock.locator('.ed-dock-video img')).toHaveCount(1);
@@ -134,10 +150,11 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   expect(frame?.width).toBeGreaterThanOrEqual(200);
   expect(frame?.height).toBeGreaterThanOrEqual(200);
   await expect(article.locator('.ed-sent[data-on]')).toHaveCount(1);
-  await expect(page.getByTestId('ed-dock-at')).toHaveText(/^\d+ ▸ \d+:\d\d/);
+  await expect(page.getByTestId('ed-dock-at')).toHaveText(/^영상 \d+ · \d+:\d\d/);
   const dockBottom = await dock.evaluate((el) => el.getBoundingClientRect().bottom);
   const lit = (await article.locator('.ed-sent[data-on]').boundingBox())!;
-  expect(lit.y + lit.height).toBeGreaterThan(dockBottom);
+  expect(lit.y).toBeGreaterThanOrEqual(dockBottom - 1);
+  expect(lit.y).toBeLessThan(844 - 56);
   await info.attach('dock-player', { body: await page.screenshot(), contentType: 'image/png' });
 
   // the video view is the same player with the used parts under it; back to the text; closed
@@ -153,6 +170,22 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   await page.getByTestId('ed-dock-close').click();
   await expect(dock).toHaveCount(0);
   await expect(article.locator('.ed-sent[data-on]')).toHaveCount(0);
+
+  // back, save, share and the next brief are in the bar at the bottom; a save is stored, and
+  // taken back so the account is left as it was
+  const bar = page.getByTestId('ed-bar');
+  expect((await bar.boundingBox())!.y).toBeGreaterThan(844 * 0.55);
+  await expect(bar.locator('button')).toHaveCount(4);
+  const save = bar.getByTestId('ed-art-save');
+  const wasSaved = (await save.getAttribute('aria-pressed')) === 'true';
+  for (const to of [!wasSaved, wasSaved]) {
+    const stored = page.waitForResponse(
+      (r) => r.url().includes(`${API}/pages/save`) && r.request().method() === 'POST'
+    );
+    await save.click();
+    expect((await stored).status()).toBe(200);
+    await expect(save).toHaveAttribute('aria-pressed', String(to));
+  }
 
   // the reaction: shown at once, saved with the domain and date. The account may have answered
   // this brief in an earlier run, so the other answer is pressed (a change is saved).
@@ -179,7 +212,7 @@ test('edition: a participant reads a brief from its cover, plays a source and re
   await page.getByTestId('ed-nav-index').click();
   await expect(page.getByTestId('ed-index').locator('.ed-item')).toHaveCount(8);
   await expect(page.locator('button.ed-head-meta')).toHaveText(
-    new RegExp('^\\d+ / ' + fieldCount + ' 읽음 →$')
+    new RegExp('^\\d+ / ' + fieldCount + ' 읽음$')
   );
 
   expect(pageErrors).toEqual([]);

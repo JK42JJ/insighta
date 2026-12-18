@@ -22,8 +22,8 @@ import {
   editionFields,
   readMinutes,
   videoSeconds,
+  shortDate,
   type EditionField,
-  type EvidenceRow,
 } from '@/features/edition/edition-model';
 import { EditionArticle, type ArticleEvents } from '@/features/edition/EditionArticle';
 import {
@@ -32,11 +32,11 @@ import {
   IndexScreen,
   MeScreen,
   SavedScreen,
-  Segments,
+  Turn,
   type FieldState,
   type SavedRow,
 } from '@/features/edition/EditionScreens';
-import { useReadRecord } from '@/features/edition/use-read-record';
+import { readPlaces, useReadRecord } from '@/features/edition/use-read-record';
 import { briefPath, parseBriefAddress } from '@/features/morning-feed/brief-address';
 import { createBriefCache, type BriefCache } from '@/features/morning-feed/brief-cache';
 import { recordBriefEvent } from '@/features/morning-feed/brief-events';
@@ -81,8 +81,9 @@ const TABS: ReadonlyArray<{ tab: Tab; label: string }> = [
 /** The pushed screen is taken away this long after it starts to leave (edition.css --ed-move). */
 const MOVE_MS = 280;
 const TOAST_MS = 2200;
-/** The ink ground, for the browser's own bars (edition.css --ed-ink). */
-const EDITION_THEME = '#0c0d10';
+/** The ground, for the browser's own bars (edition.css --ed-bg, light and dark). */
+const EDITION_THEME = '#f6f4ef';
+const EDITION_THEME_DARK = '#17181b';
 
 const idle = (fn: () => void): void => {
   const w = window as unknown as { requestIdleCallback?: (f: () => void) => void };
@@ -97,8 +98,14 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return undefined;
     const was = meta.content;
-    meta.content = EDITION_THEME;
+    const dark = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const set = (): void => {
+      meta.content = dark?.matches ? EDITION_THEME_DARK : EDITION_THEME;
+    };
+    set();
+    dark?.addEventListener?.('change', set);
     return () => {
+      dark?.removeEventListener?.('change', set);
       meta.content = was;
     };
   }, []);
@@ -148,7 +155,9 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   const pager = useRef<HTMLDivElement>(null);
   /** The cover to show when the pager is next laid out. */
   const jump = useRef<number | null>(at);
-  const how = useRef<'swipe' | 'index'>('swipe');
+  const how = useRef<'swipe' | 'index' | 'turn' | 'next'>('swipe');
+  /** The next jump is a move the reader asked for on the cover itself: it is shown as one. */
+  const glide = useRef(false);
 
   const show = useCallback(
     (i: number): void => {
@@ -172,7 +181,10 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   useLayoutEffect(() => {
     const el = pager.current;
     if (tab !== 'cover' || !el || jump.current === null) return;
-    el.scrollLeft = jump.current * el.clientWidth;
+    const left = jump.current * el.clientWidth;
+    if (glide.current && el.scrollTo) el.scrollTo({ left, behavior: 'smooth' });
+    else el.scrollLeft = left;
+    glide.current = false;
     jump.current = null;
   }, [tab, at, ready]);
 
@@ -232,6 +244,9 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
 
   /* ---- pushed screens ---- */
   const [pushed, setPushed] = useState<Pushed | null>(null);
+  const pushedRef = useRef(pushed);
+  pushedRef.current = pushed;
+  const readRef = useRef<ReadonlySet<string>>(new Set());
   const [on, setOn] = useState(false);
   const leave = useRef<number | null>(null);
   const push = useCallback((next: Pushed): void => {
@@ -244,15 +259,28 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => setOn(true)));
   }, []);
   const pop = useCallback((): void => {
+    const was = pushedRef.current;
+    if (was?.kind === 'article') {
+      const from = Math.max(
+        0,
+        open.findIndex((f) => f.cell === was.field.cell)
+      );
+      const order = [...open.slice(from), ...open.slice(0, from)];
+      const to = order.find((f) => !readRef.current.has(briefKey(f.cell, f.date!))) ?? open[from];
+      const i = to ? open.indexOf(to) : -1;
+      if (i >= 0 && i !== atRef.current) {
+        how.current = 'next';
+        jump.current = i;
+        show(i);
+      }
+    }
     setOn(false);
     if (leave.current !== null) window.clearTimeout(leave.current);
     leave.current = window.setTimeout(() => {
       leave.current = null;
       setPushed(null);
     }, MOVE_MS);
-  }, []);
-  const pushedRef = useRef(pushed);
-  pushedRef.current = pushed;
+  }, [open, show]);
   useEffect(() => {
     const onPop = (): void => {
       if (pushedRef.current) pop();
@@ -361,7 +389,10 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   }, []);
 
   /* ---- what the screens draw ---- */
+  // where briefs were left in this visit (read when the cover is drawn again after a brief closes)
+  const places = readPlaces();
   const readKeys = useMemo(() => new Set(record.keys), [record.keys]);
+  readRef.current = readKeys;
   const states: FieldState[] = fields.map((f) =>
     f.date === null
       ? 'none'
@@ -390,32 +421,19 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     return open.length > 0 ? { videos, seconds, readMin } : null;
   }, [open, pages]);
 
-  const goCover = useCallback(
+  const turnTo = useCallback(
     (field: EditionField): void => {
       const i = open.findIndex((f) => f.cell === field.cell);
       if (i < 0) return;
-      how.current = 'index';
+      how.current = 'turn';
+      glide.current = true;
       jump.current = i;
       show(i);
-      setTab('cover');
     },
     [open, show]
   );
 
   const onRead = useCallback((f: EditionField): void => openArticle(f, 'button'), [openArticle]);
-  const onVideo = useCallback(
-    (f: EditionField, r: EvidenceRow): void => {
-      void postUsageEvent({
-        kind: 'evidence_open',
-        cell: f.cell,
-        date: f.date!,
-        video_id: r.videoId,
-        value: 'home',
-      });
-      openArticle(f, 'evidence', { videoId: r.videoId, t: r.ticks[0] ?? 0 });
-    },
-    [openArticle]
-  );
   const onShare = useCallback((f: EditionField): void => void share(f), [share]);
   const onSave = useCallback(
     (f: EditionField, to: boolean): void => {
@@ -501,14 +519,9 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
       <main id="main-content" className="ed-frame">
         <div className="ed-tab" hidden={tab !== 'cover'} data-testid="ed-tab-cover">
           <div className="ed-head">
-            <div className="ed-cover-field">
-              <b className="ed-num">{now?.no ?? ''}</b>
-              <strong>{now?.title ?? ''}</strong>
-              <span className="ed-num">/ {String(fields.length).padStart(2, '0')}</span>
-            </div>
             <span className="ed-brand">insighta</span>
+            <span className="ed-head-meta">{shortDate(p.today)}</span>
           </div>
-          <Segments states={coverStates} />
           {open.length === 0 ? (
             <div className="ed-wait">아직 준비된 브리프가 없습니다</div>
           ) : (
@@ -517,16 +530,26 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 <Cover
                   key={f.cell}
                   field={f}
+                  today={p.today}
                   page={pages[briefKey(f.cell, f.date!)]}
+                  read={readKeys.has(briefKey(f.cell, f.date!))}
+                  partway={briefKey(f.cell, f.date!) in places}
                   saved={isSaved(f)}
                   onRead={onRead}
-                  onVideo={onVideo}
                   onShare={onShare}
                   onSave={onSave}
                 />
               ))}
             </div>
           )}
+          {open.length > 1 ? (
+            <Turn
+              states={coverStates}
+              prev={open[at - 1] ?? null}
+              next={open[at + 1] ?? null}
+              onGo={turnTo}
+            />
+          ) : null}
         </div>
         <div className="ed-tab" hidden={tab !== 'index'}>
           <IndexScreen
@@ -535,10 +558,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             today={p.today}
             readCount={readCount}
             openCount={open.length}
-            videoCount={(f) =>
-              f.date ? (pages[briefKey(f.cell, f.date)]?.videos.length ?? null) : null
-            }
-            onOpen={goCover}
+            onOpen={(f) => openArticle(f, 'index')}
             onEnd={() => push({ kind: 'end' })}
           />
         </div>
@@ -546,7 +566,6 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
           <SavedScreen
             rows={savedRows}
             loading={!savesRead}
-            today={p.today}
             onOpen={(r) => {
               const f = fields.find((x) => x.cell === r.cell);
               if (f) openArticle({ ...f, date: r.date, headline: r.headline }, 'saved');
@@ -579,12 +598,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
           ))}
         </nav>
         {pushed ? (
-          <div
-            className="ed-push"
-            data-on={on ? '' : undefined}
-            data-paper={pushed.kind === 'article' ? '' : undefined}
-            data-testid="ed-push"
-          >
+          <div className="ed-push" data-on={on ? '' : undefined} data-testid="ed-push">
             {article && artField && events ? (
               <EditionArticle
                 key={artKey}
@@ -593,6 +607,9 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 failed={failed.has(artKey)}
                 startVideo={article.startVideo}
                 next={nextField}
+                saved={isSaved(artField)}
+                onSave={(to) => save(artField.cell, artField.date!, to)}
+                onShare={() => void share(artField)}
                 onBack={back}
                 onRead={() => markRead(p.today, artField.cell, artField.date!, open.length)}
                 onNext={() => {
@@ -609,7 +626,6 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 readCount={readCount}
                 openCount={open.length}
                 totals={totals}
-                states={states}
                 onBack={back}
                 onContinue={() => {
                   const f = open.find((x) => !readKeys.has(briefKey(x.cell, x.date!)));

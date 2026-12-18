@@ -155,6 +155,25 @@ export function citedPlaces(rows: readonly EvidenceRow[]): number {
   return rows.reduce((a, r) => a + (r.ticks.length || (r.sentences > 0 ? 1 : 0)), 0);
 }
 
+/** What a brief was made from and how long it reads; the videos' length only when every video has one. */
+export function factsOf(page: MorningPage): { videos: string; read: string } {
+  const total = videoSeconds(page);
+  return {
+    videos:
+      '영상 ' + page.videos.length + '편' + (total !== null ? ' · ' + minutesLabel(total) : ''),
+    read: readMinutes(page) + '분',
+  };
+}
+
+/** '문장 30개 모두 영상 출처가 있습니다' / '문장 30개 가운데 28개에 영상 출처가 있습니다'. */
+export function sourcedLine(page: MorningPage): string {
+  const c = sourcedCount(page);
+  if (c.sentences === 0) return '';
+  return c.sourced === c.sentences
+    ? '문장 ' + c.sentences + '개 모두 영상 출처가 있습니다'
+    : '문장 ' + c.sentences + '개 가운데 ' + c.sourced + '개에 영상 출처가 있습니다';
+}
+
 /** '2026-12-17' -> '12.17 목'. '' if not a date. */
 export function shortDate(day: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');

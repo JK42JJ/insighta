@@ -8,6 +8,7 @@ import {
   editionFields,
   emptyRecord,
   evidenceRows,
+  factsOf,
   fullDays,
   minutesLabel,
   parseRecord,
@@ -17,6 +18,7 @@ import {
   shiftDay,
   shortDate,
   sourcedCount,
+  sourcedLine,
   tickAt,
   videoSeconds,
   weekOf,
@@ -157,6 +159,23 @@ describe('evidenceRows', () => {
     const rows = evidenceRows(page());
     expect(citedPlaces(rows)).toBe(3);
     expect(sourcedCount(page())).toEqual({ sentences: 3, sourced: 2 });
+  });
+});
+
+describe('what a brief was made from', () => {
+  it('writes the videos, their length only when every video has one, and the reading time', () => {
+    expect(factsOf(page())).toEqual({ videos: '영상 3편', read: '1분' });
+    const all = page();
+    all.videos[2]!.duration_sec = 300;
+    expect(factsOf(all)).toEqual({ videos: '영상 3편 · 35분', read: '1분' });
+  });
+
+  it('says how many sentences carry a source', () => {
+    expect(sourcedLine(page())).toBe('문장 3개 가운데 2개에 영상 출처가 있습니다');
+    const all = page();
+    all.core[2]!.sources = [{ video_id: 'v3', t: 10 }];
+    expect(sourcedLine(all)).toBe('문장 3개 모두 영상 출처가 있습니다');
+    expect(sourcedLine(page({ core: [], note: [] }))).toBe('');
   });
 });
 

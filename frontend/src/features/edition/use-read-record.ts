@@ -45,3 +45,24 @@ export function useReadRecord(): ReadRecordView {
   }, []);
   return { record, markRead };
 }
+
+/** Where each brief was left (sessionStorage): opened again in the same visit, it is there again. */
+export const READ_PLACE_KEY = 'insighta-edition-place';
+export function readPlaces(): Record<string, number> {
+  try {
+    const v: unknown = JSON.parse(window.sessionStorage.getItem(READ_PLACE_KEY) ?? '{}');
+    return v && typeof v === 'object' ? (v as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+export function keepPlace(key: string, top: number): void {
+  try {
+    const all = readPlaces();
+    if (top > 0) all[key] = Math.round(top);
+    else delete all[key];
+    window.sessionStorage.setItem(READ_PLACE_KEY, JSON.stringify(all));
+  } catch {
+    /* no storage: the brief opens at its top */
+  }
+}

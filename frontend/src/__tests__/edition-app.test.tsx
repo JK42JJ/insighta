@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MorningHomePages, MorningPage } from '@/features/morning-cards/api';
 
 /*
- * The edition app (WO-2026-12-18-edition-app): what a reader sees and what is recorded, on stored
- * briefs. The YouTube player is replaced: it needs a browser.
+ * The edition app (WO-2026-12-18-edition-app, laid out again in WO-2026-12-19-edition-usability):
+ * what a reader sees and what is recorded, on stored briefs. The YouTube player is replaced: it
+ * needs a browser. Where things sit on the screen is checked in a browser (ux-scenarios).
  */
 
 const api = vi.hoisted(() => ({
@@ -34,7 +35,12 @@ vi.mock('@/features/morning-feed/SourcePlayer', () => ({
 }));
 
 import { EditionApp } from '@/features/edition/EditionApp';
-import { READ_RECORD_KEY } from '@/features/edition/use-read-record';
+import {
+  keepPlace,
+  READ_PLACE_KEY,
+  READ_RECORD_KEY,
+  readPlaces,
+} from '@/features/edition/use-read-record';
 import { createBriefCache } from '@/features/morning-feed/brief-cache';
 
 const TODAY = '2026-12-18';
@@ -113,6 +119,7 @@ const kinds = (name: string): unknown[][] => api.record.mock.calls.filter((c) =>
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState({}, '', '/morning-cards?view=watch');
   Object.values(api).forEach((f) => f.mockClear());
   api.fetchHeadlineSaves.mockResolvedValue([]);
@@ -125,42 +132,39 @@ describe('cover', () => {
     mount();
     await waitFor(() => expect(covers()).toHaveLength(2));
     expect(covers().map((c) => c.dataset.cell)).toEqual(['기술/개발', '건강/피트니스']);
-    expect(within(coverOf('기술/개발')).getByTestId('ed-headline')!.textContent).toContain(
+    expect(within(coverOf('기술/개발')).getByTestId('ed-headline').textContent).toContain(
       '기술 헤드라인'
     );
   });
 
-  it('shows the videos length against the reading time when every video has a length', async () => {
+  it('the headline comes before everything else of the brief, and there is no picture', async () => {
     mount();
     const cover = await waitFor(() => coverOf('기술/개발'));
-    expect(cover.querySelector('.ed-condense-from')!.textContent).toContain('영상 2편');
-    expect(cover.querySelector('.ed-condense-from')!.textContent).toContain('30분');
-    expect(cover.querySelector('.ed-condense-to')!.textContent).toContain('1분');
-    // the cited second sits on its bar: 300 of 600 s, on a bar half as long as the longest
-    const tick = cover.querySelector('.ed-row-bar u') as HTMLElement;
-    expect(tick.style.left).toBe('25%');
-    expect(cover.querySelector('.ed-stamp')!.textContent).toContain('3 / 3');
-  });
-
-  it('writes the number of videos, and no made-up minutes, when a length is missing', async () => {
-    mount();
-    const cover = await waitFor(() => {
-      const c = coverOf('건강/피트니스');
-      expect(c.querySelector('.ed-condense-to')).not.toBeNull();
-      return c;
-    });
-    await waitFor(() =>
-      expect(cover.querySelector('.ed-condense-from span')!.textContent).toContain('2편')
-    );
-    expect(cover.querySelector('.ed-condense-from')!.textContent).not.toContain('분');
-    expect(cover.querySelectorAll('.ed-row-bar u')).toHaveLength(0);
-    expect(cover.querySelector('.ed-row-bar em')!.textContent).toContain('인용 2문장');
-  });
-
-  it('holds no picture', async () => {
-    mount();
-    await waitFor(() => expect(covers()).toHaveLength(2));
+    const inner = cover.querySelector('.ed-page-in')!;
+    const order = [...inner.children].map((c) => c.className.split(' ')[0]);
+    expect(order).toEqual(['ed-kicker', 'ed-headline', 'ed-facts', 'ed-cta']);
     expect(screen.getByTestId('ed-tab-cover').querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('says what the brief was made from: the videos, their length when every one has it, the reading time', async () => {
+    mount();
+    const cover = await waitFor(() => coverOf('기술/개발'));
+    const facts = within(cover).getByTestId('ed-facts');
+    expect(facts.textContent).toContain('영상 2편 · 30분을 1분에 읽습니다.');
+    expect(facts.textContent).toContain('문장 3개 모두 영상 출처가 있습니다');
+  });
+
+  it('writes no made-up minutes when a video has no stored length', async () => {
+    mount();
+    const facts = await waitFor(() => within(coverOf('건강/피트니스')).getByTestId('ed-facts'));
+    expect(facts.querySelector('b')!.textContent).toBe('영상 2편');
+    expect(facts.textContent).toContain('영상 2편을 1분에 읽습니다.');
+  });
+
+  it('a brief of another day says when it came out', async () => {
+    mount();
+    const cover = await waitFor(() => coverOf('기술/개발'));
+    expect(cover.querySelector('.ed-kicker')!.textContent).toContain('12.17 목 발행');
   });
 
   it('draws nothing until the first cover has its brief', async () => {
@@ -189,6 +193,21 @@ describe('cover', () => {
     expect(kinds('headline_view')[0]![1]).toEqual({ cell: '기술/개발', seenDate: '2026-12-17' });
   });
 
+  it('names the next field under the cover and goes to it', async () => {
+    mount();
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    const next = screen.getByTestId('ed-turn-next');
+    expect(next.textContent).toContain('건강');
+    fireEvent.click(next);
+    expect(kinds('field_switch')[0]![1]).toMatchObject({
+      from: '기술/개발',
+      to: '건강/피트니스',
+      value: 'turn',
+    });
+    // at the last field there is no next
+    expect((screen.getByTestId('ed-turn-next') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('saves and unsaves a headline, and puts it back when the server refuses', async () => {
     mount();
     const cover = await waitFor(() => coverOf('기술/개발'));
@@ -204,9 +223,9 @@ describe('cover', () => {
     api.postHeadlineSave.mockRejectedValueOnce(new Error('no'));
     fireEvent.click(within(coverOf('기술/개발')).getByTestId('ed-save'));
     await waitFor(() =>
-      expect(
-        within(coverOf('기술/개발')).getByTestId('ed-save')!.getAttribute('aria-pressed')
-      ).toBe('true')
+      expect(within(coverOf('기술/개발')).getByTestId('ed-save').getAttribute('aria-pressed')).toBe(
+        'true'
+      )
     );
   });
 
@@ -215,15 +234,42 @@ describe('cover', () => {
     const cover = await waitFor(() => coverOf('기술/개발'));
     fireEvent.click(within(cover).getByTestId('ed-share'));
     await waitFor(() => expect(kinds('share')).toHaveLength(1));
-    const sent = api.shareToKakao.mock.calls[0]![0] as { url: string; headline: string };
+    const sent = (
+      api.shareToKakao.mock.calls[0] as unknown as [{ url: string; headline: string }]
+    )[0];
     expect(sent.headline).toBe('기술 헤드라인');
     expect(sent.url).toContain('cell=' + encodeURIComponent('기술/개발'));
     expect(sent.url).toContain('date=2026-12-17');
     expect(kinds('share')[0]![1]).toMatchObject({ value: 'kakao' });
   });
+
+  it('a brief left part-way says so on its button, a read one too', async () => {
+    keepPlace('기술/개발|2026-12-17', 400);
+    window.localStorage.setItem(
+      READ_RECORD_KEY,
+      JSON.stringify({ keys: ['건강/피트니스|2026-12-17'], days: {} })
+    );
+    mount();
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    expect(within(coverOf('기술/개발')).getByTestId('ed-read').textContent).toBe('이어 읽기');
+    expect(within(coverOf('건강/피트니스')).getByTestId('ed-read').textContent).toBe('다시 읽기');
+  });
 });
 
-describe('article', () => {
+describe('where a brief was left', () => {
+  it('is kept per brief for the visit and dropped at the top or the end', () => {
+    expect(readPlaces()).toEqual({});
+    keepPlace('a|2026-12-17', 321.6);
+    keepPlace('b|2026-12-17', 10);
+    expect(readPlaces()).toEqual({ 'a|2026-12-17': 322, 'b|2026-12-17': 10 });
+    keepPlace('a|2026-12-17', 0);
+    expect(readPlaces()).toEqual({ 'b|2026-12-17': 10 });
+    window.sessionStorage.setItem(READ_PLACE_KEY, 'not json');
+    expect(readPlaces()).toEqual({});
+  });
+});
+
+describe('brief', () => {
   const openFirst = async (): Promise<HTMLElement> => {
     mount();
     const cover = await waitFor(() => coverOf('기술/개발'));
@@ -231,7 +277,7 @@ describe('article', () => {
     return waitFor(() => screen.getByTestId('ed-article'));
   };
 
-  it('opens with the brief, records the opening and puts a source chip after each sentence', async () => {
+  it('opens with the text, records the opening and marks each source with its video number only', async () => {
     const art = await openFirst();
     expect(api.postUsageEvent).toHaveBeenCalledWith({
       kind: 'brief_open',
@@ -239,34 +285,46 @@ describe('article', () => {
       date: '2026-12-17',
     });
     expect(kinds('headline_select')[0]![1]).toMatchObject({ value: 'button' });
-    const chips = [...art.querySelectorAll('.ed-cite')].map((c) => c.textContent);
-    // a second in the video is written; a source without one is the video's number alone
-    expect(chips).toEqual(['1 ▸ 5:00', '2', '1 ▸ 5:40']);
-    expect(within(art).getByText('덧붙임')).toBeTruthy();
-    expect(within(art).getByTestId('ed-ledger')!.textContent).toContain(
-      '문장 3개에 모두 영상 출처'
+    // the number of the video, no time in the text
+    expect([...art.querySelectorAll('.ed-ref')].map((c) => c.textContent)).toEqual(['1', '2', '1']);
+    expect(art.querySelector('.ed-art-kicker')!.textContent).toContain('읽기 1분');
+    expect(within(art).getByTestId('ed-art-hint').textContent).toContain(
+      '영상 2편에서 나온 글입니다'
     );
+    expect(within(art).getByText('덧붙임')).toBeTruthy();
+    const sources = within(art).getByTestId('ed-sources');
+    expect(sources.textContent).toContain('근거 영상 2편');
+    expect(sources.textContent).toContain('문장 3개 모두 영상 출처가 있습니다');
+    // the text comes before the reaction, the next brief and the sources
+    const kids = [...art.querySelector('.ed-art-body')!.children].map(
+      (c) => c.getAttribute('data-testid') ?? c.className.split(' ')[0]
+    );
+    expect(kids.slice(-3)).toEqual(['ed-react', 'ed-next-card', 'ed-sources']);
   });
 
-  it('a chip docks the player at that second and marks the sentence', async () => {
+  it('a source mark docks the player at that second and marks the sentence', async () => {
     const art = await openFirst();
     expect(screen.queryByTestId('ed-dock')).toBeNull();
-    fireEvent.click(art.querySelectorAll('.ed-cite')[0]!);
+    fireEvent.click(art.querySelectorAll('.ed-ref')[0]!);
     const player = await waitFor(() => screen.getByTestId('player'));
     expect(player.getAttribute('data-video')).toBe('기술/개발1');
     expect(player.getAttribute('data-t')).toBe('300');
     expect(art.querySelector('.ed-sent[data-on]')!.textContent).toContain('첫 문장이다.');
-    expect(screen.getByTestId('ed-dock-at')!.textContent).toContain('1 ▸ 5:00 / 10:00');
+    expect(art.querySelectorAll('.ed-ref[data-on]')).toHaveLength(1);
+    expect(screen.getByTestId('ed-dock-at').textContent).toBe('영상 1 · 5:00 / 10:00 · 채널 하나');
     expect(kinds('sentence_tap')[0]![1]).toMatchObject({
       cell: '기술/개발',
       videoId: '기술/개발1',
       value: 'body',
     });
+    fireEvent.click(screen.getByTestId('ed-dock-close'));
+    expect(screen.queryByTestId('ed-dock')).toBeNull();
+    expect(art.querySelector('.ed-sent[data-on]')).toBeNull();
   });
 
   it('the video view uses the same player and lists the parts the brief uses', async () => {
     const art = await openFirst();
-    fireEvent.click(art.querySelectorAll('.ed-cite')[0]!);
+    fireEvent.click(art.querySelectorAll('.ed-ref')[0]!);
     await waitFor(() => screen.getByTestId('player'));
     fireEvent.click(screen.getByTestId('ed-dock-mode'));
     const video = await waitFor(() => screen.getByTestId('ed-video'));
@@ -275,15 +333,14 @@ describe('article', () => {
     expect(parts.map((x) => x.querySelector('b')!.textContent)).toEqual(['5:00', '5:40']);
     expect(kinds('video_full')[0]![1]).toMatchObject({ videoId: '기술/개발1', value: 'dock' });
     fireEvent.click(parts[1]!);
-    await waitFor(() => expect(screen.getByTestId('player')!.getAttribute('data-t')).toBe('340'));
+    await waitFor(() => expect(screen.getByTestId('player').getAttribute('data-t')).toBe('340'));
     fireEvent.click(screen.getByTestId('ed-dock-close'));
     expect(screen.queryByTestId('ed-dock')).toBeNull();
   });
 
-  it('an evidence row on the cover opens the article in the video view at its second', async () => {
-    mount();
-    const cover = await waitFor(() => coverOf('기술/개발'));
-    fireEvent.click(cover.querySelectorAll('.ed-row')[0]!);
+  it('a video in the sources opens the video view at the first second the brief uses', async () => {
+    const art = await openFirst();
+    fireEvent.click(within(art).getAllByTestId('ed-src')[0]!);
     const player = await waitFor(() => screen.getByTestId('player'));
     expect(player.getAttribute('data-t')).toBe('300');
     expect(screen.getByTestId('ed-video')).toBeTruthy();
@@ -292,14 +349,14 @@ describe('article', () => {
       cell: '기술/개발',
       date: '2026-12-17',
       video_id: '기술/개발1',
-      value: 'home',
+      value: 'ledger',
     });
   });
 
   it('a reaction is stored once per choice', async () => {
     const art = await openFirst();
-    fireEvent.click(within(art).getByText('도움이 됐어요'));
-    fireEvent.click(within(art).getByText('도움이 됐어요'));
+    fireEvent.click(within(art).getByTestId('ed-react-yes'));
+    fireEvent.click(within(art).getByTestId('ed-react-yes'));
     expect(api.postBriefFeedback).toHaveBeenCalledTimes(1);
     expect(api.postBriefFeedback).toHaveBeenCalledWith({
       cell: '기술/개발',
@@ -309,10 +366,35 @@ describe('article', () => {
     expect(kinds('reaction')[0]![1]).toMatchObject({ value: 'useful' });
   });
 
+  it('back, save, share and the next brief are in the bar under the text', async () => {
+    await openFirst();
+    const bar = screen.getByTestId('ed-bar');
+    expect([...bar.querySelectorAll('button')].map((b) => b.getAttribute('data-testid'))).toEqual([
+      'ed-back',
+      'ed-art-save',
+      'ed-art-share',
+      'ed-next',
+    ]);
+    fireEvent.click(within(bar).getByTestId('ed-art-save'));
+    expect(api.postHeadlineSave).toHaveBeenCalledWith({
+      cell: '기술/개발',
+      date: '2026-12-17',
+      on: true,
+    });
+    expect(within(bar).getByTestId('ed-art-save').getAttribute('aria-pressed')).toBe('true');
+    // the cover under it shows the same
+    expect(within(coverOf('기술/개발')).getByTestId('ed-save').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+    fireEvent.click(within(bar).getByTestId('ed-art-share'));
+    await waitFor(() => expect(api.shareToKakao).toHaveBeenCalledTimes(1));
+  });
+
   it('the next brief is the next one not read; after the last, the end shows every field read', async () => {
-    const art = await openFirst();
-    expect(within(art).getByTestId('ed-next')!.textContent).toContain('건강 헤드라인');
-    fireEvent.click(within(art).getByTestId('ed-next'));
+    await openFirst();
+    expect(screen.getByTestId('ed-next').textContent).toContain('건강');
+    expect(screen.getByTestId('ed-next-card').textContent).toContain('건강 헤드라인');
+    fireEvent.click(screen.getByTestId('ed-next'));
     await waitFor(() =>
       expect(screen.getByTestId('ed-article').querySelector('h2')!.textContent).toContain(
         '건강 헤드라인'
@@ -320,17 +402,21 @@ describe('article', () => {
     );
     const rec = JSON.parse(window.localStorage.getItem(READ_RECORD_KEY)!) as { keys: string[] };
     expect(rec.keys).toEqual(['기술/개발|2026-12-17']);
-    fireEvent.click(within(screen.getByTestId('ed-article')).getByTestId('ed-next'));
+    expect(screen.getByTestId('ed-next').textContent).toContain('오늘 판 끝');
+    fireEvent.click(screen.getByTestId('ed-next'));
     const end = await waitFor(() => screen.getByTestId('ed-end'));
-    expect(end.querySelector('.ed-end-big b')!.textContent).toContain('2/2');
+    expect(end.querySelector('.ed-end-big b')!.textContent!.replace(/\s/g, '')).toBe('2/2');
     expect(end.textContent).toContain('오늘 판을 다 읽었습니다');
     // the lengths together are written only when every brief has them: 건강 has none
-    expect(end.querySelector('.ed-end-sum')!.textContent).toContain('영상 4편');
-    expect(end.querySelector('.ed-end-sum div')!.textContent).not.toContain('분');
+    expect(within(end).getByTestId('ed-end-sum').querySelector('b')!.textContent).toBe('영상 4편');
   });
 
-  it('the browser back closes the article', async () => {
+  it('leaving a brief shows the cover of the first field not read yet', async () => {
     await openFirst();
+    fireEvent.click(screen.getByTestId('ed-next')); // 기술 is read, 건강 is open
+    await waitFor(() =>
+      expect(screen.getByTestId('ed-article').querySelector('h2')!.textContent).toContain('건강')
+    );
     vi.useFakeTimers();
     try {
       act(() => {
@@ -343,6 +429,8 @@ describe('article', () => {
       vi.useRealTimers();
     }
     expect(screen.queryByTestId('ed-push')).toBeNull();
+    const moves = kinds('field_switch').map((c) => c[1] as { to: string; value: string });
+    expect(moves[moves.length - 1]).toMatchObject({ to: '건강/피트니스', value: 'next' });
   });
 
   it('a brief that cannot be read says so', async () => {
@@ -352,15 +440,13 @@ describe('article', () => {
     const cover = await waitFor(() => coverOf('건강/피트니스'));
     fireEvent.click(within(cover).getByTestId('ed-read'));
     await waitFor(() =>
-      expect(screen.getByTestId('ed-article')!.textContent).toContain(
-        '브리프를 불러오지 못했습니다'
-      )
+      expect(screen.getByTestId('ed-article').textContent).toContain('브리프를 불러오지 못했습니다')
     );
   });
 });
 
 describe('index, saved and profile', () => {
-  it('the index lists every field, marks what was read and opens a cover', async () => {
+  it('the index lists every field, marks what was read and opens the brief itself', async () => {
     window.localStorage.setItem(
       READ_RECORD_KEY,
       JSON.stringify({ keys: ['기술/개발|2026-12-17'], days: {} })
@@ -372,14 +458,15 @@ describe('index, saved and profile', () => {
     expect(rows.map((r) => r.dataset.s)).toEqual(['read', 'now', 'none']);
     expect((rows[2] as HTMLButtonElement).disabled).toBe(true);
     expect(rows[2]!.textContent).toContain('아직 브리프가 없습니다');
-    expect(screen.getByText('1 / 2 읽음 →')).toBeTruthy();
+    expect(screen.getByText('1 / 2 읽음')).toBeTruthy();
     fireEvent.click(rows[0]!);
-    expect(screen.getByTestId('ed-tab-cover')!.hasAttribute('hidden')).toBe(false);
-    expect(kinds('field_switch')[0]![1]).toMatchObject({
-      from: '건강/피트니스',
-      to: '기술/개발',
-      value: 'index',
-    });
+    await waitFor(() =>
+      expect(screen.getByTestId('ed-article').querySelector('h2')!.textContent).toContain(
+        '기술 헤드라인'
+      )
+    );
+    const picks = kinds('headline_select').map((c) => c[1] as { value: string });
+    expect(picks[picks.length - 1]).toMatchObject({ cell: '기술/개발', value: 'index' });
   });
 
   it('the saved list shows the saved headlines and takes one off', async () => {
@@ -412,7 +499,8 @@ describe('index, saved and profile', () => {
     const me = screen.getByTestId('ed-me');
     expect(me.textContent).toContain('참여자');
     expect(me.textContent).toContain('p@example.com');
-    expect(me.textContent).toContain('1일 완독');
+    expect(me.textContent).toContain('1일 모두 읽음');
+    expect(me.textContent).toContain('이 기기에서 읽은 것만 셉니다');
     expect(me.querySelector('.ed-stats')!.textContent).toContain('2 편');
     fireEvent.click(within(me).getByText('로그아웃'));
     expect(logout).toHaveBeenCalledTimes(1);
