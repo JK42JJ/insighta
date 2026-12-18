@@ -51,7 +51,7 @@ restated:
 - [x] 2 article, docked player, video view, ledger, next brief
 - [x] 3 edition end, saved, profile
 - [x] 4 wiring into the route, events, tests
-- [ ] 5 stg deploy, measure criteria 2-5, fix, repeat
+- [x] 5 stg deploy, measure criteria 2-5, fix, repeat
 
 ## Found while building (2026-12-18)
 
@@ -61,3 +61,19 @@ restated:
   pipeline change (not part of this order).
 - The fixture route `/morning-cards?fixture=1&view=edition` runs the app on the 12-17 stg briefs
   without a sign-in (`slow=`, `only=`, `lengths=1`).
+
+## Measured on stg (2026-12-18, commit 51387597, build index-WFD92x47.js)
+
+- Deploy run 50325359105: all jobs green; staging E2E 12 passed, including
+  `tests/stg/edition.spec.ts` and the earlier screens' spec at `?view=classic`.
+- Signed-in Playwright run (headless Chromium, DPR 3): 8 covers from the real API; no picture on
+  the cover; CLS 0.0022 on first load (the boot screen's line, before the app) and 0 inside the
+  article; article stills drawn 7 ms after opening, frames never resized; the dock shows a still
+  at once and the real player comes up over it; one iframe for article and video view; layout
+  clean at 320x568, 360x640, 375x667, 390x844, 430x932 on all 8 covers; 0 page errors.
+- Fixture run on a 4x slowed CPU: 166 frames while swiping covers, none over 34 ms, no long task.
+
+Not verified: a real iPhone or Android phone; the video picture itself (headless Chromium does not
+decode it); criterion 5 was measured on the fixture route, not on stg.
+
+Open: `duration_sec` gaps (see above); the persona-add UI of PR #1815 is not in the profile yet.
