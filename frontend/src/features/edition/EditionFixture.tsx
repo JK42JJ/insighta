@@ -65,10 +65,12 @@ export function EditionFixture(p: {
               setOwn((all) => [...all, { value, label }]);
               setPicked(value);
               window.history.back();
+              return Promise.resolve('ok' as const);
             },
             onRemove: (value) => {
               setOwn((all) => all.filter((o) => o.value !== value));
               setPicked((was) => (was === value ? 'general' : was));
+              return Promise.resolve('ok' as const);
             },
           },
         };

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -25,7 +25,9 @@ import {
   briefPersonaOptions,
   useBriefPersona,
   userPersonaSources,
+  type BriefPersonaResult,
 } from '@/features/morning-feed/brief-persona';
+import { MorningCardsApiError } from '@/features/morning-cards/api';
 import { AccountSheet } from '@/features/morning-feed/watch-r3-screens';
 
 const ACCOUNT = { name: '참여자', email: 'p@example.com', onLogout: () => undefined };
@@ -260,5 +262,86 @@ describe('adding a persona of their own (2026-12-18)', () => {
 
   it('userPersonaSources leaves the general cells out', () => {
     expect(userPersonaSources({ a: 'general', b: 'company' })).toEqual({ b: 'company' });
+  });
+});
+
+/*
+ * 2026-12-19: an add or a removal that failed said nothing; the screen could not tell the reader.
+ * The handlers now answer with how it ended.
+ */
+describe('brief persona: how an add or a removal ended', () => {
+  const view = async () => {
+    fetchPersona.mockResolvedValue({
+      persona: 'general',
+      offered: true,
+      custom: customDto([{ value: 'u-00000000aa', label: '하나' }]),
+    });
+    const hook = renderHook(() => useBriefPersona(() => undefined));
+    await waitFor(() => expect(hook.result.current?.custom).toBeTruthy());
+    return hook;
+  };
+
+  it('a stored persona answers ok; a refusal answers with its reason and frees the sheet', async () => {
+    const hook = await view();
+    postOwn.mockResolvedValue({
+      option: { value: 'u-0123456789', label: '둘', description: '' },
+      own: { value: 'u-0123456789', label: '둘', sources: {} },
+    });
+    putPersona.mockResolvedValue({ persona: 'u-0123456789', offered: true });
+    let got: BriefPersonaResult | undefined;
+    await act(async () => {
+      got = await hook.result.current?.custom?.onAdd('둘', {});
+    });
+    expect(got).toBe('ok');
+  });
+
+  it.each([
+    [409, 'limit'],
+    [400, 'invalid'],
+    [500, 'failed'],
+  ] as const)('an add the server answers with %i ends as %s', async (status, result) => {
+    const hook = await view();
+    postOwn.mockRejectedValue(new MorningCardsApiError('refused', status));
+    let got: BriefPersonaResult | undefined;
+    await act(async () => {
+      got = await hook.result.current?.custom?.onAdd('둘', {});
+    });
+    expect(got).toBe(result);
+    expect(hook.result.current?.busy).toBe(false);
+    expect(putPersona).not.toHaveBeenCalled();
+  });
+
+  it('a removal that is not the reader’s ends as gone; a network failure as failed', async () => {
+    const hook = await view();
+    deleteOwn.mockRejectedValueOnce(new MorningCardsApiError('none', 404));
+    let got: BriefPersonaResult | undefined;
+    await act(async () => {
+      got = await hook.result.current?.custom?.onRemove('u-00000000aa');
+    });
+    expect(got).toBe('gone');
+    deleteOwn.mockRejectedValueOnce(new TypeError('offline'));
+    await act(async () => {
+      got = await hook.result.current?.custom?.onRemove('u-00000000aa');
+    });
+    expect(got).toBe('failed');
+    expect(hook.result.current?.custom?.own).toHaveLength(1);
+  });
+
+  it('a second change while one is being stored answers busy and sends nothing', async () => {
+    const hook = await view();
+    let release: (v: never) => void = () => undefined;
+    postOwn.mockReturnValue(new Promise<never>((_, reject) => (release = reject)));
+    let first: Promise<BriefPersonaResult> | undefined;
+    let second: BriefPersonaResult | undefined;
+    await act(async () => {
+      first = hook.result.current?.custom?.onAdd('둘', {});
+      second = await hook.result.current?.custom?.onAdd('셋', {});
+    });
+    expect(second).toBe('busy');
+    expect(postOwn).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      release(new Error('x') as never);
+      await first;
+    });
   });
 });

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   deleteBriefUserPersona,
   fetchBriefPersona,
+  MorningCardsApiError,
   postBriefUserPersona,
   postUsageEvent,
   putBriefPersona,
@@ -94,10 +95,31 @@ export interface BriefPersonaCustomView {
   sources: ReadonlyArray<BriefPersonaOption>;
   /** The personas the reader added (value and name). */
   own: ReadonlyArray<{ value: BriefPersona; label: string }>;
-  /** Stores a new persona, reads with it and reloads. A failure leaves the sheet as it was. */
-  onAdd: (label: string, sources: Record<string, BriefPersona>) => void;
+  /** Stores a new persona, reads with it and reloads. A failure leaves the sheet as it was and says why. */
+  onAdd: (label: string, sources: Record<string, BriefPersona>) => Promise<BriefPersonaResult>;
   /** Removes one of the reader's; when it was the one read with, the watch screen reloads. */
-  onRemove: (persona: BriefPersona) => void;
+  onRemove: (persona: BriefPersona) => Promise<BriefPersonaResult>;
+}
+
+/**
+ * How an add or a removal ended, so a screen can say it instead of failing without a word.
+ * busy = another change is still being stored; limit = the reader has as many as allowed (409);
+ * invalid = the server refused the name or the sources (400); gone = not one of the reader's (404);
+ * failed = anything else (network, 5xx).
+ */
+export type BriefPersonaResult = 'ok' | 'busy' | 'limit' | 'invalid' | 'gone' | 'failed';
+
+const RESULT_OF_STATUS: Readonly<Record<number, BriefPersonaResult>> = {
+  400: 'invalid',
+  404: 'gone',
+  409: 'limit',
+};
+
+/** The result a failed request stands for. */
+export function briefPersonaFailure(error: unknown): BriefPersonaResult {
+  return error instanceof MorningCardsApiError
+    ? (RESULT_OF_STATUS[error.statusCode] ?? 'failed')
+    : 'failed';
 }
 
 /** What is sent for a new persona: the cells that read something other than general. */
@@ -172,24 +194,32 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
           sources: custom.sources,
           own: custom.own.map((p) => ({ value: p.value, label: p.label })),
           onAdd: (label, sources) => {
-            if (!begin()) return;
-            postBriefUserPersona(label, sources)
+            if (!begin()) return Promise.resolve<BriefPersonaResult>('busy');
+            return postBriefUserPersona(label, sources)
               .then((added) => store(added.option.value))
-              .catch(end);
+              .then((): BriefPersonaResult => 'ok')
+              .catch((error: unknown) => {
+                end();
+                return briefPersonaFailure(error);
+              });
           },
           onRemove: (persona) => {
-            if (!begin()) return;
-            deleteBriefUserPersona(persona)
-              .then(() => {
+            if (!begin()) return Promise.resolve<BriefPersonaResult>('busy');
+            return deleteBriefUserPersona(persona)
+              .then((): BriefPersonaResult => {
                 if (persona === value) {
                   reload();
-                  return;
+                  return 'ok';
                 }
                 setOptions((all) => all.filter((o) => o.value !== persona));
                 setCustom((c) => (c ? { ...c, own: c.own.filter((p) => p.value !== persona) } : c));
                 end();
+                return 'ok';
               })
-              .catch(end);
+              .catch((error: unknown) => {
+                end();
+                return briefPersonaFailure(error);
+              });
           },
         }
       : undefined,
