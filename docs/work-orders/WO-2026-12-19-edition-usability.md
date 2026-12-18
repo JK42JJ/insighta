@@ -110,3 +110,19 @@ brief; a brief reopened at its top.
 - The persona-add form of PR #1815 is not in the edition profile yet (the profile lists the
   server's options, the reader's own included).
 - T129 result; the share of videos with a length after the 12-19 17:05 run.
+
+## 2026-12-19 02:10 stg (commit 9f353bc3, build index-BeQs-MtU.js)
+
+- Deploy run 50341835326 green; staging E2E 12 passed (edition spec included); `ed-stg` all pass
+  (CLS 0, stills drawn 2 ms after a brief opens, the played sentence 14 px under the player).
+- `ux-scenarios` on stg with a real sign-in: 1 finding, a source mark whose touch area was 31 px
+  wide (two marks side by side shared the room). Fixed: paired marks stand 26 px apart, every
+  mark is touched over at least 44x47 px. All 132 marks of the eight fixture briefs measured:
+  smallest touch area 44x47, none starts a line by itself (the last word and its marks are kept
+  on one line; 5 did before), 3 pairs of touch areas overlap (marks of two short sentences next
+  to each other).
+- Video lengths on stg: T129 failed (the agent cannot read outside its clone). Done instead with
+  the runner's republish of the published pages, which rebuilds a page from its stored spec and
+  attaches the video fields again (now from the pool, R880): T130 one field first (12-19 health,
+  1 of 6 -> 6 of 6, headline unchanged), then T131 (12-19) and T132 (12-17). Outbox: 33/33 and
+  41/41 videos with a length; stg serves all eight briefs with every length.

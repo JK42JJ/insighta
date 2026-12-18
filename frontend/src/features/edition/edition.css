@@ -560,6 +560,9 @@ button.ed-head-meta {
   box-shadow: 0 0 0 3px var(--ed-mark);
   border-radius: 1px;
 }
+.ed-keep {
+  white-space: nowrap;
+}
 /* a source: the video's number at note size; what is touched is 44 px */
 .ed-ref {
   position: relative;
@@ -580,12 +583,15 @@ button.ed-head-meta {
   top: -18px;
   bottom: -18px;
 }
-/* two marks side by side share the room between them */
+/* two marks side by side stand a little apart and share the room between them */
+.ed-ref + .ed-ref {
+  margin-left: 26px;
+}
 .ed-ref:has(+ .ed-ref)::after {
-  right: -2px;
+  right: -15px;
 }
 .ed-ref + .ed-ref::after {
-  left: -2px;
+  left: -15px;
 }
 .ed-ref[data-on] {
   text-decoration: underline;

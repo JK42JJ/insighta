@@ -452,33 +452,43 @@ function videosOf(s: BriefSentence): Array<{ videoId: string; t: number }> {
 const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
   const para = (q: BriefParagraph, from: 'body' | 'note'): JSX.Element => (
     <p key={q.index} className="ed-para" data-para={q.index}>
-      {q.sentences.map((s, k) => (
-        <span key={s.id}>
-          <span className="ed-sent" data-sid={s.id} data-on={p.onSid === s.id ? '' : undefined}>
-            {s.text}
+      {q.sentences.map((s, k) => {
+        // a paragraph's own sources are drawn once, after its last sentence
+        const marks =
+          s.scope === 'sentence' || k === q.sentences.length - 1
+            ? videosOf(s).filter((src) => p.numberOf.has(src.videoId))
+            : [];
+        // the last word and the marks are kept on one line: a mark never starts a line by itself
+        const cut = marks.length > 0 ? s.text.lastIndexOf(' ') + 1 : s.text.length;
+        return (
+          <span key={s.id}>
+            <span className="ed-sent" data-sid={s.id} data-on={p.onSid === s.id ? '' : undefined}>
+              {s.text.slice(0, cut)}
+              {marks.length > 0 ? (
+                <span className="ed-keep">
+                  {s.text.slice(cut)}
+                  {marks.map((src) => {
+                    const n = p.numberOf.get(src.videoId)!;
+                    return (
+                      <button
+                        key={src.videoId}
+                        type="button"
+                        className="ed-ref ed-num"
+                        data-testid="ed-ref"
+                        data-on={p.onSid === s.id && p.onVideo === src.videoId ? '' : undefined}
+                        title={'영상 ' + n + (src.t > 0 ? ' ' + clock(src.t) : '') + ' 재생'}
+                        onClick={() => p.onRef(s, src.videoId, src.t, from)}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </span>
+              ) : null}
+            </span>{' '}
           </span>
-          {/* a paragraph's own sources are drawn once, after its last sentence */}
-          {s.scope === 'sentence' || k === q.sentences.length - 1
-            ? videosOf(s).map((src) => {
-                const n = p.numberOf.get(src.videoId);
-                if (n === undefined) return null;
-                return (
-                  <button
-                    key={src.videoId}
-                    type="button"
-                    className="ed-ref ed-num"
-                    data-testid="ed-ref"
-                    data-on={p.onSid === s.id && p.onVideo === src.videoId ? '' : undefined}
-                    title={'영상 ' + n + (src.t > 0 ? ' ' + clock(src.t) : '') + ' 재생'}
-                    onClick={() => p.onRef(s, src.videoId, src.t, from)}
-                  >
-                    {n}
-                  </button>
-                );
-              })
-            : null}{' '}
-        </span>
-      ))}
+        );
+      })}
     </p>
   );
   return (
