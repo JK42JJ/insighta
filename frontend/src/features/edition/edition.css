@@ -20,8 +20,11 @@
   --ed-paper-seal: #b8340a;
   --ed-paper-mark: #ffe3d6;
   --ed-clear: transparent;
-  --ed-sans: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', system-ui, sans-serif;
-  --ed-mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  /* families a phone already has; no family the app loads from the web is named, so a font
+     arriving for another screen never redraws this text */
+  --ed-sans:
+    -apple-system, 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Malgun Gothic', system-ui, sans-serif;
+  --ed-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Droid Sans Mono', monospace;
   --ed-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ed-move: 260ms;
   --ed-side: 22px;

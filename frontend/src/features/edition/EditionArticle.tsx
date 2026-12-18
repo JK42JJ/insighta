@@ -478,10 +478,20 @@ function Reaction(p: {
   };
   return (
     <div className="ed-react" role="group" aria-label="이 브리프는 어땠나요">
-      <button type="button" aria-pressed={v === 'useful'} onClick={() => pick('useful')}>
+      <button
+        type="button"
+        data-testid="ed-react-yes"
+        aria-pressed={v === 'useful'}
+        onClick={() => pick('useful')}
+      >
         도움이 됐어요
       </button>
-      <button type="button" aria-pressed={v === 'not_useful'} onClick={() => pick('not_useful')}>
+      <button
+        type="button"
+        data-testid="ed-react-no"
+        aria-pressed={v === 'not_useful'}
+        onClick={() => pick('not_useful')}
+      >
         별로예요
       </button>
     </div>
