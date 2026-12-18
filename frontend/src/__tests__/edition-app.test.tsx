@@ -42,6 +42,7 @@ import {
   readPlaces,
 } from '@/features/edition/use-read-record';
 import { createBriefCache } from '@/features/morning-feed/brief-cache';
+import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
 
 const TODAY = '2026-12-18';
 const CELLS = [
@@ -87,7 +88,12 @@ const brief = (domain: string, headline: string, withLengths: boolean): MorningP
 const TECH = brief('기술/개발', '기술 헤드라인', true);
 const HEALTH = brief('건강/피트니스', '건강 헤드라인', false);
 
-function mount(over: { read?: (cell: string, date: string) => Promise<MorningPage | null> } = {}) {
+function mount(
+  over: {
+    read?: (cell: string, date: string) => Promise<MorningPage | null>;
+    persona?: BriefPersonaView;
+  } = {}
+) {
   const home: MorningHomePages = {
     current: TECH,
     lastDomain: TECH.domain,
@@ -108,6 +114,7 @@ function mount(over: { read?: (cell: string, date: string) => Promise<MorningPag
       today={TODAY}
       account={{ name: '참여자', email: 'p@example.com', onLogout: logout }}
       cache={createBriefCache(read)}
+      persona={over.persona}
     />
   );
   return { ...view, logout };
@@ -504,5 +511,134 @@ describe('index, saved and profile', () => {
     expect(me.querySelector('.ed-stats')!.textContent).toContain('2 편');
     fireEvent.click(within(me).getByText('로그아웃'));
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a persona of the reader, made by the reader', () => {
+  const view = (own: Array<{ value: string; label: string }>, max = 3) => {
+    const onAdd = vi.fn();
+    const onRemove = vi.fn();
+    const onPick = vi.fn();
+    const persona: BriefPersonaView = {
+      value: 'general',
+      options: [...BRIEF_PERSONA_COPY.options, ...own.map((o) => ({ ...o, description: '' }))],
+      busy: false,
+      onPick,
+      custom: {
+        canAdd: own.length < max,
+        max,
+        left: max - own.length,
+        labelMax: 20,
+        cells: ['기술·개발', '비즈니스', '학습'],
+        sources: BRIEF_PERSONA_COPY.options,
+        own,
+        onAdd,
+        onRemove,
+      },
+    };
+    return { persona, onAdd, onRemove, onPick };
+  };
+  const openProfile = async (): Promise<HTMLElement> => {
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    fireEvent.click(screen.getByTestId('ed-nav-me'));
+    return screen.getByTestId('ed-me');
+  };
+
+  it('lists the personas the server gives and picks one', async () => {
+    const v = view([{ value: 'u-1', label: '내 조합' }]);
+    mount({ persona: v.persona });
+    const me = await openProfile();
+    const rows = [...within(me).getByTestId('ed-personas').querySelectorAll('.ed-opt')];
+    expect(rows.map((r) => r.querySelector('strong')!.textContent)).toEqual([
+      '일반',
+      '독립해서 일하기',
+      '회사에서 일하기',
+      '내 조합',
+    ]);
+    expect(rows[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(rows[3]!.textContent).toContain('내가 만든 맞춤');
+    fireEvent.click(rows[3]!);
+    expect(v.onPick).toHaveBeenCalledWith('u-1');
+  });
+
+  it('makes one on its own screen: a name is needed, only the changed fields are sent', async () => {
+    const v = view([]);
+    mount({ persona: v.persona });
+    const me = await openProfile();
+    expect(within(me).getByTestId('ed-persona-add').textContent).toContain(
+      '3개 더 만들 수 있습니다'
+    );
+    fireEvent.click(within(me).getByTestId('ed-persona-add'));
+    const form = await waitFor(() => screen.getByTestId('ed-persona-form'));
+    const save = screen.getByTestId('ed-persona-save') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(screen.getByTestId('ed-persona-count').textContent).toBe('모든 분야 일반');
+    // every field starts on 일반
+    expect(
+      [...form.querySelectorAll('.ed-pf-field')].map(
+        (f) => f.querySelector('button[aria-pressed="true"]')!.textContent
+      )
+    ).toEqual(['일반', '일반', '일반']);
+    fireEvent.click(screen.getByTestId('ed-persona-비즈니스-independent'));
+    fireEvent.click(screen.getByTestId('ed-persona-학습-company'));
+    fireEvent.click(screen.getByTestId('ed-persona-학습-general')); // changed back
+    expect(screen.getByTestId('ed-persona-count').textContent).toBe('1개 분야를 바꿨습니다');
+    fireEvent.click(save);
+    expect(v.onAdd).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId('ed-persona-name'), { target: { value: '  창업 준비 ' } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(v.onAdd).toHaveBeenCalledWith('창업 준비', { 비즈니스: 'independent' });
+  });
+
+  it('the done key of the keyboard makes it too', async () => {
+    const v = view([]);
+    mount({ persona: v.persona });
+    const me = await openProfile();
+    fireEvent.click(within(me).getByTestId('ed-persona-add'));
+    const form = await waitFor(() => screen.getByTestId('ed-persona-form'));
+    fireEvent.change(screen.getByTestId('ed-persona-name'), { target: { value: '내 것' } });
+    fireEvent.submit(form);
+    expect(v.onAdd).toHaveBeenCalledWith('내 것', {});
+  });
+
+  it('removing asks once, and cancel is the button where the first touch was', async () => {
+    const v = view([{ value: 'u-1', label: '내 조합' }]);
+    mount({ persona: v.persona });
+    const me = await openProfile();
+    fireEvent.click(within(me).getByTestId('ed-persona-remove'));
+    expect(v.onRemove).not.toHaveBeenCalled();
+    const ask = me.querySelector('.ed-opt-ask')!;
+    // the last button of the row (where the finger is) cancels
+    expect([...ask.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['삭제', '취소']);
+    fireEvent.click(within(me).getByTestId('ed-persona-remove-no'));
+    expect(me.querySelector('.ed-opt-ask')).toBeNull();
+    expect(v.onRemove).not.toHaveBeenCalled();
+    fireEvent.click(within(me).getByTestId('ed-persona-remove'));
+    fireEvent.click(within(me).getByTestId('ed-persona-remove-yes'));
+    expect(v.onRemove).toHaveBeenCalledWith('u-1');
+  });
+
+  it('at the limit says how many there can be instead of the add row', async () => {
+    const v = view(
+      [
+        { value: 'u-1', label: '하나' },
+        { value: 'u-2', label: '둘' },
+      ],
+      2
+    );
+    mount({ persona: v.persona });
+    const me = await openProfile();
+    expect(within(me).queryByTestId('ed-persona-add')).toBeNull();
+    expect(within(me).getByTestId('ed-persona-full').textContent).toContain(
+      '맞춤은 2개까지 만들 수 있습니다'
+    );
+  });
+
+  it('without the setting from the server there is no persona section', async () => {
+    mount();
+    const me = await openProfile();
+    expect(within(me).queryByTestId('ed-personas')).toBeNull();
+    expect(within(me).queryByTestId('ed-persona-add')).toBeNull();
   });
 });

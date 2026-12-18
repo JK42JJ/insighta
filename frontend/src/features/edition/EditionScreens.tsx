@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { MorningPage } from '@/features/morning-cards/api';
 import {
@@ -394,8 +394,14 @@ export function MeScreen(p: {
   record: ReadRecord;
   today: string;
   extra?: ReactNode;
+  /** Opens the screen that makes a persona of the reader's own. */
+  onAddPersona: () => void;
   onLogout: () => void;
 }): JSX.Element {
+  /** The reader's own persona whose removal is being asked about. */
+  const [asking, setAsking] = useState<string | null>(null);
+  const custom = p.persona?.custom;
+  const own = new Set((custom?.own ?? []).map((o) => o.value));
   return (
     <div className="ed-scroll">
       <div className="ed-me" data-testid="ed-me">
@@ -407,25 +413,86 @@ export function MeScreen(p: {
           <>
             <div className="ed-sec">{BRIEF_PERSONA_COPY.title}</div>
             <p className="ed-sec-note">{BRIEF_PERSONA_COPY.note}</p>
-            <div className="ed-opts">
+            <div className="ed-opts" data-testid="ed-personas">
               {/* the server's list: the three shared ones, then the reader's own */}
               {p.persona.options.map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  className="ed-opt"
-                  aria-pressed={p.persona!.value === o.value}
-                  disabled={p.persona!.busy}
-                  onClick={() => p.persona!.onPick(o.value)}
-                >
-                  <span>
-                    <strong>{o.label}</strong>
-                    <small>{o.description}</small>
-                  </span>
-                  <i />
-                </button>
+                <div key={o.value} className="ed-opt-row">
+                  <button
+                    type="button"
+                    className="ed-opt"
+                    aria-pressed={p.persona!.value === o.value}
+                    disabled={p.persona!.busy}
+                    onClick={() => p.persona!.onPick(o.value)}
+                  >
+                    <i />
+                    <span>
+                      <strong>{o.label}</strong>
+                      <small>{own.has(o.value) ? '내가 만든 맞춤' : o.description}</small>
+                    </span>
+                  </button>
+                  {/* a removal is asked about once before it is done */}
+                  {own.has(o.value) && custom ? (
+                    asking === o.value ? (
+                      <span className="ed-opt-ask" role="group" aria-label={o.label + ' 삭제'}>
+                        {/* cancel sits where the finger already is: a double touch removes nothing */}
+                        <button
+                          type="button"
+                          className="ed-opt-del"
+                          data-testid="ed-persona-remove-yes"
+                          disabled={p.persona!.busy}
+                          onClick={() => {
+                            setAsking(null);
+                            custom.onRemove(o.value);
+                          }}
+                        >
+                          삭제
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="ed-persona-remove-no"
+                          onClick={() => setAsking(null)}
+                        >
+                          취소
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ed-opt-more"
+                        data-testid="ed-persona-remove"
+                        aria-label={o.label + ' 삭제'}
+                        onClick={() => setAsking(o.value)}
+                      >
+                        삭제
+                      </button>
+                    )
+                  ) : null}
+                </div>
               ))}
             </div>
+            {custom ? (
+              custom.canAdd ? (
+                <button
+                  type="button"
+                  className="ed-opt-add"
+                  data-testid="ed-persona-add"
+                  disabled={p.persona.busy}
+                  onClick={p.onAddPersona}
+                >
+                  <span>
+                    <strong>내 맞춤 만들기</strong>
+                    <small>
+                      분야마다 관점을 골라 섞습니다 · {custom.left}개 더 만들 수 있습니다
+                    </small>
+                  </span>
+                  <Chevron />
+                </button>
+              ) : (
+                <p className="ed-sec-note" data-testid="ed-persona-full">
+                  맞춤은 {custom.max}개까지 만들 수 있습니다. 하나를 지우면 새로 만들 수 있습니다.
+                </p>
+              )
+            ) : null}
           </>
         ) : null}
         <div className="ed-sec">내 기록</div>

@@ -1,15 +1,17 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { FeedApiCell, MorningHomePages, MorningPage } from '@/features/morning-cards/api';
 import { EditionApp } from '@/features/edition/EditionApp';
 import fixture from '@/features/edition/edition-fixture.json';
 import { createBriefCache } from '@/features/morning-feed/brief-cache';
+import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
 
 /*
  * The edition app on stored briefs, without a sign-in (`/morning-cards?fixture=1&view=edition`):
  * what the layout, motion and loading checks run against. `slow` = milliseconds every brief's read
  * takes; `only` = how many fields have a brief; `lengths=1` gives every video a length (the stored
- * briefs lack most of them) so the bars and the minutes can be checked.
+ * briefs lack most of them) so the minutes can be checked; `persona=N` shows the persona setting
+ * with N personas of the reader's own already made (kept in memory, limit 3).
  */
 
 interface Fixture {
@@ -27,11 +29,49 @@ const lengthOf = (videoId: string): number => {
   return 480 + h;
 };
 
+const PERSONA_MAX = 3;
+
 export function EditionFixture(p: {
   slow: string | null;
   only: string | null;
   lengths: boolean;
+  persona: string | null;
 }): JSX.Element {
+  const [own, setOwn] = useState<Array<{ value: string; label: string }>>(() =>
+    Array.from({ length: Math.min(PERSONA_MAX, Math.max(0, Number(p.persona) || 0)) }, (_, i) => ({
+      value: 'u-' + i,
+      label: '내 조합 ' + (i + 1),
+    }))
+  );
+  const [picked, setPicked] = useState('general');
+  const persona: BriefPersonaView | undefined =
+    p.persona === null
+      ? undefined
+      : {
+          value: picked,
+          options: [...BRIEF_PERSONA_COPY.options, ...own.map((o) => ({ ...o, description: '' }))],
+          busy: false,
+          onPick: setPicked,
+          custom: {
+            canAdd: own.length < PERSONA_MAX,
+            max: PERSONA_MAX,
+            left: PERSONA_MAX - own.length,
+            labelMax: 20,
+            cells: DATA.cells.filter((c) => c.dom !== -1).map((c) => c.short),
+            sources: BRIEF_PERSONA_COPY.options,
+            own,
+            onAdd: (label) => {
+              const value = 'u-' + Date.now();
+              setOwn((all) => [...all, { value, label }]);
+              setPicked(value);
+              window.history.back();
+            },
+            onRemove: (value) => {
+              setOwn((all) => all.filter((o) => o.value !== value));
+              setPicked((was) => (was === value ? 'general' : was));
+            },
+          },
+        };
   const slow = Math.max(0, Number(p.slow) || 0);
   const only = Math.max(1, Math.min(DATA.pages.length, Number(p.only) || DATA.pages.length));
   const { home, cache } = useMemo(() => {
@@ -79,6 +119,7 @@ export function EditionFixture(p: {
       today={DATA.today}
       account={{ name: 'Fixture', email: 'fixture@example.com', onLogout: () => undefined }}
       cache={cache}
+      persona={persona}
     />
   );
 }

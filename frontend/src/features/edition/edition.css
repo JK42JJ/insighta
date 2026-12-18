@@ -1118,27 +1118,45 @@ button.ed-head-meta {
 }
 .ed-opts {
   margin-top: 12px;
+}
+.ed-opts + .ed-opt-add,
+.ed-opts + .ed-sec-note {
+  margin-top: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-line);
+}
+.ed-opts:last-child {
   border-bottom: 1px solid var(--ed-line);
 }
-.ed-opt {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px;
-  column-gap: 10px;
+.ed-opt-row {
+  display: flex;
   align-items: center;
-  width: 100%;
+  border-top: 1px solid var(--ed-line);
+}
+.ed-opt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
   min-height: 64px;
   padding: 8px 0;
-  border-top: 1px solid var(--ed-line);
 }
 .ed-opt strong {
   display: block;
   font-size: 16px;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ed-opt small {
+.ed-opt small,
+.ed-opt-add small {
   display: block;
   margin-top: 2px;
   font-size: 13px;
+  line-height: 1.4;
   color: var(--ed-dim);
 }
 .ed-opt > i {
@@ -1152,6 +1170,135 @@ button.ed-head-meta {
 }
 .ed-opt[aria-pressed='true'] > i {
   border: 6px solid var(--ed-accent);
+}
+.ed-opt-more,
+.ed-opt-ask button {
+  flex: none;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: var(--ed-dim);
+  text-align: center;
+}
+.ed-opt-ask {
+  flex: none;
+  display: flex;
+}
+.ed-opt-ask .ed-opt-del {
+  font-weight: 700;
+  color: var(--ed-accent);
+}
+.ed-opt-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  column-gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+}
+.ed-opt-add strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+}
+/* making a persona */
+.ed-pf {
+  padding: 18px var(--ed-side) 28px;
+}
+.ed-pf h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ed-pf-name {
+  display: block;
+  margin-top: 22px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ed-pf-name input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--ed-line-2);
+  border-radius: 8px;
+  background: var(--ed-raise);
+  color: var(--ed-text);
+  /* 16 px: a smaller field makes an iPhone zoom the page when it is touched */
+  font: 500 16px var(--ed-sans);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.ed-pf-name input:focus {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 1px;
+}
+.ed-pf-fields {
+  margin-top: 22px;
+  border-bottom: 1px solid var(--ed-line);
+}
+.ed-pf-field {
+  display: block;
+  padding: 12px 0;
+  border-top: 1px solid var(--ed-line);
+}
+.ed-pf-cell {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ed-pf-views {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.ed-pf-views button {
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid var(--ed-line-2);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--ed-dim);
+}
+.ed-pf-views button[aria-pressed='true'] {
+  border-color: var(--ed-text);
+  background: var(--ed-raise);
+  color: var(--ed-text);
+  font-weight: 700;
+}
+.ed-pf-count {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--ed-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-pf-save {
+  flex: none;
+  height: 44px;
+  margin-right: 6px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ed-pf-save[disabled] {
+  background: var(--ed-line);
+  color: var(--ed-faint);
 }
 .ed-stats {
   display: grid;

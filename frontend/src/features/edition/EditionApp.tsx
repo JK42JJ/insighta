@@ -26,6 +26,7 @@ import {
   type EditionField,
 } from '@/features/edition/edition-model';
 import { EditionArticle, type ArticleEvents } from '@/features/edition/EditionArticle';
+import { PersonaForm } from '@/features/edition/EditionPersona';
 import {
   Cover,
   EndScreen,
@@ -70,7 +71,8 @@ export interface EditionAppProps {
 type Tab = 'cover' | 'index' | 'saved' | 'me';
 type Pushed =
   | { kind: 'article'; field: EditionField; startVideo: { videoId: string; t: number } | null }
-  | { kind: 'end' };
+  | { kind: 'end' }
+  | { kind: 'persona' };
 
 const TABS: ReadonlyArray<{ tab: Tab; label: string }> = [
   { tab: 'cover', label: '오늘' },
@@ -581,6 +583,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             record={record}
             today={p.today}
             extra={p.account.extra}
+            onAddPersona={() => push({ kind: 'persona' })}
             onLogout={p.account.onLogout}
           />
         </div>
@@ -619,6 +622,8 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 }}
                 events={events}
               />
+            ) : pushed.kind === 'persona' && p.persona?.custom ? (
+              <PersonaForm custom={p.persona.custom} busy={p.persona.busy} onBack={back} />
             ) : (
               <EndScreen
                 today={p.today}

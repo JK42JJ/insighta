@@ -53,6 +53,7 @@ export function MorningCardsEntry() {
           slow={q.get('slow')}
           only={q.get('only')}
           lengths={q.get('lengths') === '1'}
+          persona={q.get('persona')}
         />
       </Suspense>
     );

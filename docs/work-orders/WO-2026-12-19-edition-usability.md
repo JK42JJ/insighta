@@ -141,3 +141,21 @@ brief; a brief reopened at its top.
    scenario run of its own (add, pick sources per field, remove, limit reached).
 2. After the 12-19 17:05 run: share of videos with a length in the new pages (outbox).
 3. Real phones: needs James (iPhone Safari, Android Chrome).
+
+## 2026-12-19 persona of the reader's own (scenario P)
+
+Built in the edition profile on the hook of PR #1815 (`useBriefPersona().custom`), decided by a
+scenario of its own (`ux-persona`: make, choose views per field, use, remove, limit; 390x844,
+360x640, 320x568 dark; 8 touches each): 0 findings.
+
+- The profile lists the server's personas; the reader's own say so and carry a remove button.
+- "내 맞춤 만들기" opens a screen of its own: the name first (16 px field, so an iPhone does not
+  zoom), eight rows with the three views side by side (each at least 88x44 px at 320 px wide),
+  the bar at the bottom says how many fields were changed and holds the make button.
+- Removing asks once. The scenario log showed the confirming button under the same finger place
+  as the first touch (344,385 twice): a double touch would have removed it. Cancel now sits
+  there and the confirming button is one place to the left (296,385).
+- At the limit the add row is replaced by a line that says how many there can be.
+
+Not covered: the hook gives no sign when making fails (the screen just stays); the real API on
+stg was not exercised for add and remove (it writes account data).
