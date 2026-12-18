@@ -6,6 +6,7 @@ import {
   fullDays,
   factsOf,
   minutesLabel,
+  personaResultText,
   shortDate,
   sourcedLine,
   weekOf,
@@ -400,6 +401,8 @@ export function MeScreen(p: {
 }): JSX.Element {
   /** The reader's own persona whose removal is being asked about. */
   const [asking, setAsking] = useState<string | null>(null);
+  /** Why a removal did not happen; '' while there is nothing to say. */
+  const [said, setSaid] = useState('');
   const custom = p.persona?.custom;
   const own = new Set((custom?.own ?? []).map((o) => o.value));
   return (
@@ -442,7 +445,10 @@ export function MeScreen(p: {
                           disabled={p.persona!.busy}
                           onClick={() => {
                             setAsking(null);
-                            custom.onRemove(o.value);
+                            setSaid('');
+                            void Promise.resolve(custom.onRemove(o.value)).then((r) =>
+                              setSaid(personaResultText(r ?? 'ok', custom.max, 'remove'))
+                            );
                           }}
                         >
                           삭제
@@ -470,6 +476,11 @@ export function MeScreen(p: {
                 </div>
               ))}
             </div>
+            {said ? (
+              <p className="ed-sec-note" data-said="" role="alert" data-testid="ed-persona-said">
+                {said}
+              </p>
+            ) : null}
             {custom ? (
               custom.canAdd ? (
                 <button

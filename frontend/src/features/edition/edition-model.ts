@@ -1,4 +1,5 @@
 import type { FeedApiCell, MorningHomePages, MorningPage } from '@/features/morning-cards/api';
+import type { BriefPersonaResult } from '@/features/morning-feed/brief-persona';
 import { briefSentences } from '@/features/morning-feed/brief-sentences';
 import { goalCells } from '@/features/morning-feed/watch-list';
 
@@ -64,6 +65,22 @@ export function personaRows(
     ...known.map((f) => ({ cell: offered.has(f.cell) ? f.cell : f.title, title: f.title })),
     ...cells.filter((c) => !used.has(c)).map((c) => ({ cell: c, title: c })),
   ];
+}
+
+/** What the reader is told when a persona could not be made or removed; '' = nothing to say. */
+export function personaResultText(
+  r: BriefPersonaResult,
+  max: number,
+  what: 'add' | 'remove'
+): string {
+  if (r === 'ok' || r === 'busy') return '';
+  if (r === 'limit')
+    return '맞춤은 ' + max + '개까지 만들 수 있습니다. 하나를 지운 뒤 다시 만들어 주세요.';
+  if (r === 'invalid') return '이 이름으로는 만들 수 없습니다. 이름을 바꿔 다시 눌러 주세요.';
+  if (r === 'gone') return '이미 지워진 맞춤입니다.';
+  return what === 'add'
+    ? '만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
+    : '지우지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
 }
 
 /** What names a brief in the read record and the cache. */

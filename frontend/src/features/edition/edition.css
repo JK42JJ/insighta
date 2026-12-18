@@ -1285,6 +1285,12 @@ button.ed-head-meta {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ed-pf-count[data-said],
+.ed-sec-note[data-said] {
+  color: var(--ed-accent);
+  white-space: normal;
+  line-height: 1.4;
+}
 .ed-pf-save {
   flex: none;
   height: 44px;

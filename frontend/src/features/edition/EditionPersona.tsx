@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { personaRows } from '@/features/edition/edition-model';
+import { personaResultText, personaRows } from '@/features/edition/edition-model';
 import { Chevron } from '@/features/edition/EditionScreens';
 import {
   userPersonaSources,
@@ -44,9 +44,14 @@ export function PersonaForm(p: {
   const general = p.custom.sources[0]?.value ?? 'general';
   const rows = personaRows(p.custom.cells, p.fields);
   const changed = Object.values(userPersonaSources(picks)).length;
+  /** Why the last try did not make it; '' while there is nothing to say. */
+  const [said, setSaid] = useState('');
   const send = (): void => {
     if (!label || p.busy) return;
-    p.custom.onAdd(label, userPersonaSources(picks));
+    setSaid('');
+    void Promise.resolve(p.custom.onAdd(label, userPersonaSources(picks))).then((r) =>
+      setSaid(personaResultText(r ?? 'ok', p.custom.max, 'add'))
+    );
   };
   return (
     <>
@@ -100,7 +105,7 @@ export function PersonaForm(p: {
           </div>
         </div>
       </form>
-      <div className="ed-bar">
+      <div className="ed-bar" data-testid="ed-bar-persona">
         <button
           type="button"
           className="ed-bar-btn"
@@ -110,9 +115,15 @@ export function PersonaForm(p: {
         >
           <Chevron back />
         </button>
-        <span className="ed-pf-count" data-testid="ed-persona-count">
-          {changed > 0 ? changed + '개 분야를 바꿨습니다' : '모든 분야 일반'}
-        </span>
+        {said ? (
+          <span className="ed-pf-count" data-said="" role="alert" data-testid="ed-persona-said">
+            {said}
+          </span>
+        ) : (
+          <span className="ed-pf-count" data-testid="ed-persona-count">
+            {changed > 0 ? changed + '개 분야를 바꿨습니다' : '모든 분야 일반'}
+          </span>
+        )}
         <button
           type="button"
           className="ed-pf-save"

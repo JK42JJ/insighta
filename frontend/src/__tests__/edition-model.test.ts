@@ -12,6 +12,7 @@ import {
   fullDays,
   minutesLabel,
   parseRecord,
+  personaResultText,
   personaRows,
   READ_CHARS_PER_MIN,
   READ_DAYS_MAX,
@@ -201,6 +202,20 @@ describe('personaRows', () => {
   });
   it('matches a cell given by its short name and sends that name back', () => {
     expect(personaRows(['비즈니스'], fields)).toEqual([{ cell: '비즈니스', title: '비즈니스' }]);
+  });
+});
+
+describe('personaResultText', () => {
+  it('says nothing when it worked or another change is still being stored', () => {
+    expect(personaResultText('ok', 5, 'add')).toBe('');
+    expect(personaResultText('busy', 5, 'remove')).toBe('');
+  });
+  it('says why it did not', () => {
+    expect(personaResultText('limit', 5, 'add')).toContain('5개까지');
+    expect(personaResultText('invalid', 5, 'add')).toContain('이름을 바꿔');
+    expect(personaResultText('gone', 5, 'remove')).toBe('이미 지워진 맞춤입니다.');
+    expect(personaResultText('failed', 5, 'add')).toContain('만들지 못했습니다');
+    expect(personaResultText('failed', 5, 'remove')).toContain('지우지 못했습니다');
   });
 });
 

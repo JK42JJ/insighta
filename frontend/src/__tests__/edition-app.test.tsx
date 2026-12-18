@@ -619,6 +619,29 @@ describe('a persona of the reader, made by the reader', () => {
     expect(v.onRemove).toHaveBeenCalledWith('u-1');
   });
 
+  it('says so when the server could not store or remove it', async () => {
+    const v = view([{ value: 'u-1', label: '내 조합' }]);
+    v.onAdd.mockResolvedValue('failed');
+    v.onRemove.mockResolvedValue('gone');
+    mount({ persona: v.persona });
+    const me = await openProfile();
+    fireEvent.click(within(me).getByTestId('ed-persona-remove'));
+    fireEvent.click(within(me).getByTestId('ed-persona-remove-yes'));
+    await waitFor(() =>
+      expect(within(me).getByTestId('ed-persona-said').textContent).toBe('이미 지워진 맞춤입니다.')
+    );
+    fireEvent.click(within(me).getByTestId('ed-persona-add'));
+    await waitFor(() => screen.getByTestId('ed-persona-form'));
+    fireEvent.change(screen.getByTestId('ed-persona-name'), { target: { value: '내 것' } });
+    fireEvent.click(screen.getByTestId('ed-persona-save'));
+    const bar = screen.getByTestId('ed-bar-persona');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('ed-persona-said').textContent).toContain('만들지 못했습니다')
+    );
+    // the form and what was typed stay for another try
+    expect((screen.getByTestId('ed-persona-name') as HTMLInputElement).value).toBe('내 것');
+  });
+
   it('at the limit says how many there can be instead of the add row', async () => {
     const v = view(
       [
