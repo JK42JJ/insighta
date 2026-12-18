@@ -24,6 +24,9 @@ const MorningWatchR3Fixture = lazyScreen(() =>
     default: m.MorningWatchR3Fixture,
   }))
 );
+const EditionFixture = lazyScreen(() =>
+  import('@/features/edition/EditionFixture').then((m) => ({ default: m.EditionFixture }))
+);
 const IntroPage = lazyScreen(() => import('@/pages/intro'));
 const MorningFeedFixture = lazyScreen(() =>
   import('@/features/morning-feed/MorningFeedFixture').then((m) => ({
@@ -42,6 +45,18 @@ const MorningFeedFixture = lazyScreen(() =>
 export function MorningCardsEntry() {
   const { search } = useLocation();
   const q = new URLSearchParams(search);
+  if (q.get('fixture') === '1' && q.get('view') === 'edition') {
+    // the edition app on stored briefs (layout, motion and loading checks)
+    return (
+      <Suspense fallback={null}>
+        <EditionFixture
+          slow={q.get('slow')}
+          only={q.get('only')}
+          lengths={q.get('lengths') === '1'}
+        />
+      </Suspense>
+    );
+  }
   if (q.get('fixture') === '1' && q.get('view') === 'watch' && q.get('preset') !== null) {
     // 수정 3 design: the handoff's presets on the real screens (side-by-side captures)
     return (

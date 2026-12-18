@@ -9,10 +9,12 @@ import {
   type MorningHomePages,
 } from '@/features/morning-cards/api';
 import { useAuth } from '@/features/auth/model/useAuth';
+import { EditionApp } from '@/features/edition/EditionApp';
 import { useLandingArrival } from '@/features/landing-intro';
 import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { keepTrying, TELL_AFTER_TRIES } from '@/features/morning-feed/first-load';
 import { takeWatchStart } from '@/features/morning-feed/watch-prefetch';
+import { isClassicView } from '@/features/morning-feed/morning-view';
 import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 import { WatchHomeEmpty } from '@/features/morning-feed/WatchHome';
 import { TestClockControls } from '@/features/morning-feed/TestClockControls';
@@ -249,6 +251,9 @@ export function MorningWatchLive(): JSX.Element {
         message={state.brief ? '아직 준비된 브리프가 없습니다' : '오늘 볼 영상이 아직 없습니다'}
       />
     );
+  // a reader with a brief gets the edition app; the earlier screens stay at ?view=classic
+  if (state.pages?.current && state.pages.cells && !isClassicView(window.location.search))
+    return <EditionLive pages={state.pages} day={state.day} />;
   return (
     <MorningWatch
       cells={state.cells}
@@ -262,6 +267,28 @@ export function MorningWatchLive(): JSX.Element {
       whenSaved={whenSaved}
       connectYouTube={connectYouTube}
       experiment={state.experiment}
+    />
+  );
+}
+
+/** The edition app with this account's name, persona setting and (on stg) the test clock. */
+function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }): JSX.Element {
+  const { userName, userEmail, signOut } = useAuth();
+  const clock = useTestClock();
+  const persona = useBriefPersona();
+  const [now] = useState(() => new Date());
+  return (
+    <EditionApp
+      cells={pages.cells ?? []}
+      home={pages}
+      today={day ?? pages.today ?? kstDay(now)}
+      account={{
+        name: userName ?? '',
+        email: userEmail ?? '',
+        onLogout: () => void signOut(),
+        extra: clock ? <TestClockControls clock={clock} /> : undefined,
+      }}
+      persona={persona}
     />
   );
 }

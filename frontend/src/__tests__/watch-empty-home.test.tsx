@@ -17,6 +17,11 @@ vi.mock('@/features/morning-feed/watch-home-fonts', () => ({
   waitHomeFonts: () => Promise.resolve('late'),
   FONT_WAIT_MS: 1500,
 }));
+// these cases cover the screens before the edition app, which stay at ?view=classic
+vi.mock('@/features/morning-feed/morning-view', async (orig) => ({
+  ...(await orig<typeof import('@/features/morning-feed/morning-view')>()),
+  isClassicView: () => true,
+}));
 vi.mock('@/features/auth/model/useAuth', () => ({
   useAuth: () => ({
     userName: '참여자',
