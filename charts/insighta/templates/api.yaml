@@ -109,6 +109,8 @@ spec:
               value: {{ .Values.morningCards.experimentUserIds | default "" | quote }}
             - name: MORNING_HIDDEN_CELLS
               value: {{ .Values.morningCards.hiddenCells | default "" | quote }}
+            - name: MORNING_BRIEF_PERSONA_OWNERS
+              value: {{ .Values.morningCards.personaOwners | default "" | quote }}
 {{- end }}
           envFrom:
             - secretRef:

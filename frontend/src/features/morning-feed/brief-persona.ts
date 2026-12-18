@@ -86,6 +86,9 @@ export interface BriefPersonaView {
 export interface BriefPersonaCustomView {
   /** False at the limit: the add card is not drawn. */
   canAdd: boolean;
+  /** How many a reader may add, and how many more this reader can. */
+  max: number;
+  left: number;
   labelMax: number;
   cells: ReadonlyArray<string>;
   sources: ReadonlyArray<BriefPersonaOption>;
@@ -162,6 +165,8 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
     custom: custom
       ? {
           canAdd: custom.own.length < custom.max,
+          max: custom.max,
+          left: Math.max(0, custom.max - custom.own.length),
           labelMax: custom.label_max,
           cells: custom.cells,
           sources: custom.sources,

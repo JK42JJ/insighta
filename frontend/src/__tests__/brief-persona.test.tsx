@@ -242,6 +242,22 @@ describe('adding a persona of their own (2026-12-18)', () => {
     expect(screen.getByTestId('mf-persona-add')).toBeTruthy();
   });
 
+  it('the view says how many a reader may add and how many are left', async () => {
+    fetchPersona.mockResolvedValue({
+      persona: 'general',
+      offered: true,
+      custom: customDto([{ value: 'u-0123456789', label: 'a' }], 3),
+    });
+    let view: ReturnType<typeof useBriefPersona>;
+    function Probe(): null {
+      view = useBriefPersona(() => undefined);
+      return null;
+    }
+    render(<Probe />);
+    await waitFor(() => expect(view?.custom).toBeTruthy());
+    expect(view!.custom).toMatchObject({ canAdd: true, max: 3, left: 2 });
+  });
+
   it('userPersonaSources leaves the general cells out', () => {
     expect(userPersonaSources({ a: 'general', b: 'company' })).toEqual({ b: 'company' });
   });
