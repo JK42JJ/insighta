@@ -126,3 +126,18 @@ brief; a brief reopened at its top.
   attaches the video fields again (now from the pool, R880): T130 one field first (12-19 health,
   1 of 6 -> 6 of 6, headline unchanged), then T131 (12-19) and T132 (12-17). Outbox: 33/33 and
   41/41 videos with a length; stg serves all eight briefs with every length.
+
+## 2026-12-19 02:40 stg (commit 5ed1fe71, build index-Cb7E3c2O.js)
+
+- Deploy run 50347206308 green (staging E2E included). `ed-stg` all pass. `ux-scenarios` on stg
+  with a real sign-in: 0 findings (25 touches: 17 easy, 7 stretch, 1 hard = a source mark near the
+  top of the text). A brief left 1205 px down reopened at 1205 px and its cover says so.
+- With the lengths filled, every stg cover writes them, e.g. "영상 4편 · 1시간 35분을 3분에
+  읽습니다"; layout clean at the five sizes on all eight covers.
+
+## Next in the loop
+
+1. The persona-add form in the edition profile (hook: useBriefPersona().custom), decided by a
+   scenario run of its own (add, pick sources per field, remove, limit reached).
+2. After the 12-19 17:05 run: share of videos with a length in the new pages (outbox).
+3. Real phones: needs James (iPhone Safari, Android Chrome).
