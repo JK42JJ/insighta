@@ -78,6 +78,9 @@ morningCards:
   virtualDayUserIds: "bdf3c0ae-33f5-43d5-b8a8-2cf824e6625c,7285aac0-9011-4475-8081-64b74f1c0fff"
   # Shared brief (2026-11-14): every signed-in user reads this account's morning_pages rows.
   briefOwnerId: "bdf3c0ae-33f5-43d5-b8a8-2cf824e6625c"
+  # Brief personas (2026-12-19): the owner whose morning_pages rows a persona reads, JSON. These ids are
+  # page owners only, not accounts (the ops broker writes a persona's pages under them).
+  personaOwners: '{"independent":"9590c787-191d-5af5-9a7a-3c0f01595fd9","company":"a256d379-65e6-5386-a6e8-69ad877b9ece"}'
   # Accounts that keep the experiment UI (video batches, viewing order). Needs the test list too.
   experimentUserIds: "bdf3c0ae-33f5-43d5-b8a8-2cf824e6625c"
   # Goal cells not shown to any reader (pages, lists, chips, landing wall). Empty = all 8

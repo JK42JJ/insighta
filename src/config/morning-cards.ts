@@ -3,12 +3,41 @@
  * Non-secret settings: flag + comma-separated test account user ids, hidden goal cells.
  */
 import { z } from 'zod';
+import { DOMAIN_LABEL_KO, DOMAIN_SLUGS, type DomainSlug } from './domains';
 
 const flagFromEnv = z.preprocess((v) => {
   if (v == null) return false;
   const s = String(v).trim().toLowerCase();
   return s === 'true' || s === '1' || s === 'yes';
 }, z.boolean());
+
+/** JSON object from an env value; unset or empty = {}. Not JSON: handed on so the schema refuses it. */
+const jsonObjectFromEnv = (v: unknown): unknown => {
+  if (v == null) return {};
+  const s = String(v).trim();
+  if (s === '') return {};
+  try {
+    return JSON.parse(s) as unknown;
+  } catch {
+    return s;
+  }
+};
+
+/** The default persona: stored as no row, never an owner or a label key. */
+export const BRIEF_PERSONA_GENERAL = 'general';
+/** A persona id as it is stored (morning_brief_persona.persona, varchar(16) + CHECK in 015). */
+export const BRIEF_PERSONA_ID_PATTERN = /^[a-z][a-z0-9_-]{0,15}$/;
+export const BRIEF_PERSONA_LABEL_MAX = 20;
+/** Personas a reader may add for themselves (morning_brief_user_personas), and their id shape. */
+export const BRIEF_USER_PERSONA_MAX = 5;
+export const BRIEF_USER_PERSONA_SLUG_PATTERN = /^u-[0-9a-f]{10}$/;
+export const BRIEF_USER_PERSONA_SLUG_HEX_BYTES = 5;
+export const BRIEF_PERSONA_DESCRIPTION_MAX = 40;
+
+const personaIdFromEnv = z
+  .string()
+  .regex(BRIEF_PERSONA_ID_PATTERN)
+  .refine((id) => id !== BRIEF_PERSONA_GENERAL, { message: 'general is not a persona key' });
 
 const idListFromEnv = z.preprocess((v) => {
   if (v == null) return [];
@@ -38,47 +67,72 @@ export const morningCardsEnvSchema = z.object({
   MORNING_HIDDEN_CELLS: idListFromEnv,
   /**
    * Brief persona (decision 2026-11-30): the accounts whose pages a reader with that persona reads
-   * in the persona cells. JSON, e.g. {"independent":"<uuid>","company":"<uuid>"}; either key may be
-   * left out. Unset or empty = no persona owner yet (everyone reads MORNING_BRIEF_OWNER_ID).
+   * in the persona cells. JSON, {"<persona id>":"<uuid>"}; any id matching BRIEF_PERSONA_ID_PATTERN
+   * except 'general' (2026-12-18: a persona is added here, without a code change). Unset or empty
+   * = no persona owner yet (everyone reads MORNING_BRIEF_OWNER_ID).
    */
   MORNING_BRIEF_PERSONA_OWNERS: z.preprocess(
-    (v) => {
-      if (v == null) return {};
-      const s = String(v).trim();
-      if (s === '') return {};
-      try {
-        return JSON.parse(s) as unknown;
-      } catch {
-        return s; // not JSON: the object schema refuses it, like any other bad value
-      }
-    },
-    z
-      .object({
-        independent: z.string().uuid().optional(),
-        company: z.string().uuid().optional(),
-      })
-      .strict()
+    jsonObjectFromEnv,
+    z.record(personaIdFromEnv, z.string().uuid())
+  ),
+  /**
+   * What the reader sees for a persona (2026-12-18): JSON,
+   * {"<id>":{"label":"...","description":"..."}}. An id here is offered even before it has an
+   * owner; a built-in id here replaces the built-in words. Unset or empty = the built-ins only.
+   */
+  MORNING_BRIEF_PERSONA_LABELS: z.preprocess(
+    jsonObjectFromEnv,
+    z.record(
+      personaIdFromEnv,
+      z
+        .object({
+          label: z.string().min(1).max(BRIEF_PERSONA_LABEL_MAX),
+          description: z.string().max(BRIEF_PERSONA_DESCRIPTION_MAX).default(''),
+        })
+        .strict()
+    )
   ),
 });
 
-/** Brief personas other than the default (general = no row, the shared owner's pages). */
-export const BRIEF_PERSONA_KINDS = ['independent', 'company'] as const;
-export type BriefPersonaKind = (typeof BRIEF_PERSONA_KINDS)[number];
-/** What a reader can choose; 'general' is the default and is stored as no row. */
-export const BRIEF_PERSONAS = ['general', ...BRIEF_PERSONA_KINDS] as const;
-export type BriefPersona = (typeof BRIEF_PERSONAS)[number];
+/**
+ * A persona id. The list is data (2026-12-18): 'general', the built-ins and every id configured in
+ * MORNING_BRIEF_PERSONA_OWNERS or MORNING_BRIEF_PERSONA_LABELS (briefPersonaOptions).
+ */
+export type BriefPersona = string;
+
+/** What a reader is shown for one persona. */
+export interface BriefPersonaLabel {
+  label: string;
+  description: string;
+}
+export interface BriefPersonaOption extends BriefPersonaLabel {
+  value: BriefPersona;
+}
+
+const GENERAL_OPTION: BriefPersonaOption = Object.freeze({
+  value: BRIEF_PERSONA_GENERAL,
+  label: '일반',
+  // James, 2026-12-01
+  description: '기본 8개 분야',
+});
+
+/** The personas offered with nothing configured, in the order they are shown after 'general'. */
+const BUILT_IN_PERSONA_LABELS: Readonly<Record<string, BriefPersonaLabel>> = Object.freeze({
+  independent: { label: '독립해서 일하기', description: '가게 운영 · 외주 · 창업 · 강의' },
+  company: { label: '회사에서 일하기', description: '취업 준비 · 직장 생활 · 이직' },
+});
+
+/** The one domain without a brief: FEED_CELLS (src/modules/morning-feed/feed.ts) has no cell for it. */
+const DOMAIN_WITHOUT_BRIEF: DomainSlug = 'mind';
 
 /**
- * The goal cells whose brief depends on the persona (decision 2026-11-30): 비즈니스, 학습,
- * 인간관계, 창작. The other four are the same for everyone. Labels as in FEED_CELLS
- * (src/modules/morning-feed/feed.ts) and DOMAIN_LABEL_KO (src/config/domains.ts).
+ * The goal cells whose brief depends on the persona: all eight (2026-12-18; four of them since
+ * decision 2026-11-30). Labels from DOMAIN_LABEL_KO, the same as the goal cells of FEED_CELLS
+ * (feed.ts imports this module, so the list is built from the domain config instead).
  */
-export const BRIEF_PERSONA_CELLS: readonly string[] = Object.freeze([
-  '비즈니스/커리어',
-  '학습/교육',
-  '인간관계/커뮤니티',
-  '창작/예술',
-]);
+export const BRIEF_PERSONA_CELLS: readonly string[] = Object.freeze(
+  DOMAIN_SLUGS.filter((slug) => slug !== DOMAIN_WITHOUT_BRIEF).map((slug) => DOMAIN_LABEL_KO[slug])
+);
 
 export interface MorningCardsConfig {
   enabled: boolean;
@@ -90,7 +144,9 @@ export interface MorningCardsConfig {
   /** Goal cell labels hidden from every reader; empty = all shown. */
   hiddenCells: readonly string[];
   /** Persona -> the account whose pages that persona reads in the persona cells; absent = none. */
-  personaOwners: Readonly<Partial<Record<BriefPersonaKind, string>>>;
+  personaOwners: Readonly<Record<string, string>>;
+  /** Persona -> its words from MORNING_BRIEF_PERSONA_LABELS (the built-ins are not in here). */
+  personaLabels: Readonly<Record<string, BriefPersonaLabel>>;
 }
 
 export function getMorningCardsConfig(env: NodeJS.ProcessEnv = process.env): MorningCardsConfig {
@@ -102,6 +158,7 @@ export function getMorningCardsConfig(env: NodeJS.ProcessEnv = process.env): Mor
     MORNING_EXPERIMENT_USER_IDS: env['MORNING_EXPERIMENT_USER_IDS'],
     MORNING_HIDDEN_CELLS: env['MORNING_HIDDEN_CELLS'],
     MORNING_BRIEF_PERSONA_OWNERS: env['MORNING_BRIEF_PERSONA_OWNERS'],
+    MORNING_BRIEF_PERSONA_LABELS: env['MORNING_BRIEF_PERSONA_LABELS'],
   });
   return {
     enabled: parsed.MOBILE_MORNING_CARDS,
@@ -111,6 +168,7 @@ export function getMorningCardsConfig(env: NodeJS.ProcessEnv = process.env): Mor
     experimentUserIds: parsed.MORNING_EXPERIMENT_USER_IDS,
     hiddenCells: parsed.MORNING_HIDDEN_CELLS,
     personaOwners: parsed.MORNING_BRIEF_PERSONA_OWNERS,
+    personaLabels: parsed.MORNING_BRIEF_PERSONA_LABELS,
   };
 }
 
@@ -177,8 +235,32 @@ export function isBriefPersonaOffered(
   return typeof userId === 'string' && userId.length > 0;
 }
 
-export function isBriefPersona(v: unknown): v is BriefPersona {
-  return (BRIEF_PERSONAS as readonly unknown[]).includes(v);
+/**
+ * The personas a reader can choose, as they are shown: general, the built-ins, then every other id
+ * that has an owner or a label configured (sorted). An id without configured words shows its id.
+ */
+export function briefPersonaOptions(env: NodeJS.ProcessEnv = process.env): BriefPersonaOption[] {
+  const { personaOwners, personaLabels } = getMorningCardsConfig(env);
+  const builtIn = Object.keys(BUILT_IN_PERSONA_LABELS);
+  const configured = [...new Set([...Object.keys(personaOwners), ...Object.keys(personaLabels)])]
+    .filter((id) => !builtIn.includes(id))
+    .sort();
+  return [
+    GENERAL_OPTION,
+    ...[...builtIn, ...configured].map((value) => ({
+      value,
+      ...(personaLabels[value] ??
+        BUILT_IN_PERSONA_LABELS[value] ?? { label: value, description: '' }),
+    })),
+  ];
+}
+
+/** True for a persona of the current list (briefPersonaOptions). */
+export function isBriefPersona(
+  v: unknown,
+  env: NodeJS.ProcessEnv = process.env
+): v is BriefPersona {
+  return typeof v === 'string' && briefPersonaOptions(env).some((o) => o.value === v);
 }
 
 export function isBriefPersonaCell(cell: unknown): boolean {

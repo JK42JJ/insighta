@@ -6,18 +6,27 @@ import './watch-r3.css';
  * 2026-12-01): the logo's body and head as a person with an arm and one thing of its own (a book,
  * a spark, a bag), on a pale round ground. The eyes blink now and then (not with reduced motion).
  * Only the picture comes from the design; the personas, their names and what they change are the
- * app's (brief-persona.ts). Colours are tokens (watch-r3.css).
+ * app's (brief-persona.ts). Colours are tokens (watch-r3.css). The persona list is the server's
+ * data (2026-12-18): an id with no drawing here gets the general figure.
  */
 
-/** Head centre and where the eyes look, per persona. */
-const HEAD: Record<BriefPersona, { x: number; y: number; lx: number; ly: number }> = {
-  general: { x: 43, y: 20, lx: -0.5, ly: 0.7 },
+/** Head centre and where the eyes look. */
+interface HeadPlace {
+  x: number;
+  y: number;
+  lx: number;
+  ly: number;
+}
+const GENERAL_HEAD: HeadPlace = { x: 43, y: 20, lx: -0.5, ly: 0.7 };
+/** Per persona that has a drawing of its own; any other id is drawn as the general figure. */
+const HEAD: Readonly<Record<string, HeadPlace>> = {
+  general: GENERAL_HEAD,
   independent: { x: 50, y: 22, lx: 0.7, ly: -0.7 },
   company: { x: 36, y: 19, lx: 0, ly: 0.3 },
 };
 
 function Head({ persona }: { persona: BriefPersona }): JSX.Element {
-  const h = HEAD[persona];
+  const h = HEAD[persona] ?? GENERAL_HEAD;
   const ey = h.y - 0.3;
   return (
     <>

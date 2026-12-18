@@ -672,14 +672,72 @@ export async function postUsageEvent(input: {
   await sendFeedEvent(body);
 }
 
-/** Same values as the server's BRIEF_PERSONAS (src/config/morning-cards.ts); general = no row. */
+/** The personas every server has (src/config/morning-cards.ts); general = no row. */
 export const BRIEF_PERSONAS = ['general', 'independent', 'company'] as const;
-export type BriefPersona = (typeof BRIEF_PERSONAS)[number];
+/**
+ * A persona id. The list is the server's data (GET /persona options, 2026-12-18): the three above
+ * and whatever the server has configured.
+ */
+export type BriefPersona = string;
+
+/** One persona as the account sheet draws it. */
+export interface BriefPersonaOption {
+  value: BriefPersona;
+  label: string;
+  description: string;
+}
 
 /** GET /morning-feed/persona: the reader's brief persona and whether the setting is offered. */
 export interface BriefPersonaDto {
   persona: BriefPersona;
   offered: boolean;
+  /** What the reader can choose, general first. Absent from an older server and from PUT. */
+  options?: BriefPersonaOption[];
+  /** What the sheet needs to add a persona of the reader's own (2026-12-18). Absent as above. */
+  custom?: BriefPersonaCustomDto;
+}
+
+/** A persona the reader added: per goal cell, the base persona whose brief is read there. */
+export interface BriefUserPersona {
+  value: BriefPersona;
+  label: string;
+  sources: Record<string, BriefPersona>;
+}
+
+export interface BriefPersonaCustomDto {
+  /** How many a reader may add. */
+  max: number;
+  label_max: number;
+  /** The goal cells, in order. */
+  cells: string[];
+  /** The base personas a cell can read from, general first. */
+  sources: BriefPersonaOption[];
+  own: BriefUserPersona[];
+}
+
+/** POST /morning-feed/persona/custom; 400 = invalid, 409 = at the limit. */
+export async function postBriefUserPersona(
+  label: string,
+  sources: Record<string, BriefPersona>
+): Promise<{ option: BriefPersonaOption; own: BriefUserPersona }> {
+  const res = await call<{
+    status: 'ok';
+    data: { option: BriefPersonaOption; own: BriefUserPersona };
+  }>(
+    '/persona/custom',
+    { method: 'POST', body: JSON.stringify({ label, sources }) },
+    MORNING_FEED_PATH
+  );
+  return res.data;
+}
+
+/** DELETE /morning-feed/persona/custom/:value; 404 = not one of the reader's. */
+export async function deleteBriefUserPersona(value: BriefPersona): Promise<void> {
+  await call<{ status: 'ok' }>(
+    '/persona/custom/' + encodeURIComponent(value),
+    { method: 'DELETE' },
+    MORNING_FEED_PATH
+  );
 }
 
 export async function fetchBriefPersona(): Promise<BriefPersonaDto> {

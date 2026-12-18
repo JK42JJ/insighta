@@ -3679,12 +3679,26 @@ model morning_brief_concepts {
 }
 
 /// Reader's brief persona (2026-11-30); no row = general. Checks (persona, source) in raw SQL DDL: prisma/migrations/morning-feed/012_brief_persona.sql
+/// persona = any configured id except 'general' since prisma/migrations/morning-feed/015_brief_persona_any.sql
 model morning_brief_persona {
   user_id    String   @id @db.Uuid
   persona    String   @db.VarChar(16)
   source     String   @default("self") @db.VarChar(16)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
 
+  @@schema("public")
+}
+
+/// Personas a reader adds for themselves (2026-12-18). sources = {"<goal cell>": "<base persona id>"}. Raw SQL DDL (checks, RLS): prisma/migrations/morning-feed/016_brief_user_personas.sql
+model morning_brief_user_personas {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  slug       String   @db.VarChar(16)
+  label      String   @db.VarChar(20)
+  sources    Json     @default("{}") @db.JsonB
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([user_id, slug], map: "morning_brief_user_personas_user_slug_key")
   @@schema("public")
 }
 
