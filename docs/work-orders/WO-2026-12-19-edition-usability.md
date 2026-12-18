@@ -159,3 +159,14 @@ scenario of its own (`ux-persona`: make, choose views per field, use, remove, li
 
 Not covered: the hook gives no sign when making fails (the screen just stays); the real API on
 stg was not exercised for add and remove (it writes account data).
+
+## 2026-12-19 03:20 stg (commit befaeca9, build index-C8ftf37P.js)
+
+- Deploy run 50352866889 green; `ed-stg` all pass; `ux-scenarios` on stg 0 findings.
+- Profile on stg (read-only look, James's account): the three shared personas, 일반 in use, the
+  add row says 5 more can be made; the form opens with 8 fields x 3 views, no label clipped, no
+  page error. Nothing was made or removed.
+- Seen there: the server gives the fields in its own order and under their full labels
+  (기술/개발, 학습/교육, 건강/피트니스, ...), not the order and names of the app's other screens.
+  Fixed locally (commit after this note, not deployed yet): `personaRows` puts the rows in the
+  app's field order under the app's names and still sends the server's cell back.

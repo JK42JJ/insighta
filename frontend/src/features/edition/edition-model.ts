@@ -48,6 +48,24 @@ export function editionFields(
   });
 }
 
+/**
+ * The rows of the persona form: the server's cells in the app's field order and under the names
+ * the other screens write. A cell the app does not know follows them under its own label; a field
+ * the server did not offer has no row.
+ */
+export function personaRows(
+  cells: ReadonlyArray<string>,
+  fields: ReadonlyArray<{ cell: string; title: string }>
+): Array<{ cell: string; title: string }> {
+  const offered = new Set(cells);
+  const known = fields.filter((f) => offered.has(f.cell) || offered.has(f.title));
+  const used = new Set(known.flatMap((f) => [f.cell, f.title]));
+  return [
+    ...known.map((f) => ({ cell: offered.has(f.cell) ? f.cell : f.title, title: f.title })),
+    ...cells.filter((c) => !used.has(c)).map((c) => ({ cell: c, title: c })),
+  ];
+}
+
 /** What names a brief in the read record and the cache. */
 export const briefKey = (cell: string, date: string): string => cell + '|' + date;
 

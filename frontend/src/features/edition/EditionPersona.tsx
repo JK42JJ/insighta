@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { personaRows } from '@/features/edition/edition-model';
 import { Chevron } from '@/features/edition/EditionScreens';
 import {
   userPersonaSources,
@@ -27,6 +28,11 @@ export const PERSONA_FORM_COPY = {
 
 export function PersonaForm(p: {
   custom: BriefPersonaCustomView;
+  /**
+   * The app's fields, in its order (cell label and the name the other screens write): the rows
+   * follow it. A cell the app does not know keeps its place after them, under its own label.
+   */
+  fields: ReadonlyArray<{ cell: string; title: string }>;
   /** A change is on its way. */
   busy: boolean;
   onBack: () => void;
@@ -36,6 +42,7 @@ export function PersonaForm(p: {
   const [picks, setPicks] = useState<Record<string, string>>({});
   const label = name.trim();
   const general = p.custom.sources[0]?.value ?? 'general';
+  const rows = personaRows(p.custom.cells, p.fields);
   const changed = Object.values(userPersonaSources(picks)).length;
   const send = (): void => {
     if (!label || p.busy) return;
@@ -69,9 +76,9 @@ export function PersonaForm(p: {
             />
           </label>
           <div className="ed-pf-fields">
-            {p.custom.cells.map((cell) => (
-              <div key={cell} className="ed-pf-field" role="group" aria-label={cell}>
-                <span className="ed-pf-cell">{cell}</span>
+            {rows.map(({ cell, title }) => (
+              <div key={cell} className="ed-pf-field" role="group" aria-label={title}>
+                <span className="ed-pf-cell">{title}</span>
                 <span className="ed-pf-views">
                   {p.custom.sources.map((src) => {
                     const on = (picks[cell] ?? general) === src.value;

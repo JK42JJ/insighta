@@ -12,6 +12,7 @@ import {
   fullDays,
   minutesLabel,
   parseRecord,
+  personaRows,
   READ_CHARS_PER_MIN,
   READ_DAYS_MAX,
   readMinutes,
@@ -176,6 +177,30 @@ describe('what a brief was made from', () => {
     all.core[2]!.sources = [{ video_id: 'v3', t: 10 }];
     expect(sourcedLine(all)).toBe('문장 3개 모두 영상 출처가 있습니다');
     expect(sourcedLine(page({ core: [], note: [] }))).toBe('');
+  });
+});
+
+describe('personaRows', () => {
+  const fields = [
+    { cell: '기술/개발', title: '기술·개발' },
+    { cell: '비즈니스/커리어', title: '비즈니스' },
+    { cell: '학습/교육', title: '학습' },
+  ];
+  it('puts the cells the server offers in the order and under the names of the app', () => {
+    expect(personaRows(['학습/교육', '기술/개발', '비즈니스/커리어'], fields)).toEqual([
+      { cell: '기술/개발', title: '기술·개발' },
+      { cell: '비즈니스/커리어', title: '비즈니스' },
+      { cell: '학습/교육', title: '학습' },
+    ]);
+  });
+  it('keeps a cell the app does not know, after the known ones; a field not offered has no row', () => {
+    expect(personaRows(['새 분야', '학습/교육'], fields)).toEqual([
+      { cell: '학습/교육', title: '학습' },
+      { cell: '새 분야', title: '새 분야' },
+    ]);
+  });
+  it('matches a cell given by its short name and sends that name back', () => {
+    expect(personaRows(['비즈니스'], fields)).toEqual([{ cell: '비즈니스', title: '비즈니스' }]);
   });
 });
 

@@ -623,7 +623,12 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 events={events}
               />
             ) : pushed.kind === 'persona' && p.persona?.custom ? (
-              <PersonaForm custom={p.persona.custom} busy={p.persona.busy} onBack={back} />
+              <PersonaForm
+                custom={p.persona.custom}
+                fields={fields}
+                busy={p.persona.busy}
+                onBack={back}
+              />
             ) : (
               <EndScreen
                 today={p.today}
