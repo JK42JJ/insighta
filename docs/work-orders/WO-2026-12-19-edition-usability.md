@@ -68,3 +68,45 @@ restated:
 ## Log
 
 - 2026-12-19 baseline run, decisions above.
+- 2026-12-19 rebuilt (commits 1941824e, 9f353bc3 on top of persona-data 70d461c6). `ux-scenarios`
+  grew to ten scenarios (S7 video view and back to the same line, S8 save, leave part-way, come
+  back, S9 between fields, S10 saved and profile), 25 touches, run at 390x844 light and dark,
+  360x640, 320x568 and 430x932 dark.
+
+## After the rebuild (fixture route)
+
+| run | findings |
+|---|---|
+| 390x844 light | 0 |
+| 390x844 dark | 0 |
+| 360x640 light | 0 |
+| 430x932 dark | 0 |
+| 320x568 light | 3 ROOM: with the player open the text has 281 px (49 % of the screen) |
+
+The ROOM finding stays: a 16:9 player across a 320 px wide, 568 px high screen leaves that much.
+
+Measures at 390x844: cover 9 pieces of text (was 28), headline at 13 % of the height and the
+largest text; saturated pixels 0.04 % (was 4.7 %); text contrast 12.4:1 (was 17.9:1); the first
+sentence of a brief at 29 % of the height (was 39 %); a source mark 12x11 px drawn, 46x47 px
+touched (was a 68x21 px box); reach of 25 touches: 16 easy, 8 stretch, 1 hard (a source mark
+that happened to be near the top of the text).
+
+Found by the scenarios and fixed on the way: a brief was counted as read after its first two
+paragraphs (S8: left at 40 % it showed as read); the cover did not follow the reader after a
+brief; a brief reopened at its top.
+
+## Video lengths
+
+- Cause (verified in source): r67 `_add_published` looked the length up in today's candidates
+  only, while selection has used the six-day pool since 12-03. Fixed in the runner, installed as
+  R880 (ledger: req.auto 2026-12-19 01:29:03, install ok, replay 52 pages, no regression). Applies
+  from the next run.
+- Pages already published: order T129 queued to the agent (videos[] only, from the stored
+  candidates, through brief_insert).
+
+## Open
+
+- Real phones (iPhone Safari, Android Chrome) not checked; all runs are headless Chromium.
+- The persona-add form of PR #1815 is not in the edition profile yet (the profile lists the
+  server's options, the reader's own included).
+- T129 result; the share of videos with a length after the 12-19 17:05 run.
