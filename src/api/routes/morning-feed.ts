@@ -7,8 +7,10 @@ import { getPrismaClient } from '@/modules/database/client';
 import {
   briefOwnerFor,
   getMorningCardsConfig,
+  BRIEF_PERSONA_CELLS,
+  BRIEF_PERSONA_LABEL_MAX,
+  BRIEF_USER_PERSONA_MAX,
   briefPersonaOptions,
-  isBriefPersona,
   isBriefPersonaOffered,
   isBriefReader,
   isExperimentUser,
@@ -62,9 +64,15 @@ import {
   type LandingWall,
 } from '@/modules/morning-feed/landing-wall';
 import {
+  addUserPersona,
   createBriefOwnerResolver,
+  isPersonaOf,
+  listUserPersonas,
   readBriefPersona,
+  removeUserPersona,
   saveBriefPersona,
+  userPersonaOption,
+  UserPersonaLimitError,
 } from '@/modules/morning-feed/brief-persona';
 import { userIdOf } from '@/api/utils/request-user';
 
@@ -344,7 +352,7 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
           userId,
           await effectiveNow(deps.getDb(), userId),
           owners.general,
-          await owners.personaOwner()
+          await owners.personaOwners()
         );
         return reply.send({
           status: 'ok',
@@ -588,10 +596,24 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
         if (!userId) return reply;
         const offered = isBriefPersonaOffered(userId);
         const persona = offered ? await readBriefPersona(deps.getDb(), userId) : 'general';
-        // options: the list the account sheet draws (general first; data since 2026-12-18)
+        // options: the list the account sheet draws (general first; data since 2026-12-18), then
+        // the personas this reader added. custom: what the sheet needs to add one.
+        const base = briefPersonaOptions();
+        const own = offered ? await listUserPersonas(deps.getDb(), userId) : [];
         return reply.send({
           status: 'ok',
-          data: { persona, offered, options: briefPersonaOptions() },
+          data: {
+            persona,
+            offered,
+            options: [...base, ...own.map((p) => userPersonaOption(p))],
+            custom: {
+              max: BRIEF_USER_PERSONA_MAX,
+              label_max: BRIEF_PERSONA_LABEL_MAX,
+              cells: BRIEF_PERSONA_CELLS,
+              sources: base,
+              own,
+            },
+          },
         });
       }
     );
@@ -606,11 +628,54 @@ export function createMorningFeedRoutes(deps: MorningFeedRouteDeps = defaultDeps
           return reply.code(404).send({ status: 'error', error: 'not_found' });
         }
         const persona = (request.body ?? {}).persona;
-        if (!isBriefPersona(persona)) {
+        if (!(await isPersonaOf(deps.getDb(), userId, persona))) {
           return reply.code(400).send({ status: 'error', error: 'invalid_persona' });
         }
-        await saveBriefPersona(deps.getDb(), userId, persona);
+        await saveBriefPersona(deps.getDb(), userId, persona as string);
         return reply.send({ status: 'ok', data: { persona, offered: true } });
+      }
+    );
+
+    // A persona the reader adds for themselves (2026-12-18): a name and, per goal cell, the base
+    // persona whose brief is read there. 409 at BRIEF_USER_PERSONA_MAX.
+    fastify.post<{ Body: { label?: unknown; sources?: unknown } }>(
+      '/persona/custom',
+      { onRequest: [flagGate, fastify.authenticate] },
+      async (request, reply) => {
+        const userId = readerGuard(request, reply);
+        if (!userId) return reply;
+        if (!isBriefPersonaOffered(userId)) {
+          return reply.code(404).send({ status: 'error', error: 'not_found' });
+        }
+        try {
+          const added = await addUserPersona(deps.getDb(), userId, request.body ?? {});
+          return reply
+            .code(201)
+            .send({ status: 'ok', data: { option: userPersonaOption(added), own: added } });
+        } catch (err) {
+          if (err instanceof UserPersonaLimitError) {
+            return reply.code(409).send({ status: 'error', error: 'limit' });
+          }
+          if (err instanceof FeedValidationError) {
+            return reply.code(400).send({ status: 'error', error: err.message });
+          }
+          throw err;
+        }
+      }
+    );
+
+    fastify.delete<{ Params: { value: string } }>(
+      '/persona/custom/:value',
+      { onRequest: [flagGate, fastify.authenticate] },
+      async (request, reply) => {
+        const userId = readerGuard(request, reply);
+        if (!userId) return reply;
+        if (!isBriefPersonaOffered(userId)) {
+          return reply.code(404).send({ status: 'error', error: 'not_found' });
+        }
+        const removed = await removeUserPersona(deps.getDb(), userId, request.params.value);
+        if (!removed) return reply.code(404).send({ status: 'error', error: 'not_found' });
+        return reply.send({ status: 'ok', data: { removed: request.params.value } });
       }
     );
 

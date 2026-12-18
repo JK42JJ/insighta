@@ -3689,6 +3689,19 @@ model morning_brief_persona {
   @@schema("public")
 }
 
+/// Personas a reader adds for themselves (2026-12-18). sources = {"<goal cell>": "<base persona id>"}. Raw SQL DDL (checks, RLS): prisma/migrations/morning-feed/016_brief_user_personas.sql
+model morning_brief_user_personas {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  slug       String   @db.VarChar(16)
+  label      String   @db.VarChar(20)
+  sources    Json     @default("{}") @db.JsonB
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([user_id, slug], map: "morning_brief_user_personas_user_slug_key")
+  @@schema("public")
+}
+
 /// Comments people send from the app (account sheet, brief). Append-only. Raw SQL DDL: prisma/migrations/morning-feed/009_app_feedback.sql
 model morning_app_feedback {
   id             BigInt    @id @default(autoincrement())

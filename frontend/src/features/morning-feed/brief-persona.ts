@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  deleteBriefUserPersona,
   fetchBriefPersona,
+  postBriefUserPersona,
   postUsageEvent,
   putBriefPersona,
   type BriefPersona,
+  type BriefPersonaCustomDto,
   type BriefPersonaOption,
 } from '@/features/morning-cards/api';
 import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
@@ -42,10 +45,23 @@ export const BRIEF_PERSONA_COPY = {
       description: '취업 준비 · 직장 생활 · 이직',
     },
   ],
+  // adding a persona of the reader's own (2026-12-18)
+  add: {
+    open: '추가',
+    title: '내 맞춤 만들기',
+    name: '이름',
+    namePlaceholder: '예: 내 조합',
+    hint: '분야마다 어떤 관점의 글을 읽을지 고르세요.',
+    save: '만들기',
+    cancel: '취소',
+    remove: '삭제',
+    mine: '내가 만든 맞춤',
+  },
 } as const satisfies {
   title: string;
   note: string;
   options: ReadonlyArray<BriefPersonaOption>;
+  add: Record<string, string>;
 };
 
 /** The options to draw: the server's, or the three built-in ones when it sent none. */
@@ -63,6 +79,29 @@ export interface BriefPersonaView {
   /** A change is on its way: the options do not take another. */
   busy: boolean;
   onPick: (persona: BriefPersona) => void;
+  /** Adding a persona of the reader's own; absent when the server does not offer it. */
+  custom?: BriefPersonaCustomView;
+}
+
+export interface BriefPersonaCustomView {
+  /** False at the limit: the add card is not drawn. */
+  canAdd: boolean;
+  labelMax: number;
+  cells: ReadonlyArray<string>;
+  sources: ReadonlyArray<BriefPersonaOption>;
+  /** The personas the reader added (value and name). */
+  own: ReadonlyArray<{ value: BriefPersona; label: string }>;
+  /** Stores a new persona, reads with it and reloads. A failure leaves the sheet as it was. */
+  onAdd: (label: string, sources: Record<string, BriefPersona>) => void;
+  /** Removes one of the reader's; when it was the one read with, the watch screen reloads. */
+  onRemove: (persona: BriefPersona) => void;
+}
+
+/** What is sent for a new persona: the cells that read something other than general. */
+export function userPersonaSources(
+  picks: Readonly<Record<string, BriefPersona>>
+): Record<string, BriefPersona> {
+  return Object.fromEntries(Object.entries(picks).filter(([, source]) => source !== 'general'));
 }
 
 /** After a change: the watch screen again, with nothing kept from before (as the test clock does). */
@@ -78,6 +117,7 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
     BRIEF_PERSONA_COPY.options
   );
   const [busy, setBusy] = useState(false);
+  const [custom, setCustom] = useState<BriefPersonaCustomDto | null>(null);
   const busyRef = useRef(false);
   useEffect(() => {
     let on = true;
@@ -85,6 +125,7 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
       .then((d) => {
         if (!on || !d.offered) return;
         setOptions(briefPersonaOptions(d.options));
+        setCustom(d.custom ?? null);
         setValue(d.persona);
       })
       .catch(() => undefined);
@@ -93,25 +134,59 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
     };
   }, []);
   if (value === null) return undefined;
+  const begin = (): boolean => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(true);
+    return true;
+  };
+  const end = (): void => {
+    busyRef.current = false;
+    setBusy(false);
+  };
+  const store = (persona: BriefPersona): Promise<void> =>
+    putBriefPersona(persona).then(async (saved) => {
+      setValue(saved.persona);
+      // never throws; keepalive, so it is not lost to the reload
+      await postUsageEvent({ kind: 'persona_change', value: saved.persona });
+      reload();
+    });
   return {
     value,
     options,
     busy,
     onPick: (persona) => {
-      if (busyRef.current || persona === value) return;
-      busyRef.current = true;
-      setBusy(true);
-      putBriefPersona(persona)
-        .then(async (saved) => {
-          setValue(saved.persona);
-          // never throws; keepalive, so it is not lost to the reload
-          await postUsageEvent({ kind: 'persona_change', value: saved.persona });
-          reload();
-        })
-        .catch(() => {
-          busyRef.current = false;
-          setBusy(false);
-        });
+      if (persona === value || !begin()) return;
+      store(persona).catch(end);
     },
+    custom: custom
+      ? {
+          canAdd: custom.own.length < custom.max,
+          labelMax: custom.label_max,
+          cells: custom.cells,
+          sources: custom.sources,
+          own: custom.own.map((p) => ({ value: p.value, label: p.label })),
+          onAdd: (label, sources) => {
+            if (!begin()) return;
+            postBriefUserPersona(label, sources)
+              .then((added) => store(added.option.value))
+              .catch(end);
+          },
+          onRemove: (persona) => {
+            if (!begin()) return;
+            deleteBriefUserPersona(persona)
+              .then(() => {
+                if (persona === value) {
+                  reload();
+                  return;
+                }
+                setOptions((all) => all.filter((o) => o.value !== persona));
+                setCustom((c) => (c ? { ...c, own: c.own.filter((p) => p.value !== persona) } : c));
+                end();
+              })
+              .catch(end);
+          },
+        }
+      : undefined,
   };
 }

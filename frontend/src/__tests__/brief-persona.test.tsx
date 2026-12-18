@@ -9,17 +9,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchPersona = vi.hoisted(() => vi.fn());
 const putPersona = vi.hoisted(() => vi.fn());
 const usage = vi.hoisted(() => vi.fn());
+const postOwn = vi.hoisted(() => vi.fn());
+const deleteOwn = vi.hoisted(() => vi.fn());
 vi.mock('@/features/morning-cards/api', async (orig) => ({
   ...(await orig<typeof import('@/features/morning-cards/api')>()),
   fetchBriefPersona: fetchPersona,
   putBriefPersona: putPersona,
   postUsageEvent: usage,
+  postBriefUserPersona: postOwn,
+  deleteBriefUserPersona: deleteOwn,
 }));
 
 import {
   BRIEF_PERSONA_COPY,
   briefPersonaOptions,
   useBriefPersona,
+  userPersonaSources,
 } from '@/features/morning-feed/brief-persona';
 import { AccountSheet } from '@/features/morning-feed/watch-r3-screens';
 
@@ -40,6 +45,17 @@ beforeEach(() => {
   fetchPersona.mockReset();
   putPersona.mockReset();
   usage.mockReset().mockResolvedValue(undefined);
+  postOwn.mockReset();
+  deleteOwn.mockReset();
+});
+
+/** GET /persona custom (2026-12-18): two cells, the three base personas, `own` as given. */
+const customDto = (own: Array<{ value: string; label: string }> = [], max = 5) => ({
+  max,
+  label_max: 20,
+  cells: ['비즈니스/커리어', '기술/개발'],
+  sources: BRIEF_PERSONA_COPY.options.map((o) => ({ ...o })),
+  own: own.map((p) => ({ ...p, sources: {} })),
 });
 
 describe('brief persona section', () => {
@@ -156,5 +172,77 @@ describe('brief persona section', () => {
     expect(screen.getByTestId('mf-persona-independent').getAttribute('aria-pressed')).toBe('true');
     expect(usage).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('adding a persona of their own (2026-12-18)', () => {
+  it('no custom from the server: no add card', async () => {
+    fetchPersona.mockResolvedValue({ persona: 'general', offered: true });
+    render(<Sheet reload={() => undefined} />);
+    await screen.findByTestId('mf-persona');
+    expect(screen.queryByTestId('mf-persona-add')).toBeNull();
+  });
+
+  it('every reader sees the three base personas and the add card after them', async () => {
+    fetchPersona.mockResolvedValue({ persona: 'general', offered: true, custom: customDto() });
+    render(<Sheet reload={() => undefined} />);
+    const add = await screen.findByTestId('mf-persona-add');
+    expect(add.textContent).toContain(BRIEF_PERSONA_COPY.add.open);
+    for (const o of BRIEF_PERSONA_COPY.options) {
+      expect(screen.getByTestId('mf-persona-' + o.value)).toBeTruthy();
+    }
+    expect(screen.queryByTestId('mf-persona-form')).toBeNull();
+  });
+
+  it('the form stores the name and the picked cells, reads with the new persona and reloads', async () => {
+    fetchPersona.mockResolvedValue({ persona: 'general', offered: true, custom: customDto() });
+    postOwn.mockResolvedValue({
+      option: { value: 'u-0123456789', label: '내 조합', description: '회사에서 일하기' },
+      own: { value: 'u-0123456789', label: '내 조합', sources: { '기술/개발': 'company' } },
+    });
+    putPersona.mockResolvedValue({ persona: 'u-0123456789', offered: true });
+    const reload = vi.fn();
+    render(<Sheet reload={reload} />);
+    fireEvent.click(await screen.findByTestId('mf-persona-add'));
+    const save = screen.getByTestId('mf-persona-form-save') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByTestId('mf-persona-form-name'), {
+      target: { value: ' 내 조합 ' },
+    });
+    fireEvent.click(screen.getByTestId('mf-persona-form-기술/개발-company'));
+    fireEvent.click(screen.getByTestId('mf-persona-form-비즈니스/커리어-independent'));
+    fireEvent.click(screen.getByTestId('mf-persona-form-비즈니스/커리어-general'));
+    fireEvent.click(save);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(postOwn).toHaveBeenCalledWith('내 조합', { '기술/개발': 'company' });
+    expect(putPersona).toHaveBeenCalledWith('u-0123456789');
+    expect(usage).toHaveBeenCalledWith({ kind: 'persona_change', value: 'u-0123456789' });
+  });
+
+  it('at the limit there is no add card; an added persona can be removed', async () => {
+    const own = [{ value: 'u-0123456789', label: '내 조합' }];
+    fetchPersona.mockResolvedValue({
+      persona: 'general',
+      offered: true,
+      options: [
+        ...BRIEF_PERSONA_COPY.options,
+        { value: 'u-0123456789', label: '내 조합', description: '' },
+      ],
+      custom: customDto(own, 1),
+    });
+    deleteOwn.mockResolvedValue(undefined);
+    const reload = vi.fn();
+    render(<Sheet reload={reload} />);
+    await screen.findByTestId('mf-persona-u-0123456789');
+    expect(screen.queryByTestId('mf-persona-add')).toBeNull();
+    fireEvent.click(screen.getByTestId('mf-persona-remove-u-0123456789'));
+    await waitFor(() => expect(screen.queryByTestId('mf-persona-u-0123456789')).toBeNull());
+    expect(deleteOwn).toHaveBeenCalledWith('u-0123456789');
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mf-persona-add')).toBeTruthy();
+  });
+
+  it('userPersonaSources leaves the general cells out', () => {
+    expect(userPersonaSources({ a: 'general', b: 'company' })).toEqual({ b: 'company' });
   });
 });

@@ -28,6 +28,10 @@ export const BRIEF_PERSONA_GENERAL = 'general';
 /** A persona id as it is stored (morning_brief_persona.persona, varchar(16) + CHECK in 015). */
 export const BRIEF_PERSONA_ID_PATTERN = /^[a-z][a-z0-9_-]{0,15}$/;
 export const BRIEF_PERSONA_LABEL_MAX = 20;
+/** Personas a reader may add for themselves (morning_brief_user_personas), and their id shape. */
+export const BRIEF_USER_PERSONA_MAX = 5;
+export const BRIEF_USER_PERSONA_SLUG_PATTERN = /^u-[0-9a-f]{10}$/;
+export const BRIEF_USER_PERSONA_SLUG_HEX_BYTES = 5;
 export const BRIEF_PERSONA_DESCRIPTION_MAX = 40;
 
 const personaIdFromEnv = z

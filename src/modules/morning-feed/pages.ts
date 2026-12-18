@@ -345,7 +345,7 @@ export async function readHomePages(
   userId: string,
   now: Date = new Date(),
   ownerId: string = userId,
-  persona: PersonaOwner | null = null
+  personas: readonly PersonaOwner[] = []
 ): Promise<HomePages> {
   if (!userId) throw new FeedValidationError('user_id required');
   const today = kstDayString(now);
@@ -380,7 +380,7 @@ export async function readHomePages(
     goalCellLabels()
   );
   const byCell = new Map(newest.map((r) => [r.cell, r]));
-  if (persona) {
+  for (const persona of personas) {
     // brief persona (2026-11-30): in its cells the persona owner's newest page stands in for the
     // shared one when it is of the same day or later, so the home names the brief GET /pages reads
     const theirs = await db.$queryRawUnsafe<PageRow[]>(

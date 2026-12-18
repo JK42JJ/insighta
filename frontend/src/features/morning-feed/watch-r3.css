@@ -1754,6 +1754,140 @@ button.mf-w3-navy-card {
   white-space: nowrap;
 }
 
+/* adding a persona of the reader's own (2026-12-18): a card like the others with a plus */
+.mf-persona-add-fig {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px var(--w3-navy-line);
+  color: var(--w3-navy-body);
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 400;
+}
+.mf-persona-form {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--w3-card);
+  box-shadow: 0 0 0 1px var(--w3-line);
+}
+.mf-persona-form-title,
+.mf-persona-mine-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 700;
+  color: var(--w3-text);
+}
+.mf-persona-form-name {
+  display: block;
+  margin-top: 12px;
+}
+.mf-persona-form-label,
+.mf-persona-form-cell-name {
+  display: block;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 700;
+  color: var(--w3-navy-kicker);
+}
+.mf-persona-form-input {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--w3-navy-line);
+  border-radius: 10px;
+  background: var(--w3-clear);
+  color: var(--w3-text);
+  font: inherit;
+  font-size: 16px;
+}
+.mf-persona-form-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--w3-navy-body);
+}
+.mf-persona-form-cells {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.mf-persona-form-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.mf-persona-form-choice {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--w3-clear);
+  box-shadow: inset 0 0 0 1px var(--w3-navy-line);
+  color: var(--w3-navy-body);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mf-persona-form-choice[data-on] {
+  box-shadow: inset 0 0 0 2px var(--w3-navy);
+  color: var(--w3-text);
+  font-weight: 700;
+}
+.mf-persona-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mf-persona-form-cancel,
+.mf-persona-form-save,
+.mf-persona-mine-remove {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--w3-navy-line);
+  border-radius: 12px;
+  background: var(--w3-clear);
+  color: var(--w3-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mf-persona-form-save {
+  border-color: var(--w3-navy);
+  font-weight: 700;
+}
+.mf-persona-form-save:disabled,
+.mf-persona-mine-remove:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.mf-persona-mine {
+  margin-top: 16px;
+}
+.mf-persona-mine-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.mf-persona-mine-name {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--w3-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 제안하기 in the account sheet, in the place of the test controls (participants) */
 .mf-suggest-open {
   width: 100%;

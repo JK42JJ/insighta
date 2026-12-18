@@ -2,7 +2,12 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { AppFeedbackWhere } from '@/features/morning-cards/api';
 import { BottomSheet } from '@/features/morning-feed/BottomSheet';
-import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
+import {
+  BRIEF_PERSONA_COPY,
+  userPersonaSources,
+  type BriefPersonaCustomView,
+  type BriefPersonaView,
+} from '@/features/morning-feed/brief-persona';
 import { PersonaFigure } from '@/features/morning-feed/PersonaFigure';
 import { SUGGEST_LABEL, SuggestForm } from '@/features/morning-feed/SuggestForm';
 import type { InsightView, WatchReaction } from '@/features/morning-feed/watch-design';
@@ -90,6 +95,8 @@ export interface R3AccountView {
  */
 export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.Element {
   const copy = BRIEF_PERSONA_COPY;
+  const custom = persona.custom;
+  const [adding, setAdding] = useState(false);
   return (
     <section
       className="mf-persona"
@@ -136,8 +143,131 @@ export function PersonaSection({ persona }: { persona: BriefPersonaView }): JSX.
             </button>
           );
         })}
+        {custom?.canAdd ? (
+          <button
+            type="button"
+            className="mf-persona-opt mf-persona-add"
+            data-press="row"
+            data-testid="mf-persona-add"
+            aria-expanded={adding}
+            disabled={persona.busy}
+            onClick={() => setAdding((v) => !v)}
+          >
+            <span className="mf-persona-add-fig" aria-hidden="true">
+              +
+            </span>
+            <span className="mf-persona-text">
+              <span className="mf-persona-label">{copy.add.open}</span>
+            </span>
+          </button>
+        ) : null}
       </div>
+      {custom && adding && custom.canAdd ? (
+        <PersonaAddForm custom={custom} busy={persona.busy} onClose={() => setAdding(false)} />
+      ) : null}
+      {custom && custom.own.length > 0 ? (
+        <div className="mf-persona-mine" data-testid="mf-persona-mine">
+          <h3 className="mf-persona-mine-title">{copy.add.mine}</h3>
+          {custom.own.map((p) => (
+            <div key={p.value} className="mf-persona-mine-row">
+              <span className="mf-persona-mine-name">{p.label}</span>
+              <button
+                type="button"
+                className="mf-persona-mine-remove"
+                data-testid={'mf-persona-remove-' + p.value}
+                disabled={persona.busy}
+                onClick={() => custom.onRemove(p.value)}
+              >
+                {copy.add.remove}
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+/**
+ * Making a persona of the reader's own (2026-12-18): a name and, for each goal cell, which base
+ * persona's brief to read there (general unless changed).
+ */
+function PersonaAddForm({
+  custom,
+  busy,
+  onClose,
+}: {
+  custom: BriefPersonaCustomView;
+  busy: boolean;
+  onClose: () => void;
+}): JSX.Element {
+  const copy = BRIEF_PERSONA_COPY.add;
+  const [name, setName] = useState('');
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const label = name.trim();
+  return (
+    <form
+      className="mf-persona-form"
+      data-testid="mf-persona-form"
+      aria-label={copy.title}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!label || busy) return;
+        custom.onAdd(label, userPersonaSources(picks));
+      }}
+    >
+      <h3 className="mf-persona-form-title">{copy.title}</h3>
+      <label className="mf-persona-form-name">
+        <span className="mf-persona-form-label">{copy.name}</span>
+        <input
+          className="mf-persona-form-input"
+          data-testid="mf-persona-form-name"
+          value={name}
+          maxLength={custom.labelMax}
+          placeholder={copy.namePlaceholder}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <p className="mf-persona-form-hint">{copy.hint}</p>
+      <div className="mf-persona-form-cells">
+        {custom.cells.map((cell) => (
+          <div key={cell} className="mf-persona-form-cell" role="group" aria-label={cell}>
+            <span className="mf-persona-form-cell-name">{cell}</span>
+            <span className="mf-persona-form-choices">
+              {custom.sources.map((src) => {
+                const on = (picks[cell] ?? 'general') === src.value;
+                return (
+                  <button
+                    key={src.value}
+                    type="button"
+                    className="mf-persona-form-choice"
+                    data-testid={'mf-persona-form-' + cell + '-' + src.value}
+                    data-on={on ? '' : undefined}
+                    aria-pressed={on}
+                    onClick={() => setPicks((all) => ({ ...all, [cell]: src.value }))}
+                  >
+                    {src.label}
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mf-persona-form-actions">
+        <button type="button" className="mf-persona-form-cancel" onClick={onClose}>
+          {copy.cancel}
+        </button>
+        <button
+          type="submit"
+          className="mf-persona-form-save"
+          data-testid="mf-persona-form-save"
+          disabled={!label || busy}
+        >
+          {copy.save}
+        </button>
+      </div>
+    </form>
   );
 }
 

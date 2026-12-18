@@ -693,6 +693,51 @@ export interface BriefPersonaDto {
   offered: boolean;
   /** What the reader can choose, general first. Absent from an older server and from PUT. */
   options?: BriefPersonaOption[];
+  /** What the sheet needs to add a persona of the reader's own (2026-12-18). Absent as above. */
+  custom?: BriefPersonaCustomDto;
+}
+
+/** A persona the reader added: per goal cell, the base persona whose brief is read there. */
+export interface BriefUserPersona {
+  value: BriefPersona;
+  label: string;
+  sources: Record<string, BriefPersona>;
+}
+
+export interface BriefPersonaCustomDto {
+  /** How many a reader may add. */
+  max: number;
+  label_max: number;
+  /** The goal cells, in order. */
+  cells: string[];
+  /** The base personas a cell can read from, general first. */
+  sources: BriefPersonaOption[];
+  own: BriefUserPersona[];
+}
+
+/** POST /morning-feed/persona/custom; 400 = invalid, 409 = at the limit. */
+export async function postBriefUserPersona(
+  label: string,
+  sources: Record<string, BriefPersona>
+): Promise<{ option: BriefPersonaOption; own: BriefUserPersona }> {
+  const res = await call<{
+    status: 'ok';
+    data: { option: BriefPersonaOption; own: BriefUserPersona };
+  }>(
+    '/persona/custom',
+    { method: 'POST', body: JSON.stringify({ label, sources }) },
+    MORNING_FEED_PATH
+  );
+  return res.data;
+}
+
+/** DELETE /morning-feed/persona/custom/:value; 404 = not one of the reader's. */
+export async function deleteBriefUserPersona(value: BriefPersona): Promise<void> {
+  await call<{ status: 'ok' }>(
+    '/persona/custom/' + encodeURIComponent(value),
+    { method: 'DELETE' },
+    MORNING_FEED_PATH
+  );
 }
 
 export async function fetchBriefPersona(): Promise<BriefPersonaDto> {

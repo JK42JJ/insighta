@@ -2,6 +2,8 @@ import Fastify, { FastifyInstance } from 'fastify';
 import { createMorningFeedRoutes } from '@/api/routes/morning-feed';
 import {
   BRIEF_PERSONA_CELLS,
+  BRIEF_PERSONA_LABEL_MAX,
+  BRIEF_USER_PERSONA_MAX,
   briefPersonaOptions,
   getMorningCardsConfig,
   isBriefPersona,
@@ -11,8 +13,13 @@ import {
 import { DOMAIN_LABEL_KO } from '@/config/domains';
 import { FEED_CELLS, type FeedDb } from '@/modules/morning-feed/feed';
 import {
+  addUserPersona,
   createBriefOwnerResolver,
+  listUserPersonas,
   readBriefPersona,
+  removeUserPersona,
+  userPersonaOption,
+  UserPersonaLimitError,
   saveBriefPersona,
 } from '@/modules/morning-feed/brief-persona';
 import { listPages, readHomePages } from '@/modules/morning-feed/pages';
@@ -37,6 +44,21 @@ const BUILT_IN_OPTIONS = [
   { value: 'independent', label: '독립해서 일하기', description: '가게 운영 · 외주 · 창업 · 강의' },
   { value: 'company', label: '회사에서 일하기', description: '취업 준비 · 직장 생활 · 이직' },
 ];
+/** GET /persona custom with nothing added: what the sheet needs to add one (2026-12-18). */
+const customOf = (sources: unknown[]) => ({
+  max: BRIEF_USER_PERSONA_MAX,
+  label_max: BRIEF_PERSONA_LABEL_MAX,
+  cells: BRIEF_PERSONA_CELLS,
+  sources,
+  own: [],
+});
+/** A persona the reader added: 비즈니스 from independent, 기술 from company, the rest general. */
+const OWN_SLUG = 'u-0123456789';
+const OWN_ROW = {
+  slug: OWN_SLUG,
+  label: '내 조합',
+  sources: { [BIZ]: 'independent', [TECH]: 'company' },
+};
 const DATE = '2026-11-29';
 const NOW = new Date('2026-11-30T03:00:00Z');
 const BASE = '/api/v1/morning-feed';
@@ -59,11 +81,20 @@ function fakeDb(opts: {
   persona?: string | null;
   /** owner -> cell -> dates with a visible page */
   pages?: Record<string, Record<string, string[]>>;
+  /** rows of morning_brief_user_personas for the asking user */
+  own?: Array<{ slug: string; label: string; sources: unknown }>;
 }) {
   const calls: Call[] = [];
   const db: FeedDb = {
     $queryRawUnsafe: jest.fn(async (sql: string, ...params: unknown[]) => {
       calls.push({ sql, params });
+      if (sql.includes('count(*)') && sql.includes('morning_brief_user_personas')) {
+        return [{ n: (opts.own ?? []).length }] as never;
+      }
+      if (sql.includes('morning_brief_user_personas')) {
+        const slug = sql.includes('slug = $2') ? params[1] : null;
+        return (opts.own ?? []).filter((r) => slug === null || r.slug === slug) as never;
+      }
       if (sql.includes('morning_brief_persona')) {
         return (opts.persona ? [{ persona: opts.persona }] : []) as never;
       }
@@ -256,7 +287,7 @@ describe('brief persona', () => {
       const { db } = fakeDb({ persona: 'parent', pages: { [PARENT]: { [BIZ]: [DATE] } } });
       const r = createBriefOwnerResolver(db, USER);
       expect(await r.ownerFor(BIZ, DATE, NOW)).toBe(PARENT);
-      expect(await r.personaOwner()).toEqual({ ownerId: PARENT, cells: BRIEF_PERSONA_CELLS });
+      expect(await r.personaOwners()).toEqual([{ ownerId: PARENT, cells: BRIEF_PERSONA_CELLS }]);
     });
 
     it('a stored persona that is no longer configured -> general (2026-12-18)', async () => {
@@ -337,10 +368,9 @@ describe('brief persona', () => {
         }),
         $executeRawUnsafe: jest.fn(),
       };
-      const home = await readHomePages(db, USER, NOW, GENERAL, {
-        ownerId: INDEPENDENT,
-        cells: BRIEF_PERSONA_CELLS,
-      });
+      const home = await readHomePages(db, USER, NOW, GENERAL, [
+        { ownerId: INDEPENDENT, cells: BRIEF_PERSONA_CELLS },
+      ]);
       const all = [home.current, ...home.others].map((p) => p?.headline);
       expect(all).toEqual(expect.arrayContaining(['own biz', 'general tech', 'general art']));
       expect(all).not.toContain('general biz');
@@ -425,7 +455,12 @@ describe('brief persona', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({
         status: 'ok',
-        data: { persona: 'company', offered: true, options: BUILT_IN_OPTIONS },
+        data: {
+          persona: 'company',
+          offered: true,
+          options: BUILT_IN_OPTIONS,
+          custom: customOf(BUILT_IN_OPTIONS),
+        },
       });
       await app.close();
     });
@@ -445,6 +480,10 @@ describe('brief persona', () => {
           ...BUILT_IN_OPTIONS,
           { value: 'parent', label: '아이 키우기', description: '육아 · 교육' },
         ],
+        custom: customOf([
+          ...BUILT_IN_OPTIONS,
+          { value: 'parent', label: '아이 키우기', description: '육아 · 교육' },
+        ]),
       });
       expect((await put(app, 'student')).statusCode).toBe(400);
       const saved = await put(app, 'parent');
@@ -518,6 +557,143 @@ describe('brief persona', () => {
       const insert = calls.find((c) => c.sql.includes('INSERT INTO public.morning_usage_events'));
       expect(insert?.params[6]).toBe(GENERAL);
       await app.close();
+    });
+
+    describe('personas a reader adds (2026-12-18)', () => {
+      const post = (app: FastifyInstance, payload: unknown) =>
+        app.inject({ method: 'POST', url: `${BASE}/persona/custom`, payload: payload as object });
+      const del = (app: FastifyInstance, value: string) =>
+        app.inject({ method: 'DELETE', url: `${BASE}/persona/custom/${value}` });
+
+      it('unauthenticated: POST and DELETE 401', async () => {
+        const app = await build(fakeDb({}).db, null);
+        expect((await post(app, { label: 'x' })).statusCode).toBe(401);
+        expect((await del(app, OWN_SLUG)).statusCode).toBe(401);
+        await app.close();
+      });
+
+      it('POST stores the name and the sources without the general ones; 201 with the option', async () => {
+        const { db, calls } = fakeDb({});
+        const app = await build(db);
+        const res = await post(app, {
+          label: '  내 조합 ',
+          sources: { [BIZ]: 'independent', [TECH]: 'general' },
+        });
+        expect(res.statusCode).toBe(201);
+        const insert = calls.find((c) =>
+          c.sql.includes('INSERT INTO public.morning_brief_user_personas')
+        );
+        expect(insert?.params[0]).toBe(USER);
+        expect(String(insert?.params[1])).toMatch(/^u-[0-9a-f]{10}$/);
+        expect(insert?.params[2]).toBe('내 조합');
+        expect(JSON.parse(String(insert?.params[3]))).toEqual({ [BIZ]: 'independent' });
+        expect(res.json().data.option).toEqual({
+          value: insert?.params[1],
+          label: '내 조합',
+          description: '독립해서 일하기',
+        });
+        await app.close();
+      });
+
+      it('POST: a bad name, an unknown cell or an unknown source 400 and nothing written', async () => {
+        const { db, calls } = fakeDb({});
+        const app = await build(db);
+        for (const bad of [
+          {},
+          { label: ' ' },
+          { label: 'x'.repeat(BRIEF_PERSONA_LABEL_MAX + 1) },
+          { label: 'ok', sources: { 없는칸: 'independent' } },
+          { label: 'ok', sources: { [BIZ]: 'student' } },
+          { label: 'ok', sources: ['independent'] },
+        ]) {
+          expect((await post(app, bad)).statusCode).toBe(400);
+        }
+        expect(calls.some((c) => c.sql.includes('INSERT'))).toBe(false);
+        await app.close();
+      });
+
+      it('POST at the limit 409', async () => {
+        const own = Array.from({ length: BRIEF_USER_PERSONA_MAX }, (_, i) => ({
+          slug: `u-000000000${i}`,
+          label: `p${i}`,
+          sources: {},
+        }));
+        const { db } = fakeDb({ own });
+        await expect(addUserPersona(db, USER, { label: 'one more' })).rejects.toBeInstanceOf(
+          UserPersonaLimitError
+        );
+        const app = await build(db);
+        expect((await post(app, { label: 'one more' })).statusCode).toBe(409);
+        await app.close();
+      });
+
+      it('GET lists the added persona after the base ones and in custom.own; PUT stores it', async () => {
+        const { db, calls } = fakeDb({ persona: OWN_SLUG, own: [OWN_ROW] });
+        const app = await build(db);
+        const data = (await app.inject({ method: 'GET', url: `${BASE}/persona` })).json().data;
+        expect(data.persona).toBe(OWN_SLUG);
+        expect(data.options).toEqual([
+          ...BUILT_IN_OPTIONS,
+          { value: OWN_SLUG, label: '내 조합', description: '독립해서 일하기 · 회사에서 일하기' },
+        ]);
+        expect(data.custom.own).toEqual([
+          { value: OWN_SLUG, label: '내 조합', sources: OWN_ROW.sources },
+        ]);
+        expect((await put(app, OWN_SLUG)).statusCode).toBe(200);
+        expect((await put(app, 'u-ffffffffff')).statusCode).toBe(400);
+        const insert = calls.find((c) =>
+          c.sql.includes('INSERT INTO public.morning_brief_persona')
+        );
+        expect(insert?.params).toEqual([USER, OWN_SLUG]);
+        await app.close();
+      });
+
+      it('DELETE removes the persona and the choice of it; an unknown one 404', async () => {
+        const { db, calls } = fakeDb({ own: [OWN_ROW] });
+        const app = await build(db);
+        expect((await del(app, 'not-a-slug')).statusCode).toBe(404);
+        expect((await del(app, OWN_SLUG)).statusCode).toBe(200);
+        const sqls = calls.map((c) => c.sql);
+        expect(sqls.some((q) => q.includes('DELETE FROM public.morning_brief_user_personas'))).toBe(
+          true
+        );
+        expect(sqls.some((q) => q.includes('DELETE FROM public.morning_brief_persona '))).toBe(
+          true
+        );
+        expect(await removeUserPersona(db, USER, 'u-zzzzzzzzzz')).toBe(false);
+        await app.close();
+      });
+
+      it('each cell reads the owner of its source; a cell without a source reads general', async () => {
+        const { db } = fakeDb({
+          persona: OWN_SLUG,
+          own: [OWN_ROW],
+          pages: {
+            [INDEPENDENT]: { [BIZ]: [DATE], [TECH]: [DATE] },
+            [COMPANY]: { [TECH]: [DATE] },
+          },
+        });
+        const r = createBriefOwnerResolver(db, USER);
+        expect(await r.ownerFor(BIZ, DATE, NOW)).toBe(INDEPENDENT);
+        expect(await r.ownerFor(TECH, DATE, NOW)).toBe(COMPANY);
+        expect(await r.ownerFor('창작/예술', DATE, NOW)).toBe(GENERAL);
+        expect(await r.personaOwners()).toEqual([
+          { ownerId: INDEPENDENT, cells: [BIZ] },
+          { ownerId: COMPANY, cells: [TECH] },
+        ]);
+      });
+
+      it('a stored choice of a removed persona reads as general', async () => {
+        const { db } = fakeDb({ persona: OWN_SLUG, own: [] });
+        expect(await readBriefPersona(db, USER)).toBe('general');
+        expect(await listUserPersonas(db, USER)).toEqual([]);
+      });
+
+      it('the words of an added persona with no source are the general ones', () => {
+        expect(userPersonaOption({ value: OWN_SLUG, label: 'a', sources: {} }).description).toBe(
+          GENERAL_OPTION.description
+        );
+      });
     });
   });
 });
