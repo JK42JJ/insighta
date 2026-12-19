@@ -735,7 +735,11 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
             </span>
           ) : null}
           {p.page.seen_date !== p.today ? (
-            <span data-testid="ed-art-day">{shortDate(p.page.seen_date)} 발행</span>
+            <span data-testid="ed-art-day">
+              {p.alone
+                ? shortDate(p.page.seen_date) + ' 발행'
+                : '오늘 새 글이 없어 ' + shortDate(p.page.seen_date) + ' 글을 보여 줍니다'}
+            </span>
           ) : null}
         </div>
       ) : null}

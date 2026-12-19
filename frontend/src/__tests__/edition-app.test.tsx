@@ -194,7 +194,9 @@ describe('today: one page per field', () => {
     // the briefs are of 12-17 and today is 12-18: the day they came out is written
     mount();
     const page = await waitFor(() => coverOf('기술/개발'));
-    expect(within(page).getByTestId('ed-art-day').textContent).toBe('12.17 목 발행');
+    expect(within(page).getByTestId('ed-art-day').textContent).toBe(
+      '오늘 새 글이 없어 12.17 목 글을 보여 줍니다'
+    );
     cleanup();
     // read on the day they came out, the top's date is the only one
     mount({ app: { today: '2026-12-17' } });

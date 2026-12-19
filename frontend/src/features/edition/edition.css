@@ -637,6 +637,10 @@ button.ed-head-meta {
   margin-left: auto;
   font-size: 13px;
 }
+/* by itself the line is a sentence about this page: it starts where the headline starts */
+.ed-art-kicker span:only-child {
+  margin-left: 0;
+}
 .ed-art-body h2 {
   margin: 12px 0 0;
   font-size: clamp(26px, 8.2vw, 35px);
@@ -2381,28 +2385,30 @@ button.ed-head-meta {
   opacity: 0.5;
 }
 
-/* the fields of the day in one row: where the reader is, and the next one beside it */
+/* the fields of the day in one row of quiet chips: where the reader is, and the next one beside it.
+   No line under the row or under a field: the line that fills as a text is read is the only one. */
 .ed-ftabs {
   flex: none;
   display: flex;
   height: 44px;
-  padding: 0 calc(var(--ed-side) - 10px);
+  padding: 0 calc(var(--ed-side) - 4px);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--ed-line);
 }
 .ed-ftabs::-webkit-scrollbar {
   display: none;
 }
+/* the touch area is the row's height; the chip is drawn inside it */
 .ed-ftab {
   position: relative;
+  z-index: 0;
   flex: none;
   min-width: 44px;
   height: 44px;
-  padding: 0 10px;
-  font-size: 15px;
-  font-weight: 600;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ed-dim);
   white-space: nowrap;
   text-align: center;
@@ -2411,19 +2417,20 @@ button.ed-head-meta {
   color: var(--ed-faint);
 }
 .ed-ftab[aria-selected='true'] {
-  color: var(--ed-text);
-  font-weight: 800;
+  color: var(--ed-tint);
+  font-weight: 700;
 }
-/* the field on screen: a line in its own colour */
-.ed-ftab[aria-selected='true']::after {
+/* the field on screen: a chip, its name in the field's own colour */
+.ed-ftab[aria-selected='true']::before {
   content: '';
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 2px 2px 0 0;
-  background: var(--ed-tint);
+  z-index: -1;
+  left: 4px;
+  right: 4px;
+  top: 7px;
+  bottom: 7px;
+  border-radius: 15px;
+  background: var(--ed-chip);
 }
 .ed-ftab:active {
   opacity: 0.55;
