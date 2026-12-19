@@ -492,7 +492,6 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   const states: FieldState[] = fields.map((f) =>
     f.date === null ? 'none' : readNow(f) ? 'read' : f.cell === now?.cell ? 'now' : 'new'
   );
-  const barStates: FieldState[] = fields.map((f, i) => (f.cell === now?.cell ? 'now' : states[i]!));
   const readCount = open.filter(readNow).length;
   const totals = useMemo(() => {
     let videos = 0;
@@ -615,7 +614,6 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
       </div>
     );
 
-  const addPersona = (): void => push({ kind: 'persona' });
   const stills: Record<string, string> = {};
   for (const f of open) {
     const first = pages[briefKey(f.cell, f.date!)]?.videos[0];
@@ -666,6 +664,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                   >
                     <EditionArticle
                       mode="page"
+                      today={p.today}
                       active={i === at && tab === 'cover' && pushed === null}
                       top={
                         <PageTop
@@ -673,7 +672,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                           persona={persona}
                           wait={!!p.personaWait}
                           dark={dark}
-                          onAddPersona={addPersona}
+                          onViews={openSheet}
                         />
                       }
                       views={<OtherViews persona={persona} />}
@@ -717,7 +716,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             openCount={open.length}
             persona={persona}
             stills={stills}
-            onAddPersona={addPersona}
+            onViews={openSheet}
             onOpen={(f) =>
               go(
                 open.findIndex((x) => x.cell === f.cell),
@@ -752,19 +751,21 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             record={record}
             today={p.today}
             extra={p.account.extra}
-            onAddPersona={addPersona}
+            onViews={openSheet}
             onLogout={p.account.onLogout}
           />
         </div>
         <div
           className="ed-chrome"
           data-slim={slim && tab === 'cover' ? '' : undefined}
+          data-today={tab === 'cover' ? '' : undefined}
           data-testid="ed-chrome"
           style={now ? tintOf(now.no) : undefined}
         >
           {tab === 'cover' && now ? (
             <ReadBar
-              states={barStates}
+              at={at + 1}
+              of={open.length}
               saved={isSaved(now)}
               next={open[at + 1] ?? null}
               nextView={nextView}
@@ -788,7 +789,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 }}
               >
                 <NavIcon tab={t.tab} />
-                {t.label}
+                <span className="ed-sr">{t.label}</span>
               </button>
             ))}
           </nav>

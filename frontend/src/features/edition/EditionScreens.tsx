@@ -27,22 +27,35 @@ import { PersonaFace } from '@/features/edition/PersonaFace';
  * they are given.
  */
 
-/** Sizes a persona's face is drawn at (px): the row at a page's top, a chip, the bar, a list. */
-const FACE_ROW_PX = 44;
+/** Sizes a persona's face is drawn at (px): who is read as, the others beside it, a chip, the bar, the people to choose from. */
+const FACE_WHO_PX = 48;
+const FACE_MINI_PX = 26;
+const FACE_GRID_PX = 72;
+/** The other people shown beside the one read as, at most. */
+const WHO_OTHERS = 2;
 const FACE_CHIP_PX = 28;
 const FACE_BAR_PX = 26;
-const FACE_LIST_PX = 44;
 /** The logo's word at the top of a page (px). */
 const BRAND_WORD_PX = 18;
 
 export type FieldState = 'read' | 'now' | 'new' | 'none';
 
-export function Segments(p: { states: FieldState[] }): JSX.Element {
+/** Where the reader is among today's fields: a filled track and the number, not a row of marks. */
+export function Progress(p: { at: number; of: number }): JSX.Element {
   return (
-    <div className="ed-seg" aria-hidden="true">
-      {p.states.map((s, i) => (
-        <i key={i} data-s={s} />
-      ))}
+    <div
+      className="ed-prog"
+      role="img"
+      aria-label={p.of + '개 분야 가운데 ' + p.at + '번째'}
+      data-testid="ed-prog"
+    >
+      <b className="ed-num">
+        {p.at}
+        <i>/{p.of}</i>
+      </b>
+      <span>
+        <i style={{ transform: 'scaleX(' + (p.of > 0 ? p.at / p.of : 0) + ')' }} />
+      </span>
     </div>
   );
 }
@@ -78,6 +91,11 @@ export const PEOPLE_COPY = {
   group: '누구의 눈으로 읽을지',
   sheetTitle: '누구의 눈으로 읽을까요',
   sheetNote: '같은 날의 8개 분야를 그 사람에게 맞춘 글로 읽습니다.',
+  whoLead: '의 눈으로',
+  whoNote: '8개 분야',
+  change: '바꾸기',
+  edit: '편집',
+  editDone: '완료',
   add: '직접 만들기',
   addNote: '분야마다 누구의 글을 읽을지 골라 섞습니다',
   mine: '내가 만든 사람',
@@ -86,53 +104,53 @@ export const PEOPLE_COPY = {
   nextLead: '의 눈으로 이어 읽기',
 } as const;
 
-/** The personas as people in a row: one touch reads today's briefs as another one. */
-export function ViewChips(p: {
+/**
+ * Who the reader reads as, said in one line with that person's face: what a persona is, where a
+ * reader first meets it. The other people stand beside it; a touch opens them to choose from.
+ */
+export function WhoRow(p: {
   persona: BriefPersonaView | undefined;
-  onAdd: () => void;
-  /** What the buttons' test ids start with. */
+  /** The personas are still being asked for: the row's room is held. */
+  wait?: boolean;
+  onOpen: () => void;
   id: string;
 }): JSX.Element | null {
-  if (!p.persona) return null;
+  if (!p.persona)
+    return p.wait ? (
+      <div className="ed-who" data-wait="" aria-hidden="true" data-testid="ed-views-wait" />
+    ) : null;
+  const now = p.persona.options.find((o) => o.value === p.persona!.value);
+  const others = p.persona.options.filter((o) => o.value !== p.persona!.value);
+  if (!now) return null;
   return (
-    <div className="ed-views" role="group" aria-label={PEOPLE_COPY.group}>
-      {p.persona.options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          className="ed-view"
-          aria-pressed={p.persona!.value === o.value}
-          disabled={p.persona!.busy}
-          data-testid={p.id + o.value}
-          onClick={() => p.persona!.onPick(o.value)}
-        >
-          <PersonaFace id={o.value} label={o.label} size={FACE_ROW_PX} />
-          <span>{o.label}</span>
-        </button>
-      ))}
-      {p.persona.custom?.canAdd ? (
-        <button
-          type="button"
-          className="ed-view"
-          data-add=""
-          aria-label={PEOPLE_COPY.add}
-          disabled={p.persona.busy}
-          data-testid={p.id + 'add'}
-          onClick={p.onAdd}
-        >
-          <i aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 14 14">
-              <path d="M7 2v10M2 7h10" />
-            </svg>
-          </i>
-          <span>{PEOPLE_COPY.add}</span>
-        </button>
-      ) : null}
-    </div>
+    <button
+      type="button"
+      className="ed-who"
+      aria-haspopup="dialog"
+      aria-label={now.label + PEOPLE_COPY.whoLead + ', ' + PEOPLE_COPY.change}
+      disabled={p.persona.busy}
+      data-testid={p.id}
+      onClick={p.onOpen}
+    >
+      <PersonaFace id={now.value} label={now.label} size={FACE_WHO_PX} />
+      <span className="ed-who-say">
+        <strong>
+          {now.label}
+          <em>{PEOPLE_COPY.whoLead}</em>
+        </strong>
+        <small>{now.description || PEOPLE_COPY.whoNote}</small>
+      </span>
+      <span className="ed-who-others" aria-hidden="true">
+        {others.slice(0, WHO_OTHERS).map((o) => (
+          <PersonaFace key={o.value} id={o.value} label={o.label} size={FACE_MINI_PX} />
+        ))}
+        <b>{PEOPLE_COPY.change}</b>
+      </span>
+    </button>
   );
 }
 
-/** The app's line and the personas, at the top of every field's page. */
+/** The app's line and who is being read as, at the top of every field's page. */
 export function PageTop(p: {
   today: string;
   persona: BriefPersonaView | undefined;
@@ -140,7 +158,8 @@ export function PageTop(p: {
   wait?: boolean;
   /** A dark ground: the logo is drawn for it. */
   dark?: boolean;
-  onAddPersona: () => void;
+  /** Opens the people to choose from. */
+  onViews: () => void;
 }): JSX.Element {
   return (
     <div className="ed-top">
@@ -148,11 +167,7 @@ export function PageTop(p: {
         <BrandLogo dark={p.dark} word={BRAND_WORD_PX} />
         <span className="ed-head-meta">{shortDate(p.today)}</span>
       </div>
-      {!p.persona && p.wait ? (
-        <div className="ed-views" data-wait="" aria-hidden="true" data-testid="ed-views-wait" />
-      ) : (
-        <ViewChips persona={p.persona} onAdd={p.onAddPersona} id="ed-view-" />
-      )}
+      <WhoRow persona={p.persona} wait={p.wait} onOpen={p.onViews} id="ed-who" />
     </div>
   );
 }
@@ -197,7 +212,9 @@ export interface PersonOption {
  * not taken for one more field.
  */
 export function ReadBar(p: {
-  states: FieldState[];
+  /** The field on screen among the fields with a brief, from 1, and how many there are. */
+  at: number;
+  of: number;
   saved: boolean;
   next: EditionField | null;
   /** After the last field: the persona whose briefs follow; null = none, the day ends. */
@@ -247,7 +264,7 @@ export function ReadBar(p: {
       >
         <ShareIcon />
       </button>
-      <Segments states={p.states} />
+      <Progress at={p.at} of={p.of} />
       <button
         type="button"
         className="ed-bar-next"
@@ -273,7 +290,11 @@ export function ReadBar(p: {
   );
 }
 
-/** The personas in a sheet from the lower edge: one touch reads today's briefs as another one. */
+/**
+ * The people to choose from, in a sheet from the lower edge: the one place where a reader chooses
+ * who to read as, makes a person of their own and removes one. Every way to the personas (a
+ * page's top, the bar, the index, the profile) opens this.
+ */
 export function ViewSheet(p: {
   persona: BriefPersonaView;
   /** Leaving: drawn on its way down. */
@@ -282,56 +303,141 @@ export function ViewSheet(p: {
   onAdd: () => void;
   onClose: () => void;
 }): JSX.Element {
-  const own = new Set((p.persona.custom?.own ?? []).map((o) => o.value));
+  const custom = p.persona.custom;
+  const own = new Set((custom?.own ?? []).map((o) => o.value));
+  /** The reader's own people can be removed while this is on. */
+  const [editing, setEditing] = useState(false);
+  /** The reader's own persona whose removal is being asked about. */
+  const [asking, setAsking] = useState<string | null>(null);
+  /** Why a removal did not happen; '' while there is nothing to say. */
+  const [said, setSaid] = useState('');
   return (
     <div className="ed-sheet" data-off={p.off ? '' : undefined} data-testid="ed-sheet">
       <button type="button" className="ed-sheet-dim" aria-label="닫기" onClick={p.onClose} />
       <div className="ed-sheet-in" role="dialog" aria-label={PEOPLE_COPY.sheetTitle}>
-        <h2>{PEOPLE_COPY.sheetTitle}</h2>
+        <div className="ed-sheet-top">
+          <h2>{PEOPLE_COPY.sheetTitle}</h2>
+          {own.size > 0 ? (
+            <button
+              type="button"
+              aria-pressed={editing}
+              data-testid="ed-people-edit"
+              onClick={() => {
+                setEditing(!editing);
+                setAsking(null);
+              }}
+            >
+              {editing ? PEOPLE_COPY.editDone : PEOPLE_COPY.edit}
+            </button>
+          ) : null}
+        </div>
         <p className="ed-sec-note">{PEOPLE_COPY.sheetNote}</p>
-        <div className="ed-opts">
+        <div className="ed-people" data-testid="ed-personas">
           {p.persona.options.map((o) => (
-            <div key={o.value} className="ed-opt-row">
+            <div key={o.value} className="ed-people-cell">
               <button
                 type="button"
-                className="ed-opt"
-                data-face=""
+                className="ed-people-one"
                 aria-pressed={p.persona.value === o.value}
+                disabled={p.persona.busy}
                 data-testid={'ed-sheet-' + o.value}
                 onClick={() => p.onPick(o.value)}
               >
-                <PersonaFace id={o.value} label={o.label} size={FACE_LIST_PX} />
-                <span>
-                  <strong>{o.label}</strong>
-                  <small>{own.has(o.value) ? PEOPLE_COPY.mine : o.description}</small>
-                </span>
+                <PersonaFace id={o.value} label={o.label} size={FACE_GRID_PX} />
+                <strong>{o.label}</strong>
+                <small>{own.has(o.value) ? PEOPLE_COPY.mine : o.description}</small>
               </button>
+              {/* a removal is asked about once before it is done */}
+              {editing && own.has(o.value) && custom ? (
+                asking === o.value ? (
+                  <span className="ed-people-ask" role="group" aria-label={o.label + ' 삭제'}>
+                    {/* cancel sits where the finger already is: a double touch removes nothing */}
+                    <button
+                      type="button"
+                      className="ed-people-del"
+                      data-testid="ed-persona-remove-yes"
+                      disabled={p.persona.busy}
+                      onClick={() => {
+                        setAsking(null);
+                        setSaid('');
+                        void Promise.resolve(custom.onRemove(o.value)).then((r) =>
+                          setSaid(personaResultText(r ?? 'ok', custom.max, 'remove'))
+                        );
+                      }}
+                    >
+                      삭제
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="ed-persona-remove-no"
+                      onClick={() => setAsking(null)}
+                    >
+                      취소
+                    </button>
+                  </span>
+                ) : (
+                  <span className="ed-people-ask">
+                    <i aria-hidden="true" />
+                    <button
+                      type="button"
+                      data-testid="ed-persona-remove"
+                      aria-label={o.label + ' 삭제'}
+                      onClick={() => setAsking(o.value)}
+                    >
+                      삭제
+                    </button>
+                  </span>
+                )
+              ) : null}
             </div>
           ))}
+          {custom?.canAdd ? (
+            <div className="ed-people-cell">
+              <button
+                type="button"
+                className="ed-people-one"
+                data-add=""
+                disabled={p.persona.busy}
+                data-testid="ed-persona-add"
+                onClick={p.onAdd}
+              >
+                <i aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 14 14">
+                    <path d="M7 2v10M2 7h10" />
+                  </svg>
+                </i>
+                <strong>{PEOPLE_COPY.add}</strong>
+                <small>{custom.left}명 더 만들 수 있습니다</small>
+              </button>
+            </div>
+          ) : null}
         </div>
-        {p.persona.custom?.canAdd ? (
-          <button type="button" className="ed-opt-add" data-testid="ed-sheet-add" onClick={p.onAdd}>
-            <span>
-              <strong>{PEOPLE_COPY.add}</strong>
-              <small>{PEOPLE_COPY.addNote}</small>
-            </span>
-            <Chevron />
-          </button>
+        {said ? (
+          <p className="ed-sec-note" data-said="" role="alert" data-testid="ed-persona-said">
+            {said}
+          </p>
+        ) : null}
+        {custom && !custom.canAdd ? (
+          <p className="ed-sec-note" data-testid="ed-persona-full">
+            직접 만든 사람은 {custom.max}명까지 둘 수 있습니다. 한 명을 지우면 새로 만들 수
+            있습니다.
+          </p>
         ) : null}
       </div>
     </div>
   );
 }
 
+/** The menu's pictures (26 px box): today's page, the list of fields, what was kept, the reader. */
 const NAV_ICONS: Readonly<Record<string, string>> = {
-  cover: 'M4 5.5h14M4 11h14M4 16.5h8',
-  index: 'M4.5 5.5h.01M8.5 5.5H18M4.5 11h.01M8.5 11H18M4.5 16.5h.01M8.5 16.5H18',
-  saved: ICON_SAVE,
-  me: 'M11 11a3.6 3.6 0 100-7.2 3.6 3.6 0 000 7.2zM4.2 18.6c.8-3 3.5-4.8 6.8-4.8s6 1.8 6.8 4.8',
+  cover: 'M4.5 11.2 13 4l8.5 7.2V21a1 1 0 0 1-1 1h-4.8v-6.4h-5.4V22H5.5a1 1 0 0 1-1-1z',
+  index: 'M5 6.5h.01M9.5 6.5H21M5 13h.01M9.5 13H21M5 19.5h.01M9.5 19.5H21',
+  saved: 'M7 3.5h12a.6.6 0 0 1 .6.6V22.5L13 17.8l-6.6 4.7V4.1a.6.6 0 0 1 .6-.6z',
+  me: 'M13 12.8a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zM4.6 22.4c.9-3.9 4.3-6.2 8.4-6.2s7.5 2.3 8.4 6.2',
 };
 export function NavIcon(p: { tab: string }): JSX.Element {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
       <path d={NAV_ICONS[p.tab] ?? ''} />
     </svg>
   );
@@ -347,7 +453,8 @@ export function IndexScreen(p: {
   persona: BriefPersonaView | undefined;
   /** Per field (cell), the first video of its brief: its still stands beside the headline. */
   stills: Readonly<Record<string, string>>;
-  onAddPersona: () => void;
+  /** Opens the people to choose from. */
+  onViews: () => void;
   onOpen: (field: EditionField) => void;
   onEnd: () => void;
 }): JSX.Element {
@@ -360,8 +467,8 @@ export function IndexScreen(p: {
         </button>
       </div>
       {p.persona ? (
-        <div className="ed-top" data-busy={p.persona.busy ? '' : undefined}>
-          <ViewChips persona={p.persona} onAdd={p.onAddPersona} id="ed-index-view-" />
+        <div className="ed-top">
+          <WhoRow persona={p.persona} onOpen={p.onViews} id="ed-index-who" />
         </div>
       ) : null}
       <div className="ed-scroll" data-busy={p.persona?.busy ? '' : undefined}>
@@ -674,16 +781,10 @@ export function MeScreen(p: {
   record: ReadRecord;
   today: string;
   extra?: ReactNode;
-  /** Opens the screen that makes a persona of the reader's own. */
-  onAddPersona: () => void;
+  /** Opens the people to choose from. */
+  onViews: () => void;
   onLogout: () => void;
 }): JSX.Element {
-  /** The reader's own persona whose removal is being asked about. */
-  const [asking, setAsking] = useState<string | null>(null);
-  /** Why a removal did not happen; '' while there is nothing to say. */
-  const [said, setSaid] = useState('');
-  const custom = p.persona?.custom;
-  const own = new Set((custom?.own ?? []).map((o) => o.value));
   return (
     <div className="ed-scroll">
       <div className="ed-me" data-testid="ed-me">
@@ -695,96 +796,9 @@ export function MeScreen(p: {
           <>
             <div className="ed-sec">{PEOPLE_COPY.sheetTitle}</div>
             <p className="ed-sec-note">{PEOPLE_COPY.sheetNote}</p>
-            <div className="ed-opts" data-testid="ed-personas">
-              {/* the server's list: the three shared ones, then the reader's own */}
-              {p.persona.options.map((o) => (
-                <div key={o.value} className="ed-opt-row">
-                  <button
-                    type="button"
-                    className="ed-opt"
-                    data-face=""
-                    aria-pressed={p.persona!.value === o.value}
-                    disabled={p.persona!.busy}
-                    onClick={() => p.persona!.onPick(o.value)}
-                  >
-                    <PersonaFace id={o.value} label={o.label} size={FACE_LIST_PX} />
-                    <span>
-                      <strong>{o.label}</strong>
-                      <small>{own.has(o.value) ? PEOPLE_COPY.mine : o.description}</small>
-                    </span>
-                  </button>
-                  {/* a removal is asked about once before it is done */}
-                  {own.has(o.value) && custom ? (
-                    asking === o.value ? (
-                      <span className="ed-opt-ask" role="group" aria-label={o.label + ' 삭제'}>
-                        {/* cancel sits where the finger already is: a double touch removes nothing */}
-                        <button
-                          type="button"
-                          className="ed-opt-del"
-                          data-testid="ed-persona-remove-yes"
-                          disabled={p.persona!.busy}
-                          onClick={() => {
-                            setAsking(null);
-                            setSaid('');
-                            void Promise.resolve(custom.onRemove(o.value)).then((r) =>
-                              setSaid(personaResultText(r ?? 'ok', custom.max, 'remove'))
-                            );
-                          }}
-                        >
-                          삭제
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="ed-persona-remove-no"
-                          onClick={() => setAsking(null)}
-                        >
-                          취소
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="ed-opt-more"
-                        data-testid="ed-persona-remove"
-                        aria-label={o.label + ' 삭제'}
-                        onClick={() => setAsking(o.value)}
-                      >
-                        삭제
-                      </button>
-                    )
-                  ) : null}
-                </div>
-              ))}
+            <div className="ed-me-who-row">
+              <WhoRow persona={p.persona} onOpen={p.onViews} id="ed-me-who" />
             </div>
-            {said ? (
-              <p className="ed-sec-note" data-said="" role="alert" data-testid="ed-persona-said">
-                {said}
-              </p>
-            ) : null}
-            {custom ? (
-              custom.canAdd ? (
-                <button
-                  type="button"
-                  className="ed-opt-add"
-                  data-testid="ed-persona-add"
-                  disabled={p.persona.busy}
-                  onClick={p.onAddPersona}
-                >
-                  <span>
-                    <strong>{PEOPLE_COPY.add}</strong>
-                    <small>
-                      {PEOPLE_COPY.addNote} · {custom.left}명 더 만들 수 있습니다
-                    </small>
-                  </span>
-                  <Chevron />
-                </button>
-              ) : (
-                <p className="ed-sec-note" data-testid="ed-persona-full">
-                  직접 만든 사람은 {custom.max}명까지 둘 수 있습니다. 한 명을 지우면 새로 만들 수
-                  있습니다.
-                </p>
-              )
-            ) : null}
           </>
         ) : null}
         <div className="ed-sec">내 기록</div>

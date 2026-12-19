@@ -100,6 +100,11 @@ export interface EditionArticleProps {
   onBegin?: () => void;
   /** The reader is moving down or up in the text, or is at its top or end. */
   onMove?: (to: 'down' | 'up' | 'rest') => void;
+  /**
+   * Today, as the page's top already writes it: the brief's day is written only when it is another
+   * day (a date is not written twice on one screen). Absent = the brief's day is always written.
+   */
+  today?: string;
   /** The sentences of this brief the reader kept (their words). */
   kept?: ReadonlySet<string>;
   /** Keeps a sentence, or lets it go. Absent = sentences cannot be kept here. */
@@ -415,6 +420,7 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
               onSource={onSource}
               onSources={toSources}
               views={p.views}
+              today={p.today}
               next={p.next}
               nextView={p.nextView ?? null}
               onNext={p.onNext}
@@ -609,6 +615,7 @@ interface BodyProps {
   onSource: (r: EvidenceRow) => void;
   onSources: () => void;
   views: ReactNode;
+  today: string | undefined;
   next: EditionField | null | undefined;
   nextView: PersonOption | null;
   onNext: () => void;
@@ -720,7 +727,9 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
           <b className="ed-num">{p.field.no}</b>
           <strong>{p.field.title}</strong>
         </span>
-        <span>{shortDate(p.page.seen_date)}</span>
+        {p.page.seen_date !== p.today ? (
+          <span data-testid="ed-art-day">{shortDate(p.page.seen_date)} 발행</span>
+        ) : null}
       </div>
       <h2 data-long={isLong(p.page.headline) ? '' : undefined} data-testid="ed-headline">
         {p.page.headline}

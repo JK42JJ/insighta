@@ -21,6 +21,8 @@
   --ed-video-text: #e6e3dc;
   --ed-video-dim: #a2a5ab;
   --ed-clear: transparent;
+  /* the ground with no strength: what the text fades from */
+  --ed-fade: rgb(246 244 239 / 0%);
   --ed-chip: #ebe7de;
   --ed-on-video: #ffffff;
   --ed-shade: rgb(16 17 20 / 62%);
@@ -91,6 +93,7 @@
     --ed-btn: #d8d5cd;
     --ed-btn-text: #17181b;
     --ed-chip: #26282c;
+    --ed-fade: rgb(23 24 27 / 0%);
     --ed-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 28%);
     --ed-shadow-up: 0 -1px 0 rgb(255 255 255 / 5%), 0 -8px 24px rgb(0 0 0 / 30%);
     --ed-f1: #8fb6dc;
@@ -2125,71 +2128,10 @@ button.ed-head-meta {
   stroke-linejoin: round;
 }
 
-/* the row of people at a page's top: a face and a name each; the one read as has a ring */
-.ed-views {
-  gap: 4px;
-  padding-bottom: 12px;
-}
-.ed-views[data-wait] {
-  height: 84px;
-}
+/* a chip (the spans of the saved screen) */
 .ed-view {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  width: 68px;
-  height: 72px;
-  padding: 3px 0 0;
-  border-radius: 12px;
-  background: none;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ed-dim);
-}
-.ed-view::after {
-  content: none;
-}
-.ed-view span:last-child {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ed-view .ed-face {
-  box-shadow:
-    0 0 0 2px var(--ed-bg),
-    0 0 0 4px var(--ed-clear);
-  transition: box-shadow 160ms linear;
-}
-.ed-view[aria-pressed='true'] {
-  background: none;
-  color: var(--ed-text);
-  font-weight: 700;
-}
-.ed-view[aria-pressed='true'] .ed-face {
-  box-shadow:
-    0 0 0 2px var(--ed-bg),
-    0 0 0 4px var(--ed-ph);
-}
-.ed-view[data-add] {
-  width: 68px;
-  padding: 3px 0 0;
-}
-.ed-view[data-add] i {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1.5px dashed var(--ed-line-2);
-  border-radius: 50%;
-  color: var(--ed-dim);
-}
-/* the spans of the saved screen keep the chip look */
-.ed-spans .ed-view {
-  flex-direction: row;
-  width: auto;
   height: 34px;
   padding: 0 13px;
   border-radius: 17px;
@@ -2198,50 +2140,283 @@ button.ed-head-meta {
   font-weight: 600;
   color: var(--ed-text);
 }
-.ed-spans .ed-view[aria-pressed='true'] {
+.ed-view[aria-pressed='true'] {
   background: var(--ed-btn);
   color: var(--ed-btn-text);
 }
-.ed-spans .ed-view::after {
-  content: '';
+
+/* who is being read as: one line with that person's face; the others stand beside it */
+.ed-who {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  height: 68px;
+  margin-bottom: 14px;
+  padding: 0 12px 0 10px;
+  border-radius: 20px;
+  background: var(--ed-raise);
+  box-shadow: var(--ed-shadow);
 }
-/* a short screen: the people stand in one line, face and name side by side */
+.ed-who[data-wait] {
+  background: var(--ed-chip);
+  box-shadow: none;
+}
+.ed-who:active {
+  opacity: 0.6;
+}
+.ed-who-say strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-who-say em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ed-dim);
+}
+.ed-who-say small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ed-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-who-others {
+  display: flex;
+  align-items: center;
+}
+/* the other people overlap a little, like a group */
+.ed-who-others .ed-face {
+  margin-left: -8px;
+  box-shadow: 0 0 0 2px var(--ed-raise);
+}
+.ed-who-others .ed-face:first-child {
+  margin-left: 0;
+}
+.ed-who-others b {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ed-accent);
+}
+@media (max-width: 359px) {
+  .ed-who-others .ed-face:nth-child(n + 3) {
+    display: none;
+  }
+}
 @media (max-height: 700px) {
-  .ed-views {
-    gap: 6px;
-    padding-bottom: 8px;
+  .ed-who {
+    height: 56px;
+    margin-bottom: 10px;
+    border-radius: 18px;
   }
-  .ed-views[data-wait] {
-    height: 48px;
+  .ed-who > .ed-face {
+    width: 40px !important;
+    height: 40px !important;
   }
-  .ed-view,
-  .ed-view[data-add] {
-    flex-direction: row;
-    gap: 6px;
-    width: auto;
-    height: 40px;
-    padding: 0 12px 0 5px;
-    border-radius: 20px;
-    background: var(--ed-chip);
-    font-size: 13px;
-    color: var(--ed-text);
+  .ed-who-say strong {
+    font-size: 15px;
   }
-  .ed-view[aria-pressed='true'] {
-    background: var(--ed-chip);
+}
+
+/* the people to choose from: large faces, as one picks who is watching */
+.ed-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 6px;
+  margin-top: 20px;
+  padding-bottom: 8px;
+}
+.ed-people-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ed-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ed-sheet-top button {
+  height: 44px;
+  padding: 0 4px 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ed-accent);
+}
+/* removing one of the reader's own: asked once, cancel where the finger is */
+.ed-people-ask {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 2px;
+}
+.ed-people-ask i {
+  width: 0;
+}
+.ed-people-ask button {
+  min-width: 48px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ed-dim);
+  text-align: center;
+}
+.ed-people-ask .ed-people-del {
+  font-weight: 700;
+  color: var(--ed-accent);
+}
+.ed-me-who-row {
+  margin-top: 12px;
+}
+.ed-me-who-row .ed-who {
+  margin-bottom: 0;
+}
+.ed-people-one {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 2px;
+  text-align: center;
+}
+.ed-people-one .ed-face,
+.ed-people-one[data-add] i {
+  box-shadow:
+    0 0 0 3px var(--ed-bg),
+    0 0 0 6px var(--ed-clear);
+  transition: box-shadow 160ms linear;
+}
+.ed-people-one[aria-pressed='true'] .ed-face {
+  box-shadow:
+    0 0 0 3px var(--ed-bg),
+    0 0 0 6px var(--ed-ph);
+}
+.ed-people-one[data-add] i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 2px dashed var(--ed-line-2);
+  border-radius: 50%;
+  color: var(--ed-dim);
+}
+.ed-people-one strong {
+  max-width: 100%;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-people-one small {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ed-dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ed-people-one:active {
+  opacity: 0.55;
+}
+
+/* where the reader is among the fields: the number and a filled track */
+.ed-prog {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+}
+.ed-prog b {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ed-text);
+}
+.ed-prog b i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ed-faint);
+}
+.ed-prog span {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ed-line);
+  overflow: hidden;
+}
+.ed-prog span i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ed-accent);
+  transform-origin: 0 50%;
+  transition: transform 260ms var(--ed-ease);
+}
+@media (max-width: 359px) {
+  .ed-prog span {
+    display: none;
   }
-  .ed-view .ed-face,
-  .ed-view[data-add] i {
-    /* the drawn size is given per place; here the line's height decides */
-    width: 30px !important;
-    height: 30px !important;
-  }
-  .ed-view::after {
-    content: '';
-    left: 0;
-    right: 0;
-    top: -2px;
-    bottom: -2px;
-  }
+}
+
+/* the menu: pictures alone, large enough to be told apart; the one shown is filled */
+.ed-nav button {
+  gap: 0;
+  color: var(--ed-faint);
+}
+.ed-nav button svg {
+  stroke-width: 1.8;
+}
+.ed-nav button[aria-current='page'] {
+  color: var(--ed-text);
+}
+.ed-nav button[aria-current='page'] svg {
+  fill: currentColor;
+  stroke-width: 1.8;
+  transform: none;
+}
+/* the list's lines stay lines when the picture is filled */
+.ed-nav button[data-testid='ed-nav-index'][aria-current='page'] svg {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+/* the text goes out softly above the bars: where the page ends is seen, and that it goes on */
+.ed-chrome {
+  box-shadow: none;
+}
+.ed-chrome[data-today]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 44px;
+  background: linear-gradient(to bottom, var(--ed-fade), var(--ed-bg));
+  pointer-events: none;
+}
+.ed-readbar {
+  border-bottom: 0;
 }
 
 /* a person as a chip: after a text */

@@ -319,3 +319,32 @@ Checked on the fixture route (the fixture has the fourth persona and one of the 
 `ux-flow` 0 findings at the four sizes, `ux-persona` 0 findings at three; on a short screen
 (height under 700 px) the people stand in one line so that two lines of the text stay on the
 first screen; layout shift 0 on load and on a change; frames p95 17 ms on a 4x slower CPU.
+
+## 2026-12-19 14:10 James: the finish and one way to the personas
+
+His words, in short: the row of marks in the bar is a mock-up's style; the menu's pictures should
+be larger and understood without a word; the end of the text and the menu run into each other, a
+soft edge as on Medium would show the border and that the text goes on; is the row of faces at
+the top the best there is; the top's personas, the bar's button and the profile's persona menu
+do not agree with one another (the scenarios were not checked as a whole); a date stands twice
+on one screen.
+
+Decisions:
+
+1. One way to the personas. Who is read as is written the same way wherever it stands: the face
+   and "<name>의 눈으로" with the other faces beside it (`WhoRow`: a page's top, the index, the
+   profile) and the face with the name in the bar. Each of them opens the same people to choose
+   from (`ViewSheet`): large faces, as one picks who is watching. Making a person and removing
+   one (after 편집, asked once, cancel where the finger is) are in that sheet only; the profile's
+   own list is gone.
+2. The bar says where the reader is with the number and a filled track (`Progress`), not a row
+   of marks.
+3. The menu is four pictures of 26 px without words (the words stay for a screen reader); the
+   one shown is filled.
+4. Over the bars of the reading screen the text goes out softly (44 px), so the border is seen
+   and that the text goes on.
+5. A brief's day is written only when it is not today ("12.17 목 발행"); the top writes today.
+
+Checked on the fixture route: `ux-flow` 0 findings at the four sizes (31 touches), `ux-persona`
+0 findings at three (make, use, edit, remove asked once, limit), layout shift under 0.01,
+frames p95 17 ms on a 4x slower CPU.
