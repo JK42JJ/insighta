@@ -343,7 +343,7 @@ describe('a brief read under one persona and another brief of the same field', (
   });
 
   it('says whose briefs are on the screen after a change', () => {
-    expect(personaArrived('직장인')).toBe('‘직장인’의 눈으로 읽습니다');
+    expect(personaArrived('직장인')).toBe('직장인에게 맞춘 글입니다');
     expect(personaArrived('')).toBe('');
   });
 });

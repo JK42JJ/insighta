@@ -18,7 +18,7 @@ import {
 
 export const PERSONA_FORM_COPY = {
   title: '읽는 사람 직접 만들기',
-  lead: '분야마다 누구의 글을 읽을지 고릅니다. 고르지 않은 분야는 첫 번째 사람의 글로 읽습니다.',
+  lead: '분야마다 누구에게 맞춘 글을 볼지 고릅니다. 고르지 않은 분야는 일반 글입니다.',
   name: '이름',
   namePlaceholder: '예: 수험생, 여행가, 작가',
   save: '만들기',

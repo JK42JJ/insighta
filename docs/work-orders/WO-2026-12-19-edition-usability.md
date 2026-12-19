@@ -367,3 +367,39 @@ more. The twelve were cut out with a transparent ground, their rims cleaned, and
 
 Open: the job seeker's face is the weakest of the twelve (its tie is small); the design basis
 of the same day (canvas) is not applied yet, this is the faces only.
+
+## 2026-12-19 19:00 James: wording, sheets that follow the finger, the field said in two places
+
+His words, in short: "누구의 눈으로 읽을까요", "개발자의 눈으로" are AI wording; the people's
+sheet comes up from below but a move of the finger down does not put it away; the profile at
+the lower right should be such a sheet too; "01 기술·개발", "02 비즈니스" take room for little;
+the persona could stand at the top, in the middle; the field under the stills ("03 재테크") and
+the button at the lower right ("04 학습 >") are apart, which confuses. He asked for the whole
+to be judged and improved together.
+
+Decisions (one structure answers them together):
+
+1. The top of today is one line: the app's mark, who is read as in the middle (face and name,
+   a touch opens the people), the day. Under it one row names the fields of the day; the one on
+   screen is marked in its own colour and the next one stands beside it. Where the reader is
+   and where the next touch goes are read in the same place; the badge under the stills and the
+   next button under the text are removed, and so is the reading bar. Under the screens there
+   is the menu only.
+2. Sheets are vaul drawers (the library the app's component set uses for a sheet): they follow
+   the finger and a move down puts them away. The people and the reader's own things ("나" in
+   the menu) are both such sheets; the profile screen is gone.
+3. Words (the writing skill: no figure of speech in place of the plain word): "읽는 사람",
+   "고른 사람에게 맞춘 글로 8개 분야를 보여 줍니다", "<name>에게 맞춘 글입니다",
+   "<name>에게 맞춘 글 보기", "이 분야의 다른 글", "직접 만든 사람". Recorded in the skill's
+   dictionary. A test fails on 눈으로 / 관점 / 맞춤 / 판 anywhere on the screens.
+4. The headline is kept or sent beside it at the top of a page and again at the end of a text.
+5. A persona may name the fields its own way (the server's `option.cells`, the other session's
+   backend change of the same day): the row of fields and the index show those names; what is
+   stored and read stays the goal cell.
+
+Checked on the fixture route: `ux-flow` 0 findings at the four sizes (a move down puts both
+sheets away; the row of fields marks the field on screen and shows the next beside it; nothing
+names the field in a second place), `ux-persona` 0 findings, layout shift 0, frames p95 17 ms.
+The top controls (who is read as, the row of fields) are in the upper quarter of the screen:
+7 of 34 touches of a run are there. A sideways move of the finger anywhere and the block at
+the end of a text remain the ways in the lower part.

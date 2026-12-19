@@ -34,14 +34,16 @@ import { PersonaForm } from '@/features/edition/EditionPersona';
 import { PersonaFace } from '@/features/edition/PersonaFace';
 import {
   EndScreen,
+  FieldTabs,
   IndexScreen,
-  MeScreen,
+  MeBody,
   NavIcon,
   OtherViews,
-  PageTop,
-  ReadBar,
+  PEOPLE_COPY,
+  PeopleSheet,
   SavedScreen,
-  ViewSheet,
+  Sheet,
+  TopBar,
   type FieldState,
   type SavedRow,
 } from '@/features/edition/EditionScreens';
@@ -91,7 +93,7 @@ export interface EditionAppProps {
   onWhere?: (where: EditionWhere) => void;
 }
 
-export type EditionTab = 'cover' | 'index' | 'saved' | 'me';
+export type EditionTab = 'cover' | 'index' | 'saved';
 export interface EditionWhere {
   cell: string | null;
   tab: EditionTab;
@@ -107,7 +109,6 @@ const TABS: ReadonlyArray<{ tab: Tab; label: string }> = [
   { tab: 'cover', label: '오늘' },
   { tab: 'index', label: '목차' },
   { tab: 'saved', label: '저장' },
-  { tab: 'me', label: '나' },
 ];
 /** The pushed screen is taken away this long after it starts to leave (edition.css --ed-move). */
 const MOVE_MS = 280;
@@ -153,7 +154,17 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     q.addEventListener?.('change', on);
     return () => q.removeEventListener?.('change', on);
   }, []);
-  const fields = useMemo(() => editionFields(p.cells, p.home), [p.cells, p.home]);
+  // a persona may name the fields its own way (the server's option.cells): the same places, other names
+  const cellNames = p.persona?.options.find((o) => o.value === p.persona?.value)?.cells;
+  const fields = useMemo(
+    () =>
+      editionFields(p.cells, p.home).map((f) =>
+        cellNames?.[f.cell] ? { ...f, title: cellNames[f.cell]! } : f
+      ),
+    [p.cells, p.home, cellNames]
+  );
+  /** The app's frame: the sheets are drawn in it. */
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
   const open = useMemo(() => fields.filter((f) => f.date !== null), [fields]);
   const cache = useRef<BriefCache | null>(null);
   if (cache.current === null) {
@@ -321,32 +332,23 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
       setPushed(null);
     }, MOVE_MS);
   }, []);
-  /* ---- the personas' sheet: over everything, closed by the way back as well ---- */
-  const [sheet, setSheet] = useState<'on' | 'off' | null>(null);
+  /* ---- the sheets (the people, the reader's own things): closed by the way back as well ---- */
+  const [sheet, setSheet] = useState<'people' | 'me' | null>(null);
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
-  const sheetLeave = useRef<number | null>(null);
-  const openSheet = useCallback((): void => {
-    if (sheetLeave.current !== null) window.clearTimeout(sheetLeave.current);
-    sheetLeave.current = null;
-    if (sheetRef.current !== 'on') window.history.pushState({ edition: 2 }, '');
-    setSheet('on');
+  const openSheet = useCallback((which: 'people' | 'me'): void => {
+    if (sheetRef.current === null) window.history.pushState({ edition: 2 }, '');
+    setSheet(which);
   }, []);
-  const dropSheet = useCallback((): void => {
-    setSheet('off');
-    sheetLeave.current = window.setTimeout(() => {
-      sheetLeave.current = null;
-      setSheet(null);
-    }, MOVE_MS);
-  }, []);
+  const openPeople = useCallback((): void => openSheet('people'), [openSheet]);
   useEffect(() => {
     const onPop = (): void => {
-      if (sheetRef.current === 'on') dropSheet();
+      if (sheetRef.current !== null) setSheet(null);
       else if (pushedRef.current) pop();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [pop, dropSheet]);
+  }, [pop]);
   const back = useCallback((): void => window.history.back(), []);
 
   /** Shows a field of today's edition; `smooth` = as a move the reader sees. */
@@ -527,8 +529,8 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     : undefined;
   const arriving = persona?.busy ? (views.find((o) => o.value === toView) ?? null) : null;
   /** The field after the one on screen; after the last, the next persona's first field, or the end. */
-  const onward = (): void => {
-    const i = atRef.current + 1;
+  const onward = (from: number = atRef.current): void => {
+    const i = from + 1;
     if (open[i]) return go(i, 'turn', true);
     const view = personaRef.current;
     if (nextView && view && !view.busy) {
@@ -639,8 +641,23 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     };
   return (
     <div className="ed" lang="ko" data-testid="ed-root">
-      <main id="main-content" className="ed-frame">
+      <main id="main-content" className="ed-frame" ref={setFrame}>
         <div className="ed-tab" data-today="" hidden={tab !== 'cover'} data-testid="ed-tab-cover">
+          <TopBar
+            today={p.today}
+            persona={persona}
+            wait={!!p.personaWait}
+            dark={dark}
+            onViews={openPeople}
+          />
+          {open.length > 0 ? (
+            <FieldTabs
+              fields={open}
+              at={at}
+              read={open.map(readNow)}
+              onGo={(i) => go(i, 'turn', true)}
+            />
+          ) : null}
           {open.length === 0 ? (
             <div className="ed-wait">아직 준비된 브리프가 없습니다</div>
           ) : (
@@ -666,15 +683,6 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                       mode="page"
                       today={p.today}
                       active={i === at && tab === 'cover' && pushed === null}
-                      top={
-                        <PageTop
-                          today={p.today}
-                          persona={persona}
-                          wait={!!p.personaWait}
-                          dark={dark}
-                          onViews={openSheet}
-                        />
-                      }
                       views={<OtherViews persona={persona} />}
                       field={f}
                       page={pages[key] ?? null}
@@ -689,7 +697,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                       onRead={() => markRead(p.today, f.cell, f.date!, open.length, f.headline)}
                       onNext={() => {
                         markRead(p.today, f.cell, f.date!, open.length, f.headline);
-                        onward();
+                        onward(i);
                       }}
                       onBegin={() => begin(f)}
                       onMove={(to) => {
@@ -716,7 +724,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             openCount={open.length}
             persona={persona}
             stills={stills}
-            onViews={openSheet}
+            onViews={openPeople}
             onOpen={(f) =>
               go(
                 open.findIndex((x) => x.cell === f.cell),
@@ -743,39 +751,12 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             onCopyLines={copyLines}
           />
         </div>
-        <div className="ed-tab" hidden={tab !== 'me'}>
-          <MeScreen
-            name={p.account.name}
-            email={p.account.email}
-            persona={persona}
-            record={record}
-            today={p.today}
-            extra={p.account.extra}
-            onViews={openSheet}
-            onLogout={p.account.onLogout}
-          />
-        </div>
         <div
           className="ed-chrome"
           data-slim={slim && tab === 'cover' ? '' : undefined}
           data-today={tab === 'cover' ? '' : undefined}
           data-testid="ed-chrome"
-          style={now ? tintOf(now.no) : undefined}
         >
-          {tab === 'cover' && now ? (
-            <ReadBar
-              at={at + 1}
-              of={open.length}
-              saved={isSaved(now)}
-              next={open[at + 1] ?? null}
-              nextView={nextView}
-              view={views.find((o) => o.value === p.persona?.value) ?? null}
-              onViews={openSheet}
-              onSave={() => save(now.cell, now.date!, !isSaved(now))}
-              onShare={() => void share(now)}
-              onNext={onward}
-            />
-          ) : null}
           <nav className="ed-nav" aria-label="메뉴">
             {TABS.map((t) => (
               <button
@@ -792,6 +773,16 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 <span className="ed-sr">{t.label}</span>
               </button>
             ))}
+            {/* the reader's own things open as a sheet, from the same place */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              data-testid="ed-nav-me"
+              onClick={() => openSheet('me')}
+            >
+              <NavIcon tab="me" />
+              <span className="ed-sr">나</span>
+            </button>
           </nav>
         </div>
         {pushed ? (
@@ -851,14 +842,15 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             )}
           </div>
         ) : null}
-        {sheet && persona ? (
-          <ViewSheet
+        {persona ? (
+          <PeopleSheet
             persona={persona}
-            off={sheet === 'off'}
+            open={sheet === 'people'}
+            container={frame}
             onClose={back}
             onPick={(value) => {
               back();
-              persona!.onPick(value);
+              persona.onPick(value);
             }}
             onAdd={() => {
               // the sheet's place in the history becomes the form's
@@ -868,11 +860,27 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             }}
           />
         ) : null}
+        <Sheet
+          open={sheet === 'me'}
+          onClose={back}
+          container={frame}
+          title={p.account.name || '내 계정'}
+          note={p.account.email}
+          testid="ed-me-sheet"
+        >
+          <MeBody
+            record={record}
+            today={p.today}
+            lines={lines.length}
+            extra={p.account.extra}
+            onLogout={p.account.onLogout}
+          />
+        </Sheet>
         {arriving ? (
           <div className="ed-arrive" role="status" data-testid="ed-arrive">
             <PersonaFace id={arriving.value} label={arriving.label} size={ARRIVE_FACE_PX} />
             <strong>{arriving.label}</strong>
-            <span>의 눈으로 읽는 중</span>
+            <span>{PEOPLE_COPY.arriving}</span>
           </div>
         ) : null}
         {toast ? (

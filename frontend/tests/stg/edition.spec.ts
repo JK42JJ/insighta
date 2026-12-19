@@ -97,9 +97,16 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
   await expect(first.getByTestId('ed-facts')).toContainText(/영상 \d+편.*\d+분에 읽습니다/);
   // nothing is opened to read: there is no read button, and the text starts on the first screen
   await expect(page.getByTestId('ed-read')).toHaveCount(0);
-  const bar = page.getByTestId('ed-bar');
-  const barTop = (await bar.boundingBox())!.y;
-  expect(barTop).toBeGreaterThan(844 * 0.55);
+  // what stays under the text is the menu only
+  const chrome = page.getByTestId('ed-chrome');
+  const barTop = (await chrome.boundingBox())!.y;
+  expect(barTop).toBeGreaterThan(844 * 0.9);
+  await expect(page.getByTestId('ed-next')).toHaveCount(0);
+  // one row names the fields and marks the one on screen; the page does not say its field again
+  const tabs = page.getByTestId('ed-ftabs').getByRole('tab');
+  expect(await tabs.count()).toBe(fieldCount);
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(first.locator('.ed-badge')).toHaveCount(0);
   const firstPara = (await article.locator('.ed-para').first().boundingBox())!;
   expect(firstPara.y).toBeLessThan(barTop - 60);
   // the headline is the largest text of the page and in the upper part
@@ -134,7 +141,12 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
       range.selectNodeContents(w.currentNode);
       for (const r of range.getClientRects()) mark(r);
     }
-    for (const im of el.querySelectorAll('img, .ed-view')) mark(im.getBoundingClientRect());
+    for (const im of el.querySelectorAll('img')) mark(im.getBoundingClientRect());
+    // the top and the row of fields stand above the pages
+    for (const x of document.querySelectorAll(
+      '[data-testid=ed-topbar] > *, [data-testid=ed-ftabs] button'
+    ))
+      mark(x.getBoundingClientRect());
     let worst = 0;
     let run = 0;
     for (let y = 0; y < rows.length; y++) {
@@ -167,13 +179,12 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
   await expect(page.getByTestId('ed-chrome')).toHaveAttribute('data-slim', '');
   expect(briefReads.length).toBe(readsBefore);
 
-  // the next field: one touch in the lower part shows its page from its top; going back shows
-  // the first field where it was left
-  const next = bar.getByTestId('ed-next');
-  expect((await next.boundingBox())!.y).toBeGreaterThan(844 * 0.55);
-  await next.click();
+  // the next field: one touch on its name in the row shows its page from its top; going back
+  // shows the first field where it was left
+  await tabs.nth(1).click();
   const second = pages.nth(1);
   await expect(second).toBeInViewport({ ratio: 0.99 });
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
   expect(await second.getByTestId('ed-article').evaluate((el) => el.scrollTop)).toBe(0);
   expect(((await second.getByTestId('ed-headline').textContent()) ?? '').trim()).not.toBe(headline);
   await page.getByTestId('ed-pager').evaluate((el) => el.scrollTo({ left: 0 }));
@@ -200,7 +211,7 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
   const dockBottom = await dock.evaluate((el) => el.getBoundingClientRect().bottom);
   const lit = (await article.locator('.ed-sent[data-on]').boundingBox())!;
   expect(lit.y).toBeGreaterThanOrEqual(dockBottom - 1);
-  expect(lit.y).toBeLessThan((await bar.boundingBox())!.y);
+  expect(lit.y).toBeLessThan(844);
   await info.attach('dock-player', { body: await page.screenshot(), contentType: 'image/png' });
 
   // the video view is the same player with the used parts under it; back to the text; closed
@@ -233,9 +244,10 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
   await pill.getByTestId('ed-line-close').click();
   await info.attach('kept-sentence', { body: await page.screenshot(), contentType: 'image/png' });
 
-  // save is in the bar at the bottom; a save is stored, and taken back so the account is left
-  // as it was
-  const save = bar.getByTestId('ed-save');
+  // the headline is kept from the end of the text; a save is stored, and taken back so the
+  // account is left as it was
+  const save = first.getByTestId('ed-save-end');
+  await save.scrollIntoViewIfNeeded();
   const wasSaved = (await save.getAttribute('aria-pressed')) === 'true';
   for (const to of [!wasSaved, wasSaved]) {
     const stored = page.waitForResponse(

@@ -420,6 +420,10 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
               onSource={onSource}
               onSources={toSources}
               views={p.views}
+              alone={p.mode === 'push'}
+              saved={p.saved}
+              onSave={p.onSave}
+              onShare={p.onShare}
               today={p.today}
               next={p.next}
               nextView={p.nextView ?? null}
@@ -429,12 +433,6 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
           ) : (
             <div className="ed-art-body">
               <div className="ed-hero" data-wait="" aria-hidden="true" />
-              <div className="ed-art-kicker">
-                <span className="ed-badge">
-                  <b className="ed-num">{field.no}</b>
-                  <strong>{field.title}</strong>
-                </span>
-              </div>
               <h2 data-long={isLong(field.headline) ? '' : undefined}>{field.headline}</h2>
               <p className="ed-para" role="status">
                 {p.failed ? '브리프를 불러오지 못했습니다' : ''}
@@ -615,6 +613,11 @@ interface BodyProps {
   onSource: (r: EvidenceRow) => void;
   onSources: () => void;
   views: ReactNode;
+  /** A brief opened by itself (not a page of today). */
+  alone: boolean;
+  saved: boolean;
+  onSave: (to: boolean) => void;
+  onShare: () => void;
   today: string | undefined;
   next: EditionField | null | undefined;
   nextView: PersonOption | null;
@@ -722,26 +725,56 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
           </span>
         </button>
       ) : null}
-      <div className="ed-art-kicker">
-        <span className="ed-badge">
-          <b className="ed-num">{p.field.no}</b>
-          <strong>{p.field.title}</strong>
-        </span>
-        {p.page.seen_date !== p.today ? (
-          <span data-testid="ed-art-day">{shortDate(p.page.seen_date)} 발행</span>
-        ) : null}
-      </div>
+      {/* a page of today is named by the row of fields above it: only a brief by itself says its field */}
+      {p.alone || p.page.seen_date !== p.today ? (
+        <div className="ed-art-kicker">
+          {p.alone ? (
+            <span className="ed-badge">
+              <b className="ed-num">{p.field.no}</b>
+              <strong>{p.field.title}</strong>
+            </span>
+          ) : null}
+          {p.page.seen_date !== p.today ? (
+            <span data-testid="ed-art-day">{shortDate(p.page.seen_date)} 발행</span>
+          ) : null}
+        </div>
+      ) : null}
       <h2 data-long={isLong(p.page.headline) ? '' : undefined} data-testid="ed-headline">
         {p.page.headline}
       </h2>
       {p.rows.length > 0 ? (
-        <p className="ed-facts" data-testid="ed-facts">
-          <b>{facts.videos}</b>을 <b>{facts.read}</b>에 읽습니다.{' '}
-          <span>
-            문장 끝의 숫자<sup className="ed-num">1</sup>를 누르면 그 장면이 재생되고, 문장을 누르면
-            저장할 수 있습니다.
-          </span>
-        </p>
+        <div className="ed-facts-row">
+          <p className="ed-facts" data-testid="ed-facts">
+            <b>{facts.videos}</b>을 <b>{facts.read}</b>에 읽습니다.{' '}
+            <span>
+              문장 끝의 숫자<sup className="ed-num">1</sup>를 누르면 그 장면이 재생되고, 문장을
+              누르면 저장할 수 있습니다.
+            </span>
+          </p>
+          {p.alone ? null : (
+            <span className="ed-acts">
+              <button
+                type="button"
+                className="ed-bar-btn"
+                aria-label={p.saved ? '저장 취소' : '헤드라인 저장'}
+                aria-pressed={p.saved}
+                data-testid="ed-save"
+                onClick={() => p.onSave(!p.saved)}
+              >
+                <SaveIcon />
+              </button>
+              <button
+                type="button"
+                className="ed-bar-btn"
+                aria-label="카카오톡으로 보내기"
+                data-testid="ed-share"
+                onClick={p.onShare}
+              >
+                <ShareIcon />
+              </button>
+            </span>
+          )}
+        </div>
       ) : null}
       {p.core.map((q) => para(q, 'body'))}
       {p.note.map((sec) => (
@@ -751,6 +784,30 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
         </section>
       ))}
       <Reaction value={p.page.feedback ?? null} onPick={p.onReaction} />
+      {/* at the end of a text too: the headline is kept or sent without going back to its top */}
+      {p.alone ? null : (
+        <div className="ed-end-acts">
+          <button
+            type="button"
+            className="ed-person"
+            aria-pressed={p.saved}
+            data-testid="ed-save-end"
+            onClick={() => p.onSave(!p.saved)}
+          >
+            <SaveIcon />
+            {p.saved ? '헤드라인 저장됨' : '헤드라인 저장'}
+          </button>
+          <button
+            type="button"
+            className="ed-person"
+            data-testid="ed-share-end"
+            onClick={p.onShare}
+          >
+            <ShareIcon />
+            보내기
+          </button>
+        </div>
+      )}
       {p.next === undefined ? null : !p.next && p.nextView ? (
         // after the last field another person follows: drawn as a person, not as one more field
         <button

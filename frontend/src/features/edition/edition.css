@@ -21,6 +21,7 @@
   --ed-video-text: #e6e3dc;
   --ed-video-dim: #a2a5ab;
   --ed-clear: transparent;
+  --ed-over: rgb(16 17 20 / 45%);
   /* the ground with no strength: what the text fades from */
   --ed-fade: rgb(246 244 239 / 0%);
   --ed-chip: #ebe7de;
@@ -927,77 +928,6 @@ button.ed-head-meta {
   }
 }
 
-/* ---- a sheet from the lower edge: the personas ---- */
-.ed-sheet {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.ed-sheet-dim {
-  position: absolute;
-  inset: 0;
-  background: var(--ed-video);
-  opacity: 0.42;
-  animation: ed-dim var(--ed-move) linear both;
-}
-.ed-sheet-in {
-  position: relative;
-  max-height: 82%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 8px var(--ed-side) calc(14px + var(--ed-safe-bottom));
-  border-radius: 16px 16px 0 0;
-  background: var(--ed-bg);
-  animation: ed-rise var(--ed-move) var(--ed-ease) both;
-}
-.ed-sheet-in::before {
-  content: '';
-  display: block;
-  width: 36px;
-  height: 4px;
-  margin: 0 auto 14px;
-  border-radius: 2px;
-  background: var(--ed-line-2);
-}
-.ed-sheet h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.ed-sheet[data-off] .ed-sheet-dim {
-  animation: ed-dim var(--ed-move) linear reverse both;
-}
-.ed-sheet[data-off] .ed-sheet-in {
-  animation: ed-fall var(--ed-move) var(--ed-ease) both;
-}
-@keyframes ed-dim {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.42;
-  }
-}
-@keyframes ed-rise {
-  from {
-    transform: translate3d(0, 100%, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-@keyframes ed-fall {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 100%, 0);
-  }
-}
 .ed-bar-btn {
   flex: none;
   width: 48px;
@@ -2111,88 +2041,6 @@ button.ed-head-meta {
   color: var(--ed-btn-text);
 }
 
-/* who is being read as: one line with that person's face; the others stand beside it */
-.ed-who {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: center;
-  width: 100%;
-  height: 68px;
-  margin-bottom: 14px;
-  padding: 0 12px 0 10px;
-  border-radius: 20px;
-  background: var(--ed-raise);
-  box-shadow: var(--ed-shadow);
-}
-.ed-who[data-wait] {
-  background: var(--ed-chip);
-  box-shadow: none;
-}
-.ed-who:active {
-  opacity: 0.6;
-}
-.ed-who-say strong {
-  display: block;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ed-who-say em {
-  font-style: normal;
-  font-weight: 500;
-  color: var(--ed-dim);
-}
-.ed-who-say small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--ed-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ed-who-others {
-  display: flex;
-  align-items: center;
-}
-/* the other people overlap a little, like a group */
-.ed-who-others .ed-face {
-  margin-left: -8px;
-  box-shadow: 0 0 0 2px var(--ed-raise);
-}
-.ed-who-others .ed-face:first-child {
-  margin-left: 0;
-}
-.ed-who-others b {
-  margin-left: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ed-accent);
-}
-@media (max-width: 359px) {
-  .ed-who-others .ed-face:nth-child(n + 3) {
-    display: none;
-  }
-}
-@media (max-height: 700px) {
-  .ed-who {
-    height: 56px;
-    margin-bottom: 10px;
-    border-radius: 18px;
-  }
-  .ed-who > .ed-face {
-    width: 40px !important;
-    height: 40px !important;
-  }
-  .ed-who-say strong {
-    font-size: 15px;
-  }
-}
-
 /* the people to choose from: large faces, as one picks who is watching */
 .ed-people {
   display: grid;
@@ -2301,48 +2149,6 @@ button.ed-head-meta {
 }
 .ed-people-one:active {
   opacity: 0.55;
-}
-
-/* where the reader is among the fields: the number and a filled track */
-.ed-prog {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px 0 6px;
-}
-.ed-prog b {
-  flex: none;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ed-text);
-}
-.ed-prog b i {
-  font-style: normal;
-  font-weight: 500;
-  color: var(--ed-faint);
-}
-.ed-prog span {
-  flex: 1;
-  min-width: 0;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--ed-line);
-  overflow: hidden;
-}
-.ed-prog span i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--ed-accent);
-  transform-origin: 0 50%;
-  transition: transform 260ms var(--ed-ease);
-}
-@media (max-width: 359px) {
-  .ed-prog span {
-    display: none;
-  }
 }
 
 /* the menu: pictures alone, large enough to be told apart; the one shown is filled */
@@ -2514,4 +2320,224 @@ button.ed-head-meta {
 /* the logo at a page's top */
 .ed-top-line .brand-logo {
   transition: none;
+}
+
+/* ================= one top, one row of fields, sheets that follow the finger (2026-12-19) ====== */
+
+/* the top of today: the app's mark, who is read as in the middle, the day */
+.ed-topbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: 48px;
+  padding: 0 var(--ed-side);
+}
+.ed-topbar .ed-head-meta {
+  justify-self: end;
+}
+.ed-topbar .brand-logo {
+  transition: none;
+}
+/* who is read as: a face and a name; a touch opens the people */
+.ed-person-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  max-width: 190px;
+  padding: 0 11px 0 4px;
+  border-radius: 18px;
+  background: var(--ed-chip);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ed-text);
+}
+.ed-person-btn span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-person-btn svg {
+  flex: none;
+}
+.ed-person-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  bottom: -5px;
+}
+.ed-person-btn[data-wait] {
+  width: 96px;
+}
+.ed-person-btn:active {
+  opacity: 0.55;
+}
+.ed-person-btn[disabled] {
+  opacity: 0.5;
+}
+
+/* the fields of the day in one row: where the reader is, and the next one beside it */
+.ed-ftabs {
+  flex: none;
+  display: flex;
+  height: 44px;
+  padding: 0 calc(var(--ed-side) - 10px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--ed-line);
+}
+.ed-ftabs::-webkit-scrollbar {
+  display: none;
+}
+.ed-ftab {
+  position: relative;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ed-dim);
+  white-space: nowrap;
+  text-align: center;
+}
+.ed-ftab[data-read] {
+  color: var(--ed-faint);
+}
+.ed-ftab[aria-selected='true'] {
+  color: var(--ed-text);
+  font-weight: 800;
+}
+/* the field on screen: a line in its own colour */
+.ed-ftab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ed-tint);
+}
+.ed-ftab:active {
+  opacity: 0.55;
+}
+
+/* a page of today starts with its stills: the top and the row of fields are above the pages */
+.ed-art-body {
+  padding-top: 14px;
+}
+.ed-facts-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 12px;
+}
+.ed-facts-row .ed-facts {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ed-acts {
+  flex: none;
+  display: flex;
+  margin: -12px -12px 0 0;
+}
+.ed-sub {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--ed-side);
+}
+.ed-sub button.ed-head-meta {
+  min-height: 36px;
+}
+
+/* under the screens there is the menu only; it gives its room while the reader moves down */
+.ed-chrome[data-slim] {
+  transform: translate3d(0, 100%, 0);
+}
+.ed-art-safe[data-page] {
+  height: calc(var(--ed-nav) + var(--ed-safe-bottom) + 8px);
+}
+.ed-pill[data-page] {
+  bottom: calc(var(--ed-nav) + var(--ed-safe-bottom) + 12px);
+}
+.ed-toast {
+  bottom: calc(var(--ed-nav) + var(--ed-safe-bottom) + 14px);
+}
+
+/* a sheet (vaul moves it with the finger; these are its place and its look) */
+.ed-sheet-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--ed-over);
+}
+.ed-sheet-in {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  max-height: 88%;
+  padding: 8px var(--ed-side) calc(18px + var(--ed-safe-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--ed-bg);
+  box-shadow: var(--ed-shadow-up);
+  outline: none;
+}
+.ed-sheet-grip {
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: 14px;
+  border-radius: 2px;
+  background: var(--ed-line-2);
+}
+.ed-sheet-in h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ed-sheet-top {
+  flex: none;
+  min-height: 44px;
+}
+.ed-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.ed-sheet-body::-webkit-scrollbar {
+  display: none;
+}
+.ed-sheet-body .ed-me {
+  padding: 14px 0 0;
+}
+.ed-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ed-end-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ed-end-acts .ed-person {
+  padding: 0 16px 0 12px;
+}
+.ed-end-acts .ed-person[aria-pressed='true'] svg {
+  fill: currentColor;
 }

@@ -87,7 +87,7 @@ export function personaResultText(
 
 /** What is said once after a persona change: whose briefs are on the screen now. */
 export const personaArrived = (label: string): string =>
-  label ? '\u2018' + label + '\u2019의 눈으로 읽습니다' : '';
+  label ? label + '에게 맞춘 글입니다' : '';
 
 /** What names a brief in the read record and the cache. */
 export const briefKey = (cell: string, date: string): string => cell + '|' + date;

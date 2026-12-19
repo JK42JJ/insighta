@@ -685,6 +685,11 @@ export interface BriefPersonaOption {
   value: BriefPersona;
   label: string;
   description: string;
+  /**
+   * The names this persona gives the goal cells (cell label -> name shown), when it reads its own
+   * sub-topics in their places (2026-12-19). A cell without a name keeps the field's own.
+   */
+  cells?: Record<string, string>;
 }
 
 /** GET /morning-feed/persona: the reader's brief persona and whether the setting is offered. */
