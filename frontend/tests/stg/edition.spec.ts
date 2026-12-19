@@ -219,7 +219,12 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
   // a sentence is kept by touching it: marked in the text and listed under saved (on the device)
   const sentence = article.locator('.ed-sent').nth(1);
   await sentence.scrollIntoViewIfNeeded();
-  await sentence.click({ position: { x: 12, y: 8 } });
+  // a sentence runs over several lines: the touch lands on the middle of its first line
+  const line = await sentence.evaluate((el) => {
+    const r = el.getClientRects()[0]!;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(line.x, line.y);
   const pill = first.getByTestId('ed-pill');
   await expect(pill).toBeVisible();
   expect((await pill.boundingBox())!.y).toBeGreaterThan(844 * 0.55);
@@ -260,6 +265,9 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
 
   // saved: the kept sentence is there and is let go, so the next run starts clean; the index
   // lists the eight fields and its count is of the fields with a brief
+  // (the menu gave its room to the text on the way down: a small move up brings it back)
+  await article.evaluate((el) => el.scrollBy(0, -60));
+  await expect(page.getByTestId('ed-chrome')).not.toHaveAttribute('data-slim', '');
   await page.getByTestId('ed-nav-saved').click();
   await expect(page.getByTestId('ed-line')).toHaveCount(1);
   await expect(page.getByTestId('ed-lines-copy')).toBeVisible();

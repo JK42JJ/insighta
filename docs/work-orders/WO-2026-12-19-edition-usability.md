@@ -266,3 +266,21 @@ Not done / not verified:
 - Real phones not checked; the persona change against the real server is checked after deploy.
 - No drawing was added for empty states (James asked for an opinion; answered: not on the
   pages, only for empty states, later).
+
+## 2026-12-19 12:55 stg (commit cf02061f, build index-LdDXVgFp.js)
+
+- Runs 50435582534 (7d2b8529) and 50437702555 (cf02061f): every deploy step and the smoke check
+  green; the staging E2E job failed both times on `tests/stg/edition.spec.ts`, each time a fault
+  of the spec, not of the app: (1) it still asked for the headline in the top quarter after the
+  stills were put above it; (2) it touched a sentence by a corner of its box, which for a
+  sentence over several lines is the sentence before; (3) it used the menu while the menu had
+  given its room to the text. Fixed in the spec and run from here against stg: 1 passed.
+- `stg-flow` with a real sign-in on cf02061f: all pass. Layout shift on load 0 (0.07 on
+  7d2b8529: the row of personas arrived after the pages; its room is held now). A sideways move
+  shows the next field and back shows the first at 499 px; the real player docks with the
+  sentence under it; a real change of persona (일반 -> 회사에서 일하기) took 754 ms, kept the
+  field, loaded no document and showed eight other headlines; put back to 일반. A kept sentence
+  is marked, listed under saved and was let go again.
+- The backend change of PR #1816 (a persona keeps its own page of the day before until the page
+  of the day arrives) is in this build, merged as c0a65c15; its redeclared day constant was
+  replaced by the shared one (cf02061f): backend tsc clean, 13 suites / 167 tests.
