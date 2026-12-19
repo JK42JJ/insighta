@@ -465,48 +465,40 @@ export function linesText(lines: readonly SavedLine[]): string {
 export const tintOf = (no: string): CSSProperties =>
   ({ '--ed-tint': 'var(--ed-f' + Number(no) + ')' }) as CSSProperties;
 
-/* ---- a persona as a person: a face told apart by colour, one thing worn and its expression ---- */
+/* ---- a persona as a person: one of the drawn faces (public/edition-faces) ---- */
 
-export const PERSONA_PROPS = [
-  'none',
-  'glasses',
-  'cap',
-  'headband',
-  'beret',
-  'sunhat',
-  'headset',
-  'bun',
+/** The faces there are, by file name. The first four are the personas every server may have. */
+export const PERSONA_FACES = [
+  'general',
+  'independent',
+  'company',
+  'agentic',
+  'student',
+  'traveler',
+  'writer',
+  'jobseeker',
+  'parent',
+  'investor',
+  'chef',
+  'retiree',
 ] as const;
-export type PersonaProp = (typeof PERSONA_PROPS)[number];
-export const PERSONA_MOUTHS = ['smile', 'grin', 'flat', 'round'] as const;
-export type PersonaMouth = (typeof PERSONA_MOUTHS)[number];
-/** How many persona colours edition.css has (--ed-p1..8). */
-export const PERSONA_HUES = 8;
+export type PersonaFaceName = (typeof PERSONA_FACES)[number];
+/** Faces kept for the personas known by id: no other persona is given one of them. */
+const KNOWN_FACES = 4;
 
-export interface PersonaLook {
-  /** 1..PERSONA_HUES */
-  hue: number;
-  prop: PersonaProp;
-  mouth: PersonaMouth;
-  /** Where the eyes look: -1..1 sideways and down. */
-  gaze: readonly [number, number];
-}
-
-/** The personas every server has. */
-const KNOWN_LOOKS: Readonly<Record<string, PersonaLook>> = {
-  general: { hue: 1, prop: 'none', mouth: 'smile', gaze: [0, 0.3] },
-  independent: { hue: 2, prop: 'cap', mouth: 'grin', gaze: [0.6, -0.3] },
-  company: { hue: 3, prop: 'glasses', mouth: 'flat', gaze: [-0.3, 0.2] },
-};
-/** A word in a persona's name that says what it wears (a reader names their own: 수험생, 여행가). */
-const PROP_BY_WORD: ReadonlyArray<readonly [RegExp, PersonaProp]> = [
-  [/수험|학생|고시|공부|입시/, 'headband'],
-  [/여행|캠핑|등산|산책/, 'sunhat'],
-  [/작가|글|화가|예술|디자/, 'beret'],
-  [/개발|상담|콜|게임|방송|음악/, 'headset'],
-  [/취준|구직|신입|인턴|운동|러너/, 'cap'],
-  [/직장|회사|연구|교수|선생|교사|의사/, 'glasses'],
-  [/주부|엄마|부모|육아|요리/, 'bun'],
+/** A word in a persona's name that says who it is (a reader names their own: 수험생, 여행가). */
+const FACE_BY_WORD: ReadonlyArray<readonly [RegExp, PersonaFaceName]> = [
+  [/수험|학생|고시|공부|입시/, 'student'],
+  [/여행|캠핑|등산|산책/, 'traveler'],
+  [/작가|글|화가|예술|디자/, 'writer'],
+  [/취준|구직|신입|인턴/, 'jobseeker'],
+  [/주부|엄마|아빠|부모|육아/, 'parent'],
+  [/투자|재테크|주식|부동산/, 'investor'],
+  [/요리|가게|사장|자영|카페/, 'chef'],
+  [/은퇴|퇴직|시니어|노후/, 'retiree'],
+  [/개발|엔지니어|AI|에이전트/, 'agentic'],
+  [/창업|스타트업/, 'independent'],
+  [/직장|회사/, 'company'],
 ];
 
 const hashOf = (text: string): number => {
@@ -516,19 +508,15 @@ const hashOf = (text: string): number => {
 };
 
 /**
- * The face of a persona: the known ones as drawn for them; any other (one the server adds, one a
- * reader makes) from its name and id, always the same for the same persona.
+ * The face of a persona: its own when the id is one of the known ones; else the one a word of
+ * its name asks for; else one of the others, always the same for the same persona. So a persona
+ * the server adds or a reader makes has a face without a drawing made for it.
  */
-export function personaLook(id: string, label = ''): PersonaLook {
-  const known = KNOWN_LOOKS[id];
-  if (known) return known;
-  const h = hashOf(id + '|' + label);
-  const worn = PROP_BY_WORD.find(([word]) => word.test(label))?.[1];
-  return {
-    // the first three colours are the known personas'
-    hue: 4 + (h % (PERSONA_HUES - 3)),
-    prop: worn ?? PERSONA_PROPS[1 + ((h >> 3) % (PERSONA_PROPS.length - 1))]!,
-    mouth: PERSONA_MOUTHS[(h >> 6) % PERSONA_MOUTHS.length]!,
-    gaze: [(((h >> 8) % 5) - 2) / 3, (((h >> 11) % 3) - 1) / 3],
-  };
+export function personaFace(id: string, label = ''): PersonaFaceName {
+  if ((PERSONA_FACES as readonly string[]).slice(0, KNOWN_FACES).includes(id))
+    return id as PersonaFaceName;
+  const named = FACE_BY_WORD.find(([word]) => word.test(label))?.[1];
+  if (named) return named;
+  const rest = PERSONA_FACES.slice(KNOWN_FACES);
+  return rest[hashOf(id + '|' + label) % rest.length]!;
 }

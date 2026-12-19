@@ -1006,8 +1006,8 @@ describe('personas are drawn as people', () => {
     mount({ persona: people });
     const page = await waitFor(() => coverOf('기술/개발'));
     const who = within(page).getByTestId('ed-who');
-    expect(who.querySelector(':scope > [data-testid=ed-face]')!.getAttribute('data-prop')).toBe(
-      'none'
+    expect(who.querySelector(':scope > [data-testid=ed-face]')!.getAttribute('data-face')).toBe(
+      'general'
     );
     expect(within(screen.getByTestId('ed-bar-view')).getByTestId('ed-face')).toBeTruthy();
     fireEvent.click(who);
@@ -1018,10 +1018,10 @@ describe('personas are drawn as people', () => {
       '직장인',
       'AI 개발자',
     ]);
-    // four people, four things worn: none is drawn like another
+    // four people, four faces: none is drawn like another
     expect(
-      all.map((b) => b.querySelector('[data-testid=ed-face]')!.getAttribute('data-prop'))
-    ).toEqual(['none', 'cap', 'glasses', 'headset']);
+      all.map((b) => b.querySelector('[data-testid=ed-face]')!.getAttribute('data-face'))
+    ).toEqual(['general', 'independent', 'company', 'agentic']);
   });
 
   it('after the last field the next person is drawn as a person, in the bar and after the text', async () => {
@@ -1029,7 +1029,7 @@ describe('personas are drawn as people', () => {
     await waitFor(() => expect(covers()).toHaveLength(2));
     const next = screen.getByTestId('ed-next');
     expect(next.hasAttribute('data-person')).toBe(true);
-    expect(within(next).getByTestId('ed-face').getAttribute('data-prop')).toBe('cap');
+    expect(within(next).getByTestId('ed-face').getAttribute('data-face')).toBe('independent');
     const card = within(coverOf('건강/피트니스')).getByTestId('ed-next-card');
     expect(card.className).toBe('ed-next-person');
     expect(card.textContent).toContain('창업가의 눈으로 이어 읽기');
@@ -1064,7 +1064,7 @@ describe('personas are drawn as people', () => {
     );
     const arriving = screen.getByTestId('ed-arrive');
     expect(arriving.textContent).toContain('직장인');
-    expect(within(arriving).getByTestId('ed-face').getAttribute('data-prop')).toBe('glasses');
+    expect(within(arriving).getByTestId('ed-face').getAttribute('data-face')).toBe('company');
   });
 
   it("the app's own logo stands at the top of a page", async () => {
@@ -1107,7 +1107,7 @@ describe('one way to the people, wherever the reader is', () => {
     });
     await waitFor(() => expect(covers()).toHaveLength(2));
     const faceOf = (el: HTMLElement): string =>
-      el.querySelector('[data-testid=ed-face]')!.getAttribute('data-prop')!;
+      el.querySelector('[data-testid=ed-face]')!.getAttribute('data-face')!;
     const ways: Array<() => HTMLElement> = [
       () => within(coverOf('기술/개발')).getByTestId('ed-who'),
       () => screen.getByTestId('ed-bar-view'),
@@ -1123,7 +1123,7 @@ describe('one way to the people, wherever the reader is', () => {
     for (const way of ways) {
       const entry = way();
       expect(entry.textContent).toContain('직장인');
-      expect(faceOf(entry)).toBe('glasses');
+      expect(faceOf(entry)).toBe('company');
       fireEvent.click(entry);
       const sheet = screen.getByTestId('ed-sheet');
       expect(

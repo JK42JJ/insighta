@@ -19,10 +19,8 @@ import {
   minutesLabel,
   parseLines,
   personaArrived,
-  personaLook,
-  PERSONA_HUES,
-  PERSONA_MOUTHS,
-  PERSONA_PROPS,
+  personaFace,
+  PERSONA_FACES,
   parseRecord,
   personaResultText,
   personaRows,
@@ -435,30 +433,28 @@ describe("a field's colour", () => {
 });
 
 describe('a persona as a person', () => {
-  it('the personas every server has keep the face drawn for them', () => {
-    expect(personaLook('general')).toMatchObject({ hue: 1, prop: 'none', mouth: 'smile' });
-    expect(personaLook('independent', '창업가')).toMatchObject({ hue: 2, prop: 'cap' });
-    expect(personaLook('company', '직장인')).toMatchObject({ hue: 3, prop: 'glasses' });
+  it('the personas every server may have keep their own face', () => {
+    expect(personaFace('general', '일반')).toBe('general');
+    expect(personaFace('independent', '창업가')).toBe('independent');
+    expect(personaFace('company', '직장인')).toBe('company');
+    expect(personaFace('agentic', 'AI 개발자')).toBe('agentic');
   });
 
-  it('any other persona gets a face from its name and id, the same every time', () => {
-    const a = personaLook('agentic', 'AI 개발자');
-    expect(a).toEqual(personaLook('agentic', 'AI 개발자'));
-    // a word of the name says what it wears
-    expect(a.prop).toBe('headset');
-    expect(personaLook('u-0123456789', '수험생').prop).toBe('headband');
-    expect(personaLook('u-aaaaaaaaaa', '여행가').prop).toBe('sunhat');
-    expect(personaLook('u-bbbbbbbbbb', '작가').prop).toBe('beret');
-    expect(personaLook('u-cccccccccc', '취준생').prop).toBe('cap');
-    // and its colour is not one of the three known personas'
-    for (const id of ['agentic', 'u-0123456789', 'x', 'traveler', 'u-ffffffffff']) {
-      const look = personaLook(id, '이름');
-      expect(look.hue).toBeGreaterThanOrEqual(4);
-      expect(look.hue).toBeLessThanOrEqual(PERSONA_HUES);
-      expect(PERSONA_PROPS).toContain(look.prop);
-      expect(look.prop).not.toBe('none');
-      expect(PERSONA_MOUTHS).toContain(look.mouth);
-      expect(Math.abs(look.gaze[0])).toBeLessThanOrEqual(1);
+  it('a persona a reader makes gets the face a word of its name asks for', () => {
+    expect(personaFace('u-0123456789', '수험생')).toBe('student');
+    expect(personaFace('u-aaaaaaaaaa', '여행가')).toBe('traveler');
+    expect(personaFace('u-bbbbbbbbbb', '작가')).toBe('writer');
+    expect(personaFace('u-cccccccccc', '취준생')).toBe('jobseeker');
+    expect(personaFace('u-dddddddddd', '육아하는 부모')).toBe('parent');
+    expect(personaFace('u-eeeeeeeeee', '은퇴 준비')).toBe('retiree');
+  });
+
+  it("any other persona gets one of the other faces, the same every time, never a known persona's", () => {
+    for (const id of ['u-1111111111', 'x', 'newcomer', 'u-ffffffffff', 'u-2']) {
+      const face = personaFace(id, '내 조합');
+      expect(face).toBe(personaFace(id, '내 조합'));
+      expect(PERSONA_FACES).toContain(face);
+      expect(['general', 'independent', 'company', 'agentic']).not.toContain(face);
     }
   });
 });

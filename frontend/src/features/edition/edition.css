@@ -38,17 +38,6 @@
   --ed-f7: #a8472b;
   --ed-f8: #44702f;
   --ed-tint: var(--ed-accent);
-  /* a persona's own colour: its face */
-  --ed-p1: #4d68a8;
-  --ed-p2: #d9722e;
-  --ed-p3: #2f8f7a;
-  --ed-p4: #8a5fc7;
-  --ed-p5: #c9496a;
-  --ed-p6: #b8902a;
-  --ed-p7: #3f8fc2;
-  --ed-p8: #5f9a3c;
-  --ed-face-ink: #1d2230;
-  --ed-face-white: #ffffff;
   /* families a phone already has; no family the app loads from the web is named, so a font
      arriving for another screen never redraws this text */
   --ed-sans:
@@ -2093,39 +2082,16 @@ button.ed-head-meta {
 
 /* ================= personas as people (2026-12-19) ============================================ */
 
-/* a face: the head seen close on a round ground of its own colour */
+/* a face: a drawn picture in a frame of its own size (what it wears may reach past the round) */
 .ed-face {
   flex: none;
   display: block;
   border-radius: 50%;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--ed-ph) 24%, var(--ed-raise));
 }
-.ed-face svg {
+.ed-face img {
   display: block;
   width: 100%;
   height: 100%;
-  stroke: none;
-}
-.ed-face-head {
-  fill: var(--ed-ph);
-}
-.ed-face-shine {
-  fill: var(--ed-face-white);
-  opacity: 0.22;
-}
-.ed-face-white {
-  fill: var(--ed-face-white);
-}
-.ed-face-ink {
-  fill: var(--ed-face-ink);
-}
-.ed-face-line {
-  fill: none;
-  stroke: var(--ed-face-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* a chip (the spans of the saved screen) */
@@ -2301,7 +2267,7 @@ button.ed-head-meta {
 .ed-people-one[aria-pressed='true'] .ed-face {
   box-shadow:
     0 0 0 3px var(--ed-bg),
-    0 0 0 6px var(--ed-ph);
+    0 0 0 6px var(--ed-text);
 }
 .ed-people-one[data-add] i {
   display: flex;
@@ -2505,7 +2471,7 @@ button.ed-head-meta {
 .ed-opt[data-face][aria-pressed='true'] .ed-face {
   box-shadow:
     0 0 0 2px var(--ed-bg),
-    0 0 0 4px var(--ed-ph);
+    0 0 0 4px var(--ed-text);
 }
 
 /* the person being changed to, over the pages while their briefs are read */

@@ -348,3 +348,22 @@ Decisions:
 Checked on the fixture route: `ux-flow` 0 findings at the four sizes (31 touches), `ux-persona`
 0 findings at three (make, use, edit, remove asked once, limit), layout shift under 0.01,
 frames p95 17 ms on a 4x slower CPU.
+
+## 2026-12-19 17:30 faces drawn with an image model (interim, James: "우선 차선책으로 적용")
+
+James asked for the pictures to be made in the ego lite browser with an image model. Three
+sheets were made (centred; large and set to the lower right; the same in a quieter editorial
+hand). He chose the second: the head large, set to the lower right of its round ground and cut
+by it, which makes the face larger in the same frame. A second sheet in that hand added six
+more. The twelve were cut out with a transparent ground, their rims cleaned, and written as
+216 px webp files of 9-11 KB (`frontend/public/edition-faces/`).
+
+- `personaFace(id, name)`: general, independent, company and agentic keep their own face; a
+  persona a reader makes gets the face a word of its name asks for (수험 -> student, 여행 ->
+  traveler, 작가 -> writer, 취준 -> jobseeker, 부모 -> parent, 투자 -> investor, 가게 -> chef,
+  은퇴 -> retiree); any other gets one of the eight others, the same every time.
+- `PersonaFace` draws the picture in a frame of its size; the drawn-in-code faces are removed.
+- Checked on the fixture route: `ux-flow` 0 findings at 390x844, `ux-persona` 0 findings.
+
+Open: the job seeker's face is the weakest of the twelve (its tie is small); the design basis
+of the same day (canvas) is not applied yet, this is the faces only.
