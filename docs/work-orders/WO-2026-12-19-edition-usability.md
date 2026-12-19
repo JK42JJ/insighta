@@ -403,3 +403,11 @@ names the field in a second place), `ux-persona` 0 findings, layout shift 0, fra
 The top controls (who is read as, the row of fields) are in the upper quarter of the screen:
 7 of 34 touches of a run are there. A sideways move of the finger anywhere and the block at
 the end of a text remain the ways in the lower part.
+
+## 2026-12-19 21:30 영상 길이 확인 (2026-12-20 브리프 실행)
+
+- 실행 `brief-2026-12-20-170534-c4525d` 종료(21:23 기준 `brief_runner` 프로세스 없음, 원장 마지막 `brief.version` 3건 뒤 설치 기록 R969).
+- 발행 5개 분야, outbox 파일 기준 영상 길이(`duration_sec`) 보유: tech 5/5, biz 6/6, fin 6/6, health 5/5, life 5/5 = 27/27.
+- 미발행 3개 분야(원장 `published: false`): 학습/교육(독립 검증에서 헤드라인 불일치가 남음), 인간관계/커뮤니티(같은 물음을 4편 이상 다루는 주제 없음), 창작/예술(후보 영상이 모두 유료 광고 표시).
+- stg API: `/pages?cell=<분야>&date=2026-12-20` 은 8개 분야 모두 `null` (홈의 `today` = 2026-12-19). 12-20 페이지의 API 값은 날짜가 바뀐 뒤 다시 확인한다.
+- stg API 의 12-19 페이지(창작/예술은 12-17): 8개 분야 영상 38편 모두 `duration_sec` 있음.
