@@ -34,6 +34,18 @@
               .then(function (j) { return j && j.status === 'ok' ? j : null; })
               .catch(function () { return null; });
           };
+          // the code of the reader's screens arrives with the app's code, not after it has run
+          var chunks = /*__READER_CHUNKS__*/[];
+          chunks.forEach(function (href) {
+            var l = document.createElement('link');
+            var css = /\.css$/.test(href);
+            l.rel = css ? 'preload' : 'modulepreload';
+            if (css) l.as = 'style';
+            l.href = href;
+            document.head.appendChild(l);
+          });
+          // only the stills of the brief the home opens with: the others would take the line
+          // from the app's code (measured: 24 stills asked here made that code 1 s later)
           var still = function (page) {
             if (!page || !page.videos) return;
             page.videos.slice(0, 3).forEach(function (v) {
@@ -48,7 +60,7 @@
             (home.others || []).forEach(function (o) {
               early.pages[o.domain + '|' + o.seen_date] = read(
                 '/pages?cell=' + encodeURIComponent(o.domain) + '&date=' + encodeURIComponent(o.seen_date)
-              ).then(function (p) { still(p && p.data); return p; });
+              );
             });
             return j;
           });

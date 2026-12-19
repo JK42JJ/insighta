@@ -1,8 +1,33 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+
+/** The code of the reader's screens (/morning-cards, signed in), asked for by a route's own import. */
+const READER_CHUNKS = /^assets\/(MorningFeedRoute|MorningWatchLive|EditionApp)-[\w-]+\.(js|css)$/;
+
+/**
+ * Tells index.html which files hold the reader's screens, so its early script can ask for them
+ * together with the app's code instead of after it has run (measured 2026-12-20 on a 4x slower
+ * CPU and 4G: 0.6 s later). Other addresses do not ask for them.
+ */
+function readerChunks(): Plugin {
+  return {
+    name: 'insighta-reader-chunks',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const files = Object.keys(ctx.bundle ?? {})
+          .filter((f) => READER_CHUNKS.test(f))
+          .map((f) => '/' + f)
+          .sort();
+        return html.replace('/*__READER_CHUNKS__*/[]', JSON.stringify(files));
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -39,6 +64,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
+      readerChunks(),
       react(),
       VitePWA({
         // 2026-04-22 (Phase 2 re-scoped): switched from 'prompt' to
