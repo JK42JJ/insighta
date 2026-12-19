@@ -22,7 +22,7 @@ import {
   UserPersonaLimitError,
   saveBriefPersona,
 } from '@/modules/morning-feed/brief-persona';
-import { listPages, readHomePages } from '@/modules/morning-feed/pages';
+import { daysBetween, listPages, readHomePages } from '@/modules/morning-feed/pages';
 import { USAGE_EVENT_KINDS } from '@/modules/morning-feed/brief-usage';
 
 /* Brief persona (decision 2026-11-30): morning_brief_persona, owner resolution, GET/PUT /persona. */
@@ -363,8 +363,9 @@ describe('brief persona', () => {
               row('창작/예술', DATE, 'general art'),
             ] as never;
           }
-          // the persona owner: a page of the same day for biz, an older one for art
-          return [row(BIZ, DATE, 'own biz'), row('창작/예술', '2026-11-28', 'own art')] as never;
+          // the persona owner: a page of the same day for biz, an older one for art (2026-12-19:
+          // more than BRIEF_PERSONA_PAGE_LAG_DAYS older; one day older now stands in, next test)
+          return [row(BIZ, DATE, 'own biz'), row('창작/예술', '2026-11-27', 'own art')] as never;
         }),
         $executeRawUnsafe: jest.fn(),
       };
@@ -375,6 +376,32 @@ describe('brief persona', () => {
       expect(all).toEqual(expect.arrayContaining(['own biz', 'general tech', 'general art']));
       expect(all).not.toContain('general biz');
       expect(all).not.toContain('own art');
+    });
+
+    it('the home keeps the persona page of the day before until its page of the day arrives', async () => {
+      // 2026-12-19: from midnight until the persona pages arrived the avatar showed the shared article
+      const dayBefore = new Date(Date.parse(`${DATE}T00:00:00Z`) - 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const db: FeedDb = {
+        $queryRawUnsafe: jest.fn(async (sql: string, ...params: unknown[]) => {
+          if (!sql.includes('DISTINCT ON')) return [] as never;
+          return (
+            params[0] === GENERAL
+              ? [row(BIZ, DATE, 'general biz'), row(TECH, DATE, 'general tech')]
+              : [row(BIZ, dayBefore, 'own biz of the day before')]
+          ) as never;
+        }),
+        $executeRawUnsafe: jest.fn(),
+      };
+      const home = await readHomePages(db, USER, NOW, GENERAL, [
+        { ownerId: INDEPENDENT, cells: BRIEF_PERSONA_CELLS },
+      ]);
+      const all = [home.current, ...home.others].map((p) => p?.headline);
+      expect(all).toEqual(expect.arrayContaining(['own biz of the day before', 'general tech']));
+      expect(all).not.toContain('general biz');
+      expect(daysBetween('2026-11-29', '2026-12-01')).toBe(2);
+      expect(daysBetween('2026-12-01', '2026-11-30')).toBe(-1);
     });
 
     it('the past list: a day the persona owner has is its page, the other days the shared', async () => {

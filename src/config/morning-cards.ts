@@ -30,6 +30,12 @@ export const BRIEF_PERSONA_ID_PATTERN = /^[a-z][a-z0-9_-]{0,15}$/;
 export const BRIEF_PERSONA_LABEL_MAX = 20;
 /** Personas a reader may add for themselves (morning_brief_user_personas), and their id shape. */
 export const BRIEF_USER_PERSONA_MAX = 5;
+/**
+ * How many days older than the shared page a persona owner's newest page of a cell may be and
+ * still be the one shown (2026-12-19: the same article under two personas is a defect; until the
+ * persona's page of the day arrives its page of the day before is shown, not the shared one).
+ */
+export const BRIEF_PERSONA_PAGE_LAG_DAYS = 1;
 export const BRIEF_USER_PERSONA_SLUG_PATTERN = /^u-[0-9a-f]{10}$/;
 export const BRIEF_USER_PERSONA_SLUG_HEX_BYTES = 5;
 export const BRIEF_PERSONA_DESCRIPTION_MAX = 40;

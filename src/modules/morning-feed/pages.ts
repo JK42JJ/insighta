@@ -21,6 +21,7 @@ import {
   type FeedVerdict,
 } from '@/modules/morning-feed/feed';
 import type { PersonaOwner } from '@/modules/morning-feed/brief-persona';
+import { BRIEF_PERSONA_PAGE_LAG_DAYS } from '@/config/morning-cards';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -330,6 +331,12 @@ export const HOME_DOMAIN_EVENT_KINDS: readonly string[] = [
 
 const PAGE_COLUMNS = `p.cell, to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p.headline, p.core, p.note, p.videos, p.funnel`;
 
+/** Whole days from `from` to `to` (YYYY-MM-DD); negative when `from` is the later one. */
+export function daysBetween(from: string, to: string): number {
+  const MS_PER_DAY = 86_400_000;
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
+}
+
 /**
  * Watch home (decision 2026-11-14): `lastDomain` is the domain of the user's most recent watch
  * judgment or brief reading event (HOME_DOMAIN_EVENT_KINDS, 2026-11-30) (not the newest batch: batches can be created ahead of time, and a batch made earlier
@@ -382,7 +389,9 @@ export async function readHomePages(
   const byCell = new Map(newest.map((r) => [r.cell, r]));
   for (const persona of personas) {
     // brief persona (2026-11-30): in its cells the persona owner's newest page stands in for the
-    // shared one when it is of the same day or later, so the home names the brief GET /pages reads
+    // shared one, so the home names the brief GET /pages reads. 2026-12-19: also when it is up to
+    // BRIEF_PERSONA_PAGE_LAG_DAYS older, so a persona never shows the shared article of the day
+    // while its own is still being written.
     const theirs = await db.$queryRawUnsafe<PageRow[]>(
       `SELECT DISTINCT ON (p.cell) ${PAGE_COLUMNS}
          FROM public.morning_pages p
@@ -395,7 +404,12 @@ export async function readHomePages(
     );
     for (const r of theirs) {
       const shared = byCell.get(r.cell);
-      if (!shared || String(r.seen_date) >= String(shared.seen_date)) byCell.set(r.cell, r);
+      if (
+        !shared ||
+        daysBetween(String(r.seen_date), String(shared.seen_date)) <= BRIEF_PERSONA_PAGE_LAG_DAYS
+      ) {
+        byCell.set(r.cell, r);
+      }
     }
   }
   const cells = shownFeedCells();
