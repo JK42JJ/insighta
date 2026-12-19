@@ -19,10 +19,23 @@ function readerChunks(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        const files = Object.keys(ctx.bundle ?? {})
-          .filter((f) => READER_CHUNKS.test(f))
-          .map((f) => '/' + f)
-          .sort();
+        const bundle = ctx.bundle ?? {};
+        // what the page already asks for itself (the app's code and what it is built from)
+        const inPage = (f: string): boolean => html.includes('/' + f);
+        const want = new Set<string>();
+        // a screen's file cannot run before the files it imports are here: they are asked for
+        // with it (the browser does not follow a preloaded file's imports by itself)
+        const add = (f: string): void => {
+          if (want.has(f) || inPage(f)) return;
+          const c = bundle[f];
+          if (!c) return;
+          want.add(f);
+          if (c.type !== 'chunk') return;
+          for (const dep of c.imports) add(dep);
+          for (const css of c.viteMetadata?.importedCss ?? []) add(css);
+        };
+        for (const f of Object.keys(bundle)) if (READER_CHUNKS.test(f)) add(f);
+        const files = [...want].map((f) => '/' + f).sort();
         return html.replace('/*__READER_CHUNKS__*/[]', JSON.stringify(files));
       },
     },

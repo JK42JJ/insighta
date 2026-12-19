@@ -67,7 +67,9 @@ export function atMost(p: Promise<unknown>, ms: number): Promise<void> {
  */
 export function readEdition(
   home: MorningHomePages,
-  first?: string | null
+  first?: string | null,
+  /** The app's code is still arriving: only the briefs and the landing brief's small stills. */
+  light = false
 ): { cache: BriefCache; ready: Promise<void> } {
   const cache = createBriefCache();
   if (home.current) cache.seed(home.current);
@@ -77,12 +79,19 @@ export function readEdition(
     p.then((page) => (page ? warmStills(page, sharp) : undefined)).catch(() => undefined);
   let ready: Promise<void>;
   if (landing) {
-    ready = stillsOf(cache.load(landing.domain, landing.seen_date), true);
-    if (home.current) void warmStills(home.current, false);
+    ready = stillsOf(cache.load(landing.domain, landing.seen_date), !light);
+    if (home.current && !light) void warmStills(home.current, false);
   } else {
-    ready = home.current ? warmStills(home.current, true) : Promise.resolve();
+    ready = home.current ? warmStills(home.current, !light) : Promise.resolve();
   }
-  for (const o of others) void stillsOf(cache.load(o.domain, o.seen_date), false);
+  for (const o of others) {
+    const read = cache.load(o.domain, o.seen_date);
+    // measured 2026-12-20 (4x slower CPU, 4G): 21 stills and a sharp one asked for while the
+    // screens' code was arriving made that code 0.5 s later; the app reads the stills of the
+    // pages next to the one on screen once it is drawn
+    if (light) void read.catch(() => undefined);
+    else void stillsOf(read, false);
+  }
   return { cache, ready };
 }
 
@@ -91,7 +100,7 @@ let started: { home: MorningHomePages; cache: BriefCache } | null = null;
 /** Starts the reads for the home the app opens with (once). */
 export function startEdition(home: MorningHomePages): void {
   if (started || !home.current) return;
-  started = { home, cache: readEdition(home).cache };
+  started = { home, cache: readEdition(home, null, true).cache };
 }
 
 /** The reads started for this home, if any: taken once by the screen. */

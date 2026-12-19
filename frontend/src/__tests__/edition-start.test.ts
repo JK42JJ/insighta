@@ -117,6 +117,16 @@ describe('edition-start', () => {
     await vi.waitFor(() => expect(done).toBe(true));
   });
 
+  it('while the app starts only the briefs and the three small stills of the first brief are asked for', async () => {
+    startEdition(HOME);
+    const cache = takeEdition(HOME)!;
+    await vi.waitFor(() => expect(cache.peek('학습', '2026-12-20')).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked.map((a) => a.src)).toEqual(
+      ['기술a', '기술b', '기술c'].map((id) => expect.stringContaining(id + '/mqdefault'))
+    );
+  });
+
   it('the reads started for a home are taken once, by that home only', () => {
     startEdition(HOME);
     expect(takeEdition({ ...HOME })).toBeUndefined();
