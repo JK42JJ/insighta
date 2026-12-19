@@ -124,7 +124,7 @@ async function readUserPersona(
 
 /**
  * The words an added persona is drawn with: the base personas it reads from, in list order
- * (e.g. "독립해서 일하기 · 회사에서 일하기"); the general words when every cell is general.
+ * (e.g. "창업가 · 직장인"); the general words when every cell is general.
  */
 export function userPersonaOption(
   p: UserPersona,

@@ -111,6 +111,8 @@ spec:
               value: {{ .Values.morningCards.hiddenCells | default "" | quote }}
             - name: MORNING_BRIEF_PERSONA_OWNERS
               value: {{ .Values.morningCards.personaOwners | default "" | quote }}
+            - name: MORNING_BRIEF_PERSONA_LABELS
+              value: {{ .Values.morningCards.personaLabels | default "" | quote }}
 {{- end }}
           envFrom:
             - secretRef:

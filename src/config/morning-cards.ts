@@ -124,8 +124,10 @@ const GENERAL_OPTION: BriefPersonaOption = Object.freeze({
 
 /** The personas offered with nothing configured, in the order they are shown after 'general'. */
 const BUILT_IN_PERSONA_LABELS: Readonly<Record<string, BriefPersonaLabel>> = Object.freeze({
-  independent: { label: '독립해서 일하기', description: '가게 운영 · 외주 · 창업 · 강의' },
-  company: { label: '회사에서 일하기', description: '취업 준비 · 직장 생활 · 이직' },
+  independent: { label: '창업가', description: '가게 운영 · 외주 · 창업 · 강의' },
+  company: { label: '직장인', description: '취업 준비 · 직장 생활 · 이직' },
+  // 2026-12-19 (James): a persona is named as a person (창업가, 직장인, 취준생, 작가 ...), not as an activity.
+  // Further ones (staging: agentic, 'AI 개발자') are data: MORNING_BRIEF_PERSONA_OWNERS and _LABELS.
 });
 
 /** The one domain without a brief: FEED_CELLS (src/modules/morning-feed/feed.ts) has no cell for it. */

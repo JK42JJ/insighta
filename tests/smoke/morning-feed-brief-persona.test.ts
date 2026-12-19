@@ -41,8 +41,8 @@ const PARENT = '66666666-6666-4666-8666-666666666666';
 const GENERAL_OPTION = { value: 'general', label: '일반', description: '기본 8개 분야' };
 const BUILT_IN_OPTIONS = [
   GENERAL_OPTION,
-  { value: 'independent', label: '독립해서 일하기', description: '가게 운영 · 외주 · 창업 · 강의' },
-  { value: 'company', label: '회사에서 일하기', description: '취업 준비 · 직장 생활 · 이직' },
+  { value: 'independent', label: '창업가', description: '가게 운영 · 외주 · 창업 · 강의' },
+  { value: 'company', label: '직장인', description: '취업 준비 · 직장 생활 · 이직' },
 ];
 /** GET /persona custom with nothing added: what the sheet needs to add one (2026-12-18). */
 const customOf = (sources: unknown[]) => ({
@@ -617,7 +617,7 @@ describe('brief persona', () => {
         expect(res.json().data.option).toEqual({
           value: insert?.params[1],
           label: '내 조합',
-          description: '독립해서 일하기',
+          description: '창업가',
         });
         await app.close();
       });
@@ -661,7 +661,7 @@ describe('brief persona', () => {
         expect(data.persona).toBe(OWN_SLUG);
         expect(data.options).toEqual([
           ...BUILT_IN_OPTIONS,
-          { value: OWN_SLUG, label: '내 조합', description: '독립해서 일하기 · 회사에서 일하기' },
+          { value: OWN_SLUG, label: '내 조합', description: '창업가 · 직장인' },
         ]);
         expect(data.custom.own).toEqual([
           { value: OWN_SLUG, label: '내 조합', sources: OWN_ROW.sources },
