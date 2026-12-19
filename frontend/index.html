@@ -5,6 +5,57 @@
     <meta name="google" content="notranslate" />
     <!-- home screen and tab icons (design "app-icon", James 2026-12-04): public/app-icon/ -->
     <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+    <script>
+      /* The reader's address, signed in: the home's briefs, the day's other briefs and the first
+         stills are asked for now, while the app's code is still arriving (measured 2026-12-20 on
+         a 4x slower CPU and 4G: that code takes 2.9 s, and nothing was asked before it). The app
+         takes the answers once (src/features/morning-cards/early-read.ts). Anything missing or
+         failing here: nothing is kept and the app reads as it always did. It is the first thing
+         in the head: a script further down waits for the stylesheets (measured: 1.8 s). */
+      (function () {
+        try {
+          if (location.pathname !== '/morning-cards') return;
+          if (/[?&](view=(classic|deck)|fixture=1)(&|$)/.test(location.search)) return;
+          var api = '%VITE_API_URL%';
+          if (api.charAt(0) === '%') return;
+          var base = (/\/api$/.test(api) ? api.slice(0, -4) : api) + '/api/v1/morning-feed';
+          var token = null;
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (!/^sb-.+-auth-token$/.test(k)) continue;
+            var s = JSON.parse(localStorage.getItem(k));
+            // a sign-in about to end is left to the app, which renews it
+            if (s && s.access_token && s.expires_at * 1000 > Date.now() + 60000) token = s.access_token;
+          }
+          if (!token) return;
+          var read = function (path) {
+            return fetch(base + path, { headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (j) { return j && j.status === 'ok' ? j : null; })
+              .catch(function () { return null; });
+          };
+          var still = function (page) {
+            if (!page || !page.videos) return;
+            page.videos.slice(0, 3).forEach(function (v) {
+              new Image().src = 'https://i.ytimg.com/vi/' + v.video_id + '/mqdefault.jpg';
+            });
+          };
+          var early = { token: token, home: null, pages: {} };
+          early.home = read('/pages/home').then(function (j) {
+            var home = j && j.data;
+            if (!home || !home.current || home.experiment !== false) return j;
+            still(home.current);
+            (home.others || []).forEach(function (o) {
+              early.pages[o.domain + '|' + o.seen_date] = read(
+                '/pages?cell=' + encodeURIComponent(o.domain) + '&date=' + encodeURIComponent(o.seen_date)
+              ).then(function (p) { still(p && p.data); return p; });
+            });
+            return j;
+          });
+          window.__edEarly = early;
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/app-icon/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/app-icon/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/app-icon/apple-touch-icon.png" />
@@ -151,57 +202,6 @@
           }
         });
         obs.observe(root, { childList: true });
-      })();
-    </script>
-
-    <script>
-      /* The reader's address, signed in: the home's briefs, the day's other briefs and the first
-         stills are asked for now, while the app's code is still arriving (measured 2026-12-20 on
-         a 4x slower CPU and 4G: that code takes 2.9 s, and nothing was asked before it). The app
-         takes the answers once (src/features/morning-cards/early-read.ts). Anything missing or
-         failing here: nothing is kept and the app reads as it always did. */
-      (function () {
-        try {
-          if (!document.documentElement.classList.contains('ed-route')) return;
-          if (/[?&]fixture=1(&|$)/.test(location.search)) return;
-          var api = '%VITE_API_URL%';
-          if (api.charAt(0) === '%') return;
-          var base = (/\/api$/.test(api) ? api.slice(0, -4) : api) + '/api/v1/morning-feed';
-          var token = null;
-          for (var i = 0; i < localStorage.length; i++) {
-            var k = localStorage.key(i);
-            if (!/^sb-.+-auth-token$/.test(k)) continue;
-            var s = JSON.parse(localStorage.getItem(k));
-            // a sign-in about to end is left to the app, which renews it
-            if (s && s.access_token && s.expires_at * 1000 > Date.now() + 60000) token = s.access_token;
-          }
-          if (!token) return;
-          var read = function (path) {
-            return fetch(base + path, { headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })
-              .then(function (r) { return r.ok ? r.json() : null; })
-              .then(function (j) { return j && j.status === 'ok' ? j : null; })
-              .catch(function () { return null; });
-          };
-          var still = function (page) {
-            if (!page || !page.videos) return;
-            page.videos.slice(0, 3).forEach(function (v) {
-              new Image().src = 'https://i.ytimg.com/vi/' + v.video_id + '/mqdefault.jpg';
-            });
-          };
-          var early = { token: token, home: null, pages: {} };
-          early.home = read('/pages/home').then(function (j) {
-            var home = j && j.data;
-            if (!home || !home.current || home.experiment !== false) return j;
-            still(home.current);
-            (home.others || []).forEach(function (o) {
-              early.pages[o.domain + '|' + o.seen_date] = read(
-                '/pages?cell=' + encodeURIComponent(o.domain) + '&date=' + encodeURIComponent(o.seen_date)
-              ).then(function (p) { still(p && p.data); return p; });
-            });
-            return j;
-          });
-          window.__edEarly = early;
-        } catch (e) {}
       })();
     </script>
 
