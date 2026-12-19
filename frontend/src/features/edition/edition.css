@@ -36,6 +36,17 @@
   --ed-f7: #a8472b;
   --ed-f8: #44702f;
   --ed-tint: var(--ed-accent);
+  /* a persona's own colour: its face */
+  --ed-p1: #4d68a8;
+  --ed-p2: #d9722e;
+  --ed-p3: #2f8f7a;
+  --ed-p4: #8a5fc7;
+  --ed-p5: #c9496a;
+  --ed-p6: #b8902a;
+  --ed-p7: #3f8fc2;
+  --ed-p8: #5f9a3c;
+  --ed-face-ink: #1d2230;
+  --ed-face-white: #ffffff;
   /* families a phone already has; no family the app loads from the web is named, so a font
      arriving for another screen never redraws this text */
   --ed-sans:
@@ -2075,4 +2086,291 @@ button.ed-head-meta {
 .ed-pf-name input,
 .ed-vid-foot button {
   border-radius: 12px;
+}
+
+/* ================= personas as people (2026-12-19) ============================================ */
+
+/* a face: the head seen close on a round ground of its own colour */
+.ed-face {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ed-ph) 24%, var(--ed-raise));
+}
+.ed-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+.ed-face-head {
+  fill: var(--ed-ph);
+}
+.ed-face-shine {
+  fill: var(--ed-face-white);
+  opacity: 0.22;
+}
+.ed-face-white {
+  fill: var(--ed-face-white);
+}
+.ed-face-ink {
+  fill: var(--ed-face-ink);
+}
+.ed-face-line {
+  fill: none;
+  stroke: var(--ed-face-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the row of people at a page's top: a face and a name each; the one read as has a ring */
+.ed-views {
+  gap: 4px;
+  padding-bottom: 12px;
+}
+.ed-views[data-wait] {
+  height: 84px;
+}
+.ed-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 68px;
+  height: 72px;
+  padding: 3px 0 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ed-dim);
+}
+.ed-view::after {
+  content: none;
+}
+.ed-view span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-view .ed-face {
+  box-shadow:
+    0 0 0 2px var(--ed-bg),
+    0 0 0 4px var(--ed-clear);
+  transition: box-shadow 160ms linear;
+}
+.ed-view[aria-pressed='true'] {
+  background: none;
+  color: var(--ed-text);
+  font-weight: 700;
+}
+.ed-view[aria-pressed='true'] .ed-face {
+  box-shadow:
+    0 0 0 2px var(--ed-bg),
+    0 0 0 4px var(--ed-ph);
+}
+.ed-view[data-add] {
+  width: 68px;
+  padding: 3px 0 0;
+}
+.ed-view[data-add] i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px dashed var(--ed-line-2);
+  border-radius: 50%;
+  color: var(--ed-dim);
+}
+/* the spans of the saved screen keep the chip look */
+.ed-spans .ed-view {
+  flex-direction: row;
+  width: auto;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 17px;
+  background: var(--ed-chip);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ed-text);
+}
+.ed-spans .ed-view[aria-pressed='true'] {
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+}
+.ed-spans .ed-view::after {
+  content: '';
+}
+/* a short screen: the people stand in one line, face and name side by side */
+@media (max-height: 700px) {
+  .ed-views {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .ed-views[data-wait] {
+    height: 48px;
+  }
+  .ed-view,
+  .ed-view[data-add] {
+    flex-direction: row;
+    gap: 6px;
+    width: auto;
+    height: 40px;
+    padding: 0 12px 0 5px;
+    border-radius: 20px;
+    background: var(--ed-chip);
+    font-size: 13px;
+    color: var(--ed-text);
+  }
+  .ed-view[aria-pressed='true'] {
+    background: var(--ed-chip);
+  }
+  .ed-view .ed-face,
+  .ed-view[data-add] i {
+    /* the drawn size is given per place; here the line's height decides */
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .ed-view::after {
+    content: '';
+    left: 0;
+    right: 0;
+    top: -2px;
+    bottom: -2px;
+  }
+}
+
+/* a person as a chip: after a text */
+.ed-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 8px;
+  border-radius: 22px;
+  background: var(--ed-chip);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ed-text);
+  white-space: nowrap;
+}
+.ed-person:active,
+.ed-next-person:active {
+  opacity: 0.55;
+}
+
+/* who is being read as, in the bar */
+.ed-bar-view {
+  gap: 6px;
+  height: 36px;
+  padding: 0 9px 0 5px;
+  border-radius: 18px;
+}
+.ed-bar-view::after {
+  top: -6px;
+  bottom: -6px;
+}
+/* after the last field the next person follows: its face, on its own ground, not a field's */
+.ed-readbar .ed-bar-next[data-person] {
+  gap: 6px;
+  padding: 0 10px 0 5px;
+  background: var(--ed-chip);
+  color: var(--ed-text);
+  box-shadow: inset 0 0 0 1.5px var(--ed-line-2);
+}
+.ed-next-person {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 20px;
+  column-gap: 14px;
+  align-items: center;
+  width: 100%;
+  margin-top: 16px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--ed-raise);
+  box-shadow:
+    var(--ed-shadow),
+    inset 0 0 0 1.5px var(--ed-line-2);
+}
+.ed-next-person small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ed-dim);
+}
+.ed-next-person strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ed-next-person em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ed-dim);
+}
+
+/* a list of people (the sheet, the profile): the face in place of a mark, a ring on the one read as */
+.ed-opt[data-face] {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.ed-opt[data-face] .ed-face {
+  box-shadow:
+    0 0 0 2px var(--ed-bg),
+    0 0 0 4px var(--ed-clear);
+}
+.ed-opt[data-face][aria-pressed='true'] .ed-face {
+  box-shadow:
+    0 0 0 2px var(--ed-bg),
+    0 0 0 4px var(--ed-ph);
+}
+
+/* the person being changed to, over the pages while their briefs are read */
+.ed-arrive {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 28px 18px;
+  border-radius: 24px;
+  background: var(--ed-raise);
+  box-shadow: var(--ed-shadow);
+  font-size: 14px;
+  color: var(--ed-dim);
+  transform: translate3d(-50%, -50%, 0);
+  animation: ed-arrive 220ms var(--ed-ease) both;
+  pointer-events: none;
+}
+.ed-arrive strong {
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ed-text);
+}
+@keyframes ed-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -46%, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+/* the logo at a page's top */
+.ed-top-line .brand-logo {
+  transition: none;
 }

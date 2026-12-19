@@ -77,9 +77,9 @@ export function personaResultText(
 ): string {
   if (r === 'ok' || r === 'busy') return '';
   if (r === 'limit')
-    return '맞춤은 ' + max + '개까지 만들 수 있습니다. 하나를 지운 뒤 다시 만들어 주세요.';
+    return '직접 만든 사람은 ' + max + '명까지 둘 수 있습니다. 한 명을 지운 뒤 다시 만들어 주세요.';
   if (r === 'invalid') return '이 이름으로는 만들 수 없습니다. 이름을 바꿔 다시 눌러 주세요.';
-  if (r === 'gone') return '이미 지워진 맞춤입니다.';
+  if (r === 'gone') return '이미 지워졌습니다.';
   return what === 'add'
     ? '만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
     : '지우지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
@@ -87,7 +87,7 @@ export function personaResultText(
 
 /** What is said once after a persona change: whose briefs are on the screen now. */
 export const personaArrived = (label: string): string =>
-  label ? '\u2018' + label + '\u2019 관점으로 읽습니다' : '';
+  label ? '\u2018' + label + '\u2019의 눈으로 읽습니다' : '';
 
 /** What names a brief in the read record and the cache. */
 export const briefKey = (cell: string, date: string): string => cell + '|' + date;
@@ -464,3 +464,71 @@ export function linesText(lines: readonly SavedLine[]): string {
 /** A field's own colour (edition.css --ed-f1..8), by its number: what its page is tinted with. */
 export const tintOf = (no: string): CSSProperties =>
   ({ '--ed-tint': 'var(--ed-f' + Number(no) + ')' }) as CSSProperties;
+
+/* ---- a persona as a person: a face told apart by colour, one thing worn and its expression ---- */
+
+export const PERSONA_PROPS = [
+  'none',
+  'glasses',
+  'cap',
+  'headband',
+  'beret',
+  'sunhat',
+  'headset',
+  'bun',
+] as const;
+export type PersonaProp = (typeof PERSONA_PROPS)[number];
+export const PERSONA_MOUTHS = ['smile', 'grin', 'flat', 'round'] as const;
+export type PersonaMouth = (typeof PERSONA_MOUTHS)[number];
+/** How many persona colours edition.css has (--ed-p1..8). */
+export const PERSONA_HUES = 8;
+
+export interface PersonaLook {
+  /** 1..PERSONA_HUES */
+  hue: number;
+  prop: PersonaProp;
+  mouth: PersonaMouth;
+  /** Where the eyes look: -1..1 sideways and down. */
+  gaze: readonly [number, number];
+}
+
+/** The personas every server has. */
+const KNOWN_LOOKS: Readonly<Record<string, PersonaLook>> = {
+  general: { hue: 1, prop: 'none', mouth: 'smile', gaze: [0, 0.3] },
+  independent: { hue: 2, prop: 'cap', mouth: 'grin', gaze: [0.6, -0.3] },
+  company: { hue: 3, prop: 'glasses', mouth: 'flat', gaze: [-0.3, 0.2] },
+};
+/** A word in a persona's name that says what it wears (a reader names their own: 수험생, 여행가). */
+const PROP_BY_WORD: ReadonlyArray<readonly [RegExp, PersonaProp]> = [
+  [/수험|학생|고시|공부|입시/, 'headband'],
+  [/여행|캠핑|등산|산책/, 'sunhat'],
+  [/작가|글|화가|예술|디자/, 'beret'],
+  [/개발|상담|콜|게임|방송|음악/, 'headset'],
+  [/취준|구직|신입|인턴|운동|러너/, 'cap'],
+  [/직장|회사|연구|교수|선생|교사|의사/, 'glasses'],
+  [/주부|엄마|부모|육아|요리/, 'bun'],
+];
+
+const hashOf = (text: string): number => {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 104729;
+  return h;
+};
+
+/**
+ * The face of a persona: the known ones as drawn for them; any other (one the server adds, one a
+ * reader makes) from its name and id, always the same for the same persona.
+ */
+export function personaLook(id: string, label = ''): PersonaLook {
+  const known = KNOWN_LOOKS[id];
+  if (known) return known;
+  const h = hashOf(id + '|' + label);
+  const worn = PROP_BY_WORD.find(([word]) => word.test(label))?.[1];
+  return {
+    // the first three colours are the known personas'
+    hue: 4 + (h % (PERSONA_HUES - 3)),
+    prop: worn ?? PERSONA_PROPS[1 + ((h >> 3) % (PERSONA_PROPS.length - 1))]!,
+    mouth: PERSONA_MOUTHS[(h >> 6) % PERSONA_MOUTHS.length]!,
+    gaze: [(((h >> 8) % 5) - 2) / 3, (((h >> 11) % 3) - 1) / 3],
+  };
+}

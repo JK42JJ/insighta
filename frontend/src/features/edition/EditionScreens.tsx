@@ -15,8 +15,10 @@ import {
   type ReadRecord,
   type SavedLine,
 } from '@/features/edition/edition-model';
-import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
+import type { BriefPersonaView } from '@/features/morning-feed/brief-persona';
 import { thumbUrl } from '@/features/morning-feed/thumb-load';
+import { BrandLogo } from '@/shared/ui/brand-logo/BrandLogo';
+import { PersonaFace } from '@/features/edition/PersonaFace';
 
 /*
  * The edition app's screens other than the brief (WO-2026-12-18-edition-app; laid out again from
@@ -24,6 +26,14 @@ import { thumbUrl } from '@/features/morning-feed/thumb-load';
  * page, the index, the edition's end, the saved headlines and the profile. They only draw what
  * they are given.
  */
+
+/** Sizes a persona's face is drawn at (px): the row at a page's top, a chip, the bar, a list. */
+const FACE_ROW_PX = 44;
+const FACE_CHIP_PX = 28;
+const FACE_BAR_PX = 26;
+const FACE_LIST_PX = 44;
+/** The logo's word at the top of a page (px). */
+const BRAND_WORD_PX = 18;
 
 export type FieldState = 'read' | 'now' | 'new' | 'none';
 
@@ -63,7 +73,20 @@ export function Chevron(p: { back?: boolean }): JSX.Element {
   );
 }
 
-/** The personas as a row: one touch reads today's edition as another one. */
+/** What the screens say about the personas: people a reader reads as. */
+export const PEOPLE_COPY = {
+  group: '누구의 눈으로 읽을지',
+  sheetTitle: '누구의 눈으로 읽을까요',
+  sheetNote: '같은 날의 8개 분야를 그 사람에게 맞춘 글로 읽습니다.',
+  add: '직접 만들기',
+  addNote: '분야마다 누구의 글을 읽을지 골라 섞습니다',
+  mine: '내가 만든 사람',
+  others: '이 분야를 다른 사람의 눈으로 읽기',
+  nextSmall: '다음 사람 · 같은 날의 8개 분야',
+  nextLead: '의 눈으로 이어 읽기',
+} as const;
+
+/** The personas as people in a row: one touch reads today's briefs as another one. */
 export function ViewChips(p: {
   persona: BriefPersonaView | undefined;
   onAdd: () => void;
@@ -72,7 +95,7 @@ export function ViewChips(p: {
 }): JSX.Element | null {
   if (!p.persona) return null;
   return (
-    <div className="ed-views" role="group" aria-label={BRIEF_PERSONA_COPY.title}>
+    <div className="ed-views" role="group" aria-label={PEOPLE_COPY.group}>
       {p.persona.options.map((o) => (
         <button
           key={o.value}
@@ -83,7 +106,8 @@ export function ViewChips(p: {
           data-testid={p.id + o.value}
           onClick={() => p.persona!.onPick(o.value)}
         >
-          {o.label}
+          <PersonaFace id={o.value} label={o.label} size={FACE_ROW_PX} />
+          <span>{o.label}</span>
         </button>
       ))}
       {p.persona.custom?.canAdd ? (
@@ -91,14 +115,17 @@ export function ViewChips(p: {
           type="button"
           className="ed-view"
           data-add=""
-          aria-label="내 맞춤 만들기"
+          aria-label={PEOPLE_COPY.add}
           disabled={p.persona.busy}
           data-testid={p.id + 'add'}
           onClick={p.onAdd}
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M7 2v10M2 7h10" />
-          </svg>
+          <i aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 14 14">
+              <path d="M7 2v10M2 7h10" />
+            </svg>
+          </i>
+          <span>{PEOPLE_COPY.add}</span>
         </button>
       ) : null}
     </div>
@@ -111,15 +138,14 @@ export function PageTop(p: {
   persona: BriefPersonaView | undefined;
   /** The personas are still being asked for: the row's room is held. */
   wait?: boolean;
+  /** A dark ground: the logo is drawn for it. */
+  dark?: boolean;
   onAddPersona: () => void;
 }): JSX.Element {
   return (
     <div className="ed-top">
       <div className="ed-top-line">
-        <span className="ed-brand">
-          <i aria-hidden="true" />
-          insighta
-        </span>
+        <BrandLogo dark={p.dark} word={BRAND_WORD_PX} />
         <span className="ed-head-meta">{shortDate(p.today)}</span>
       </div>
       {!p.persona && p.wait ? (
@@ -137,17 +163,18 @@ export function OtherViews(p: { persona: BriefPersonaView | undefined }): JSX.El
   if (!p.persona || others.length === 0) return null;
   return (
     <div className="ed-others" data-testid="ed-others">
-      <span>이 분야를 다른 관점으로 읽기</span>
+      <span>{PEOPLE_COPY.others}</span>
       <div>
         {others.map((o) => (
           <button
             key={o.value}
             type="button"
-            className="ed-view"
+            className="ed-person"
             disabled={p.persona!.busy}
             data-testid={'ed-other-' + o.value}
             onClick={() => p.persona!.onPick(o.value)}
           >
+            <PersonaFace id={o.value} label={o.label} size={FACE_CHIP_PX} />
             {o.label}
           </button>
         ))}
@@ -156,35 +183,46 @@ export function OtherViews(p: { persona: BriefPersonaView | undefined }): JSX.El
   );
 }
 
+/** A persona as the bars and blocks name it. */
+export interface PersonOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
 /**
- * Under the fields: save and share for the field on screen, where the reader is among the fields,
- * and the next field by name. The same sideways move the finger makes.
+ * Under the fields: who is being read as, save and share for the field on screen, where the
+ * reader is among the fields, and what follows: the next field by name (the same sideways move
+ * the finger makes) or, after the last field, the next person, drawn as a person so that it is
+ * not taken for one more field.
  */
 export function ReadBar(p: {
   states: FieldState[];
   saved: boolean;
   next: EditionField | null;
-  /** After the last field: the persona whose edition follows; '' = none, the edition ends. */
-  nextView: string;
-  /** The persona being read, by name; '' = the setting is not offered. */
-  view: string;
+  /** After the last field: the persona whose briefs follow; null = none, the day ends. */
+  nextView: PersonOption | null;
+  /** The persona being read; null = the setting is not offered. */
+  view: PersonOption | null;
   onViews: () => void;
   onSave: () => void;
   onShare: () => void;
   onNext: () => void;
 }): JSX.Element {
+  const toPerson = !p.next && p.nextView;
   return (
     <div className="ed-bar ed-readbar" data-testid="ed-bar">
       {p.view ? (
         <button
           type="button"
           className="ed-bar-view"
-          aria-label={'맞춤 바꾸기, 지금 ' + p.view}
+          aria-label={'읽는 사람 바꾸기, 지금 ' + p.view.label}
           aria-haspopup="dialog"
           data-testid="ed-bar-view"
           onClick={p.onViews}
         >
-          <span>{p.view}</span>
+          <PersonaFace id={p.view.value} label={p.view.label} size={FACE_BAR_PX} />
+          <span>{p.view.label}</span>
           <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true">
             <path d="M1 1.5l4 4 4-4" />
           </svg>
@@ -210,13 +248,24 @@ export function ReadBar(p: {
         <ShareIcon />
       </button>
       <Segments states={p.states} />
-      <button type="button" className="ed-bar-next" data-testid="ed-next" onClick={p.onNext}>
+      <button
+        type="button"
+        className="ed-bar-next"
+        data-person={toPerson ? '' : undefined}
+        data-testid="ed-next"
+        onClick={p.onNext}
+      >
         {p.next ? (
           <span>
             <b className="ed-num">{p.next.no}</b> {p.next.title}
           </span>
+        ) : toPerson ? (
+          <>
+            <PersonaFace id={toPerson.value} label={toPerson.label} size={FACE_BAR_PX} />
+            <span>{toPerson.label}</span>
+          </>
         ) : (
-          <span>{p.nextView || '오늘은 여기까지'}</span>
+          <span>오늘은 여기까지</span>
         )}
         <Chevron />
       </button>
@@ -224,7 +273,7 @@ export function ReadBar(p: {
   );
 }
 
-/** The personas in a sheet from the lower edge: one touch reads today's edition as another one. */
+/** The personas in a sheet from the lower edge: one touch reads today's briefs as another one. */
 export function ViewSheet(p: {
   persona: BriefPersonaView;
   /** Leaving: drawn on its way down. */
@@ -237,23 +286,24 @@ export function ViewSheet(p: {
   return (
     <div className="ed-sheet" data-off={p.off ? '' : undefined} data-testid="ed-sheet">
       <button type="button" className="ed-sheet-dim" aria-label="닫기" onClick={p.onClose} />
-      <div className="ed-sheet-in" role="dialog" aria-label={BRIEF_PERSONA_COPY.title}>
-        <h2>{BRIEF_PERSONA_COPY.title}</h2>
-        <p className="ed-sec-note">고른 관점에 맞는 글로 8개 분야를 읽습니다.</p>
+      <div className="ed-sheet-in" role="dialog" aria-label={PEOPLE_COPY.sheetTitle}>
+        <h2>{PEOPLE_COPY.sheetTitle}</h2>
+        <p className="ed-sec-note">{PEOPLE_COPY.sheetNote}</p>
         <div className="ed-opts">
           {p.persona.options.map((o) => (
             <div key={o.value} className="ed-opt-row">
               <button
                 type="button"
                 className="ed-opt"
+                data-face=""
                 aria-pressed={p.persona.value === o.value}
                 data-testid={'ed-sheet-' + o.value}
                 onClick={() => p.onPick(o.value)}
               >
-                <i />
+                <PersonaFace id={o.value} label={o.label} size={FACE_LIST_PX} />
                 <span>
                   <strong>{o.label}</strong>
-                  <small>{own.has(o.value) ? '내가 만든 맞춤' : o.description}</small>
+                  <small>{own.has(o.value) ? PEOPLE_COPY.mine : o.description}</small>
                 </span>
               </button>
             </div>
@@ -262,8 +312,8 @@ export function ViewSheet(p: {
         {p.persona.custom?.canAdd ? (
           <button type="button" className="ed-opt-add" data-testid="ed-sheet-add" onClick={p.onAdd}>
             <span>
-              <strong>내 맞춤 만들기</strong>
-              <small>분야마다 관점을 골라 섞습니다</small>
+              <strong>{PEOPLE_COPY.add}</strong>
+              <small>{PEOPLE_COPY.addNote}</small>
             </span>
             <Chevron />
           </button>
@@ -643,8 +693,8 @@ export function MeScreen(p: {
         </div>
         {p.persona ? (
           <>
-            <div className="ed-sec">{BRIEF_PERSONA_COPY.title}</div>
-            <p className="ed-sec-note">{BRIEF_PERSONA_COPY.note}</p>
+            <div className="ed-sec">{PEOPLE_COPY.sheetTitle}</div>
+            <p className="ed-sec-note">{PEOPLE_COPY.sheetNote}</p>
             <div className="ed-opts" data-testid="ed-personas">
               {/* the server's list: the three shared ones, then the reader's own */}
               {p.persona.options.map((o) => (
@@ -652,14 +702,15 @@ export function MeScreen(p: {
                   <button
                     type="button"
                     className="ed-opt"
+                    data-face=""
                     aria-pressed={p.persona!.value === o.value}
                     disabled={p.persona!.busy}
                     onClick={() => p.persona!.onPick(o.value)}
                   >
-                    <i />
+                    <PersonaFace id={o.value} label={o.label} size={FACE_LIST_PX} />
                     <span>
                       <strong>{o.label}</strong>
-                      <small>{own.has(o.value) ? '내가 만든 맞춤' : o.description}</small>
+                      <small>{own.has(o.value) ? PEOPLE_COPY.mine : o.description}</small>
                     </span>
                   </button>
                   {/* a removal is asked about once before it is done */}
@@ -720,16 +771,17 @@ export function MeScreen(p: {
                   onClick={p.onAddPersona}
                 >
                   <span>
-                    <strong>내 맞춤 만들기</strong>
+                    <strong>{PEOPLE_COPY.add}</strong>
                     <small>
-                      분야마다 관점을 골라 섞습니다 · {custom.left}개 더 만들 수 있습니다
+                      {PEOPLE_COPY.addNote} · {custom.left}명 더 만들 수 있습니다
                     </small>
                   </span>
                   <Chevron />
                 </button>
               ) : (
                 <p className="ed-sec-note" data-testid="ed-persona-full">
-                  맞춤은 {custom.max}개까지 만들 수 있습니다. 하나를 지우면 새로 만들 수 있습니다.
+                  직접 만든 사람은 {custom.max}명까지 둘 수 있습니다. 한 명을 지우면 새로 만들 수
+                  있습니다.
                 </p>
               )
             ) : null}

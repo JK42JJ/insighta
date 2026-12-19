@@ -69,7 +69,12 @@ export function EditionFixture(p: {
       setView((v) => ({ picked: to, gen: v.gen + 1, ...where.current }));
     }, PERSONA_MS);
   };
-  const options = [...BRIEF_PERSONA_COPY.options, ...own.map((o) => ({ ...o, description: '' }))];
+  // a fourth persona that the server's settings add, as on stg
+  const options = [
+    ...BRIEF_PERSONA_COPY.options,
+    { value: 'agentic', label: 'AI 개발자', description: '에이전트 개발 · 연구' },
+    ...own.map((o) => ({ ...o, description: '' })),
+  ];
   const persona: BriefPersonaView | undefined =
     p.persona === null
       ? undefined

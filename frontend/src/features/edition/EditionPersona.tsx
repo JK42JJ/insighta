@@ -17,10 +17,10 @@ import {
  */
 
 export const PERSONA_FORM_COPY = {
-  title: '내 맞춤 만들기',
-  lead: '분야마다 어떤 관점의 글을 읽을지 고릅니다. 고르지 않은 분야는 일반으로 읽습니다.',
+  title: '읽는 사람 직접 만들기',
+  lead: '분야마다 누구의 글을 읽을지 고릅니다. 고르지 않은 분야는 첫 번째 사람의 글로 읽습니다.',
   name: '이름',
-  namePlaceholder: '예: 내 조합',
+  namePlaceholder: '예: 수험생, 여행가, 작가',
   save: '만들기',
   saving: '만드는 중',
   cancel: '취소',
@@ -123,7 +123,7 @@ export function PersonaForm(p: {
           </span>
         ) : (
           <span className="ed-pf-count" data-testid="ed-persona-count">
-            {changed > 0 ? changed + '개 분야를 바꿨습니다' : '모든 분야를 일반으로 읽습니다'}
+            {changed > 0 ? changed + '개 분야를 바꿨습니다' : '아직 바꾼 분야가 없습니다'}
           </span>
         )}
         <button

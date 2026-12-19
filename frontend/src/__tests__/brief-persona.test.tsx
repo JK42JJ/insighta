@@ -200,7 +200,7 @@ describe('adding a persona of their own (2026-12-18)', () => {
   it('the form stores the name and the picked cells, reads with the new persona and reloads', async () => {
     fetchPersona.mockResolvedValue({ persona: 'general', offered: true, custom: customDto() });
     postOwn.mockResolvedValue({
-      option: { value: 'u-0123456789', label: '내 조합', description: '회사에서 일하기' },
+      option: { value: 'u-0123456789', label: '내 조합', description: '직장인' },
       own: { value: 'u-0123456789', label: '내 조합', sources: { '기술/개발': 'company' } },
     });
     putPersona.mockResolvedValue({ persona: 'u-0123456789', offered: true });

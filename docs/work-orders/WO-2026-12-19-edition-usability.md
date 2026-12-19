@@ -284,3 +284,38 @@ Not done / not verified:
 - The backend change of PR #1816 (a persona keeps its own page of the day before until the page
   of the day arrives) is in this build, merged as c0a65c15; its redeclared day constant was
   replaced by the shared one (cf02061f): backend tsc clean, 13 suites / 167 tests.
+
+## 2026-12-19 13:30 James: a persona has to read as a person
+
+His words, in short: the personas do not read as personas at all; the app has a logo, use it; a
+colour per field is good; at the last field (08) the button to the next persona looks like the
+button to a next field, so the change of persona is not noticed; draw a persona as a simple face
+(like the existing figure, but not as it is: the face seen close, told apart by a prop, the
+expression, saturation and colour); the names "독립해서 일하기 / 회사에서 일하기" are hard, a
+person is easier (취준생, 창업가, 수험생, 여행가, 작가 ...), in a structure that takes any.
+
+Decisions:
+
+1. A persona is drawn as a face (`PersonaFace`): the head of the app's figure seen close, on a
+   round ground of its own colour, with one thing worn (cap, glasses, headset, headband, beret,
+   sun hat, bun) and an expression. The look comes from `personaLook(id, name)`: the three known
+   personas as drawn for them, any other from a word of its name (수험 -> headband, 여행 -> sun hat,
+   작가 -> beret, 개발 -> headset, ...) or else from its id, always the same for the same persona.
+   A persona the server adds or a reader makes needs no drawing and no change of the app.
+2. Where a persona is named it is with its face: the row at a page's top (face and name), the bar,
+   the sheet, after a text, the index, the profile.
+3. After the last field the next person is not drawn like a field: the bar's button carries the
+   face on a light ground (a field's button is dark with its number), the block after the text
+   is a card with the face at 64 px and "<name>의 눈으로 이어 읽기". While the briefs of the
+   person chosen are read, that face is shown over the dimmed pages.
+4. The words speak of people: "누구의 눈으로 읽을까요", "<name>의 눈으로 읽습니다",
+   "직접 만들기" (the example names in the form: 수험생, 여행가, 작가).
+5. Names: the other session renamed the built-in ones (independent -> 창업가, company -> 직장인;
+   general stays 일반, James's own word of 12-01, asked of him separately) and added a fourth on
+   stg by settings (agentic, "AI 개발자"). Merged as 03935c07.
+6. The app's logo (`BrandLogo`) is at the top of a page, drawn for a dark ground in dark mode.
+
+Checked on the fixture route (the fixture has the fourth persona and one of the reader's own):
+`ux-flow` 0 findings at the four sizes, `ux-persona` 0 findings at three; on a short screen
+(height under 700 px) the people stand in one line so that two lines of the text stay on the
+first screen; layout shift 0 on load and on a change; frames p95 17 ms on a 4x slower CPU.

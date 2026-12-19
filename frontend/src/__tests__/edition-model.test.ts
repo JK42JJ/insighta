@@ -19,6 +19,10 @@ import {
   minutesLabel,
   parseLines,
   personaArrived,
+  personaLook,
+  PERSONA_HUES,
+  PERSONA_MOUTHS,
+  PERSONA_PROPS,
   parseRecord,
   personaResultText,
   personaRows,
@@ -224,9 +228,9 @@ describe('personaResultText', () => {
     expect(personaResultText('busy', 5, 'remove')).toBe('');
   });
   it('says why it did not', () => {
-    expect(personaResultText('limit', 5, 'add')).toContain('5개까지');
+    expect(personaResultText('limit', 5, 'add')).toContain('5명까지');
     expect(personaResultText('invalid', 5, 'add')).toContain('이름을 바꿔');
-    expect(personaResultText('gone', 5, 'remove')).toBe('이미 지워진 맞춤입니다.');
+    expect(personaResultText('gone', 5, 'remove')).toBe('이미 지워졌습니다.');
     expect(personaResultText('failed', 5, 'add')).toContain('만들지 못했습니다');
     expect(personaResultText('failed', 5, 'remove')).toContain('지우지 못했습니다');
   });
@@ -341,7 +345,7 @@ describe('a brief read under one persona and another brief of the same field', (
   });
 
   it('says whose briefs are on the screen after a change', () => {
-    expect(personaArrived('회사에서 일하기')).toBe('‘회사에서 일하기’ 관점으로 읽습니다');
+    expect(personaArrived('직장인')).toBe('‘직장인’의 눈으로 읽습니다');
     expect(personaArrived('')).toBe('');
   });
 });
@@ -427,5 +431,34 @@ describe('kept sentences', () => {
 describe("a field's colour", () => {
   it('names the colour of the field by its number', () => {
     expect(tintOf('03')).toEqual({ '--ed-tint': 'var(--ed-f3)' });
+  });
+});
+
+describe('a persona as a person', () => {
+  it('the personas every server has keep the face drawn for them', () => {
+    expect(personaLook('general')).toMatchObject({ hue: 1, prop: 'none', mouth: 'smile' });
+    expect(personaLook('independent', '창업가')).toMatchObject({ hue: 2, prop: 'cap' });
+    expect(personaLook('company', '직장인')).toMatchObject({ hue: 3, prop: 'glasses' });
+  });
+
+  it('any other persona gets a face from its name and id, the same every time', () => {
+    const a = personaLook('agentic', 'AI 개발자');
+    expect(a).toEqual(personaLook('agentic', 'AI 개발자'));
+    // a word of the name says what it wears
+    expect(a.prop).toBe('headset');
+    expect(personaLook('u-0123456789', '수험생').prop).toBe('headband');
+    expect(personaLook('u-aaaaaaaaaa', '여행가').prop).toBe('sunhat');
+    expect(personaLook('u-bbbbbbbbbb', '작가').prop).toBe('beret');
+    expect(personaLook('u-cccccccccc', '취준생').prop).toBe('cap');
+    // and its colour is not one of the three known personas'
+    for (const id of ['agentic', 'u-0123456789', 'x', 'traveler', 'u-ffffffffff']) {
+      const look = personaLook(id, '이름');
+      expect(look.hue).toBeGreaterThanOrEqual(4);
+      expect(look.hue).toBeLessThanOrEqual(PERSONA_HUES);
+      expect(PERSONA_PROPS).toContain(look.prop);
+      expect(look.prop).not.toBe('none');
+      expect(PERSONA_MOUTHS).toContain(look.mouth);
+      expect(Math.abs(look.gaze[0])).toBeLessThanOrEqual(1);
+    }
   });
 });

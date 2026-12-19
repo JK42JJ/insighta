@@ -342,11 +342,11 @@ describe('today: one page per field', () => {
   });
 
   it('opens at the field it is asked for and says what it is told to', async () => {
-    mount({ app: { startCell: '건강/피트니스', arrived: '‘회사에서 일하기’ 관점으로 읽습니다' } });
+    mount({ app: { startCell: '건강/피트니스', arrived: '‘직장인’의 눈으로 읽습니다' } });
     await waitFor(() => expect(covers()).toHaveLength(2));
     // on the last field: there is no next field
     expect(screen.getByTestId('ed-next').textContent).toContain('오늘은 여기까지');
-    expect(screen.getByTestId('ed-toast').textContent).toContain('회사에서 일하기');
+    expect(screen.getByTestId('ed-toast').textContent).toContain('직장인');
   });
 });
 
@@ -647,8 +647,8 @@ describe('another persona, from where the reader is', () => {
     // after the text: the others only
     const others = within(page).getByTestId('ed-others');
     expect([...others.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
-      '독립해서 일하기',
-      '회사에서 일하기',
+      '창업가',
+      '직장인',
     ]);
     fireEvent.click(within(others).getByTestId('ed-other-independent'));
     expect(pick).toHaveBeenLastCalledWith('independent');
@@ -658,7 +658,7 @@ describe('another persona, from where the reader is', () => {
     mount({ persona: view({ value: 'company' }) });
     await waitFor(() => expect(covers()).toHaveLength(2));
     const open = screen.getByTestId('ed-bar-view');
-    expect(open.textContent).toBe('회사에서 일하기');
+    expect(open.textContent).toBe('직장인');
     fireEvent.click(open);
     const sheet = screen.getByTestId('ed-sheet');
     expect(within(sheet).getByTestId('ed-sheet-company').getAttribute('aria-pressed')).toBe('true');
@@ -679,9 +679,9 @@ describe('another persona, from where the reader is', () => {
     const where = vi.fn();
     mount({ persona: view(), app: { startCell: '건강/피트니스', onWhere: where } });
     await waitFor(() => expect(covers()).toHaveLength(2));
-    expect(screen.getByTestId('ed-next').textContent).toContain('독립해서 일하기');
+    expect(screen.getByTestId('ed-next').textContent).toContain('창업가');
     expect(within(coverOf('건강/피트니스')).getByTestId('ed-next-card').textContent).toContain(
-      '독립해서 일하기'
+      '창업가'
     );
     fireEvent.click(screen.getByTestId('ed-next'));
     expect(pick).toHaveBeenCalledWith('independent');
@@ -833,12 +833,12 @@ describe('a persona of the reader, made by the reader', () => {
     const rows = [...within(me).getByTestId('ed-personas').querySelectorAll('.ed-opt')];
     expect(rows.map((r) => r.querySelector('strong')!.textContent)).toEqual([
       '일반',
-      '독립해서 일하기',
-      '회사에서 일하기',
+      '창업가',
+      '직장인',
       '내 조합',
     ]);
     expect(rows[0]!.getAttribute('aria-pressed')).toBe('true');
-    expect(rows[3]!.textContent).toContain('내가 만든 맞춤');
+    expect(rows[3]!.textContent).toContain('내가 만든 사람');
     fireEvent.click(rows[3]!);
     expect(v.onPick).toHaveBeenCalledWith('u-1');
   });
@@ -848,7 +848,7 @@ describe('a persona of the reader, made by the reader', () => {
     mount({ persona: v.persona });
     const me = await openProfile();
     expect(within(me).getByTestId('ed-persona-add').textContent).toContain(
-      '3개 더 만들 수 있습니다'
+      '3명 더 만들 수 있습니다'
     );
     fireEvent.click(within(me).getByTestId('ed-persona-add'));
     const form = await waitFor(() => screen.getByTestId('ed-persona-form'));
@@ -912,7 +912,7 @@ describe('a persona of the reader, made by the reader', () => {
     fireEvent.click(within(me).getByTestId('ed-persona-remove'));
     fireEvent.click(within(me).getByTestId('ed-persona-remove-yes'));
     await waitFor(() =>
-      expect(within(me).getByTestId('ed-persona-said').textContent).toBe('이미 지워진 맞춤입니다.')
+      expect(within(me).getByTestId('ed-persona-said').textContent).toBe('이미 지워졌습니다.')
     );
     fireEvent.click(within(me).getByTestId('ed-persona-add'));
     await waitFor(() => screen.getByTestId('ed-persona-form'));
@@ -938,7 +938,7 @@ describe('a persona of the reader, made by the reader', () => {
     const me = await openProfile();
     expect(within(me).queryByTestId('ed-persona-add')).toBeNull();
     expect(within(me).getByTestId('ed-persona-full').textContent).toContain(
-      '맞춤은 2개까지 만들 수 있습니다'
+      '직접 만든 사람은 2명까지 둘 수 있습니다'
     );
   });
 
@@ -960,5 +960,83 @@ describe('the personas arrive after the pages', () => {
     mount({ app: { personaWait: false } });
     await waitFor(() => expect(covers()).toHaveLength(2));
     expect(screen.queryByTestId('ed-views-wait')).toBeNull();
+  });
+});
+
+describe('personas are drawn as people', () => {
+  const pick = vi.fn();
+  const people: BriefPersonaView = {
+    value: 'general',
+    options: [
+      ...BRIEF_PERSONA_COPY.options,
+      { value: 'agentic', label: 'AI 개발자', description: '에이전트 개발 · 연구' },
+    ],
+    busy: false,
+    onPick: pick,
+  };
+  beforeEach(() => pick.mockClear());
+
+  it('each has a face of its own beside its name: at a page top, in the bar, in the sheet', async () => {
+    mount({ persona: people });
+    const page = await waitFor(() => coverOf('기술/개발'));
+    const row = [...page.querySelectorAll('.ed-top .ed-view')];
+    expect(row.map((b) => b.textContent)).toEqual(['일반', '창업가', '직장인', 'AI 개발자']);
+    const worn = row.map((b) =>
+      b.querySelector('[data-testid=ed-face]')!.getAttribute('data-prop')
+    );
+    // four people, four things worn: none is drawn like another
+    expect(worn).toEqual(['none', 'cap', 'glasses', 'headset']);
+    expect(within(screen.getByTestId('ed-bar-view')).getByTestId('ed-face')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('ed-bar-view'));
+    expect(within(screen.getByTestId('ed-sheet')).getAllByTestId('ed-face')).toHaveLength(4);
+  });
+
+  it('after the last field the next person is drawn as a person, in the bar and after the text', async () => {
+    mount({ persona: people, app: { startCell: '건강/피트니스' } });
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    const next = screen.getByTestId('ed-next');
+    expect(next.hasAttribute('data-person')).toBe(true);
+    expect(within(next).getByTestId('ed-face').getAttribute('data-prop')).toBe('cap');
+    const card = within(coverOf('건강/피트니스')).getByTestId('ed-next-card');
+    expect(card.className).toBe('ed-next-person');
+    expect(card.textContent).toContain('창업가의 눈으로 이어 읽기');
+    expect(within(card).getByTestId('ed-face')).toBeTruthy();
+    // a field that is followed by a field keeps the field's block and button
+    expect(within(coverOf('기술/개발')).getByTestId('ed-next-card').className).toBe('ed-next');
+  });
+
+  it('while the briefs of the person chosen are read, that person is shown over the pages', async () => {
+    const view = mount({ persona: people });
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    fireEvent.click(within(coverOf('기술/개발')).getByTestId('ed-view-company'));
+    expect(pick).toHaveBeenCalledWith('company');
+    view.rerender(
+      <EditionApp
+        cells={CELLS}
+        home={{
+          current: TECH,
+          lastDomain: TECH.domain,
+          others: [
+            { domain: HEALTH.domain, seen_date: HEALTH.seen_date, headline: HEALTH.headline },
+          ],
+          today: TODAY,
+          cells: CELLS,
+          experiment: false,
+        }}
+        today={TODAY}
+        account={{ name: '참여자', email: 'p@example.com', onLogout: () => undefined }}
+        cache={createBriefCache(() => Promise.resolve(TECH))}
+        persona={{ ...people, busy: true }}
+      />
+    );
+    const arriving = screen.getByTestId('ed-arrive');
+    expect(arriving.textContent).toContain('직장인');
+    expect(within(arriving).getByTestId('ed-face').getAttribute('data-prop')).toBe('glasses');
+  });
+
+  it("the app's own logo stands at the top of a page", async () => {
+    mount();
+    const page = await waitFor(() => coverOf('기술/개발'));
+    expect(within(page).getByTestId('brand-logo')).toBeTruthy();
   });
 });

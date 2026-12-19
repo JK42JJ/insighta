@@ -37,12 +37,12 @@ export const BRIEF_PERSONA_COPY = {
     },
     {
       value: 'independent',
-      label: '독립해서 일하기',
+      label: '창업가',
       description: '가게 운영 · 외주 · 창업 · 강의',
     },
     {
       value: 'company',
-      label: '회사에서 일하기',
+      label: '직장인',
       description: '취업 준비 · 직장 생활 · 이직',
     },
   ],

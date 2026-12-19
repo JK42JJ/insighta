@@ -20,7 +20,14 @@ import {
   type EditionField,
   type EvidenceRow,
 } from '@/features/edition/edition-model';
-import { Chevron, SaveIcon, ShareIcon } from '@/features/edition/EditionScreens';
+import {
+  Chevron,
+  PEOPLE_COPY,
+  SaveIcon,
+  ShareIcon,
+  type PersonOption,
+} from '@/features/edition/EditionScreens';
+import { PersonaFace } from '@/features/edition/PersonaFace';
 import { keepPlace, readPlaces } from '@/features/edition/use-read-record';
 import {
   briefText,
@@ -80,8 +87,8 @@ export interface EditionArticleProps {
   startVideo: { videoId: string; t: number } | null;
   /** The field after this one; null = this is the last one; undefined = a brief by itself. */
   next: EditionField | null | undefined;
-  /** After the last field: the persona whose edition follows; '' or absent = the edition ends. */
-  nextView?: string;
+  /** After the last field: the persona whose briefs follow; null or absent = the day ends. */
+  nextView?: PersonOption | null;
   saved: boolean;
   onBack: () => void;
   onNext: () => void;
@@ -120,6 +127,8 @@ const MOVE_PX = 12;
 const HERO_STILLS = 3;
 /** Headlines longer than this (spaces left out) are set one size smaller. */
 const LONG_HEADLINE = 30;
+/** The face of the person who follows the last field (px). */
+const NEXT_FACE_PX = 64;
 
 type Mode = 'read' | 'video';
 
@@ -407,7 +416,7 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
               onSources={toSources}
               views={p.views}
               next={p.next}
-              nextView={p.nextView ?? ''}
+              nextView={p.nextView ?? null}
               onNext={p.onNext}
               onReaction={events.onReaction}
             />
@@ -601,7 +610,7 @@ interface BodyProps {
   onSources: () => void;
   views: ReactNode;
   next: EditionField | null | undefined;
-  nextView: string;
+  nextView: PersonOption | null;
   onNext: () => void;
   onReaction: (value: BriefFeedbackValue) => void;
 }
@@ -733,7 +742,26 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
         </section>
       ))}
       <Reaction value={p.page.feedback ?? null} onPick={p.onReaction} />
-      {p.next === undefined ? null : (
+      {p.next === undefined ? null : !p.next && p.nextView ? (
+        // after the last field another person follows: drawn as a person, not as one more field
+        <button
+          type="button"
+          className="ed-next-person"
+          data-testid="ed-next-card"
+          onClick={p.onNext}
+        >
+          <PersonaFace id={p.nextView.value} label={p.nextView.label} size={NEXT_FACE_PX} />
+          <span>
+            <small>{PEOPLE_COPY.nextSmall}</small>
+            <strong>
+              {p.nextView.label}
+              {PEOPLE_COPY.nextLead}
+            </strong>
+            {p.nextView.description ? <em>{p.nextView.description}</em> : null}
+          </span>
+          <Chevron />
+        </button>
+      ) : (
         <button type="button" className="ed-next" data-testid="ed-next-card" onClick={p.onNext}>
           {p.next ? (
             <span>
@@ -741,11 +769,6 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
                 다음 분야 · <b className="ed-num">{p.next.no}</b> {p.next.title}
               </small>
               <span>{p.next.headline}</span>
-            </span>
-          ) : p.nextView ? (
-            <span>
-              <small>이어서 읽기 · 다른 관점의 8개 분야</small>
-              <span>{p.nextView}</span>
             </span>
           ) : (
             <span>
