@@ -82,7 +82,7 @@ morningCards:
   # page owners only, not accounts (the ops broker writes a persona's pages under them).
   personaOwners: '{"independent":"9590c787-191d-5af5-9a7a-3c0f01595fd9","company":"a256d379-65e6-5386-a6e8-69ad877b9ece","agentic":"3d3d5754-d677-5f32-b374-bc05497f6539"}'
   # the words of a persona that is not built in (2026-12-19: a persona is named as a person)
-  personaLabels: '{"agentic":{"label":"AI 개발자","description":"에이전트 개발 · 연구"}}'
+  personaLabels: '{"agentic":{"label":"AI 개발자","description":"에이전트 개발 · 연구","cells":{"기술/개발":"아키텍처 · 오케스트레이션","비즈니스/커리어":"코딩 에이전트 워크플로","재테크/투자":"컨텍스트 · 메모리 · RAG","학습/교육":"MCP · 도구 · 자동화","건강/피트니스":"평가 · 가드레일","인간관계/커뮤니티":"로컬 모델 · 파인튜닝","창작/예술":"배포 · 비용 · 관측","라이프스타일/여행":"제품 · 개발자 생산성"}}}'
   # Accounts that keep the experiment UI (video batches, viewing order). Needs the test list too.
   experimentUserIds: "bdf3c0ae-33f5-43d5-b8a8-2cf824e6625c"
   # Goal cells not shown to any reader (pages, lists, chips, landing wall). Empty = all 8
