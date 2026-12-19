@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import type { FeedApiCell, MorningHomePages, MorningPage } from '@/features/morning-cards/api';
 import type { BriefPersonaResult } from '@/features/morning-feed/brief-persona';
 import { briefSentences } from '@/features/morning-feed/brief-sentences';
@@ -82,6 +84,10 @@ export function personaResultText(
     ? '만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
     : '지우지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
 }
+
+/** What is said once after a persona change: whose briefs are on the screen now. */
+export const personaArrived = (label: string): string =>
+  label ? '\u2018' + label + '\u2019 관점으로 읽습니다' : '';
 
 /** What names a brief in the read record and the cache. */
 export const briefKey = (cell: string, date: string): string => cell + '|' + date;
@@ -224,6 +230,29 @@ export interface ReadRecord {
   keys: string[];
   /** Per visit day ('YYYY-MM-DD'): fields read that day and how many there were to read. */
   days: Record<string, { cells: string[]; of: number }>;
+  /**
+   * The start of the headline each brief had when it was read (briefKey -> headMark). The same
+   * field and day can hold another brief under another persona: that one is not read yet.
+   */
+  heads?: Record<string, string>;
+}
+
+/** How much of a headline is kept to tell two briefs of one field and day apart. */
+export const HEAD_MARK_CHARS = 24;
+export const headMark = (headline: string | null | undefined): string =>
+  (headline ?? '').replace(/\s/g, '').slice(0, HEAD_MARK_CHARS);
+
+/** The brief with this headline was read. A record from before headlines were kept counts as read. */
+export function isRead(
+  rec: ReadRecord,
+  cell: string,
+  date: string,
+  headline: string | null | undefined
+): boolean {
+  const key = briefKey(cell, date);
+  if (!rec.keys.includes(key)) return false;
+  const had = rec.heads?.[key];
+  return had === undefined || !headline || had === headMark(headline);
 }
 
 export const READ_KEYS_MAX = 600;
@@ -249,6 +278,13 @@ export function parseRecord(raw: unknown): ReadRecord {
       };
     }
   }
+  const heads = (raw as { heads?: unknown }).heads;
+  if (heads && typeof heads === 'object') {
+    const kept = Object.entries(heads as Record<string, unknown>).filter(
+      (e): e is [string, string] => typeof e[1] === 'string' && out.keys.includes(e[0])
+    );
+    if (kept.length > 0) out.heads = Object.fromEntries(kept);
+  }
   return out;
 }
 
@@ -258,20 +294,28 @@ export function withRead(
   today: string,
   cell: string,
   date: string,
-  of: number
+  of: number,
+  /** The brief's headline: kept so that another persona's brief of the field is told apart. */
+  headline?: string | null
 ): ReadRecord {
   const key = briefKey(cell, date);
   const day = rec.days[today] ?? { cells: [], of };
   const hasKey = rec.keys.includes(key);
   const hasCell = day.cells.includes(cell);
-  if (hasKey && hasCell && day.of === of) return rec;
+  const mark = headline ? headMark(headline) : undefined;
+  const sameHead = mark === undefined || rec.heads?.[key] === mark;
+  if (hasKey && hasCell && day.of === of && sameHead) return rec;
   const keys = hasKey ? rec.keys : [...rec.keys, key].slice(-READ_KEYS_MAX);
   const days = {
     ...rec.days,
     [today]: { cells: hasCell ? day.cells : [...day.cells, cell], of },
   };
   const kept = Object.keys(days).sort().slice(-READ_DAYS_MAX);
-  return { keys, days: Object.fromEntries(kept.map((d) => [d, days[d]!])) };
+  const out: ReadRecord = { keys, days: Object.fromEntries(kept.map((d) => [d, days[d]!])) };
+  const heads = { ...(rec.heads ?? {}), ...(mark !== undefined ? { [key]: mark } : {}) };
+  const live = Object.entries(heads).filter(([k]) => keys.includes(k));
+  if (live.length > 0) out.heads = Object.fromEntries(live);
+  return out;
 }
 
 const MS_PER_DAY_EDITION = 86_400_000;
@@ -314,3 +358,109 @@ export function weekOf(rec: ReadRecord, today: string): WeekDay[] {
 export function fullDays(week: readonly WeekDay[]): number {
   return week.filter((d) => d.share >= 1).length;
 }
+
+/* ---- sentences the reader kept (James 2026-12-19): what they make their own writing from ---- */
+
+/** One sentence of a brief, kept with where it came from. */
+export interface SavedLine {
+  /** lineId: the brief and the sentence's own words. */
+  id: string;
+  cell: string;
+  /** The field's name as the screens write it. */
+  title: string;
+  /** The brief's day. */
+  date: string;
+  headline: string;
+  text: string;
+  /** The video the sentence cites first, and the second; null = no source. */
+  videoId: string | null;
+  t: number;
+  /** The day it was kept ('YYYY-MM-DD', the server's day). */
+  day: string;
+}
+
+export const SAVED_LINES_MAX = 2000;
+const LINE_ID_CHARS = 48;
+
+export const lineId = (cell: string, date: string, text: string): string =>
+  briefKey(cell, date) + '|' + text.length + '|' + text.replace(/\s/g, '').slice(0, LINE_ID_CHARS);
+
+/** Stored lines made safe to use; anything unreadable is left out. */
+export function parseLines(raw: unknown): SavedLine[] {
+  if (!Array.isArray(raw)) return [];
+  const str = (v: unknown): v is string => typeof v === 'string';
+  const out: SavedLine[] = [];
+  for (const v of raw as Array<Record<string, unknown>>) {
+    if (!v || typeof v !== 'object') continue;
+    if (![v.id, v.cell, v.title, v.date, v.headline, v.text, v.day].every(str)) continue;
+    out.push({
+      id: v.id as string,
+      cell: v.cell as string,
+      title: v.title as string,
+      date: v.date as string,
+      headline: v.headline as string,
+      text: v.text as string,
+      videoId: str(v.videoId) ? v.videoId : null,
+      t: typeof v.t === 'number' && v.t > 0 ? Math.floor(v.t) : 0,
+      day: v.day as string,
+    });
+  }
+  return out;
+}
+
+/** The lines with one more, newest first; the same list when it is already there. */
+export function withLine(lines: readonly SavedLine[], line: SavedLine): readonly SavedLine[] {
+  if (lines.some((l) => l.id === line.id)) return lines;
+  return [line, ...lines].slice(0, SAVED_LINES_MAX);
+}
+
+export function withoutLine(lines: readonly SavedLine[], id: string): readonly SavedLine[] {
+  return lines.some((l) => l.id === id) ? lines.filter((l) => l.id !== id) : lines;
+}
+
+/** The spans a reader gathers kept sentences by. */
+export const LINE_SPANS = [
+  { value: 'day', label: '오늘', days: 1 },
+  { value: 'week', label: '7일', days: 7 },
+  { value: 'month', label: '30일', days: 30 },
+  { value: 'all', label: '전체', days: 0 },
+] as const;
+export type LineSpan = (typeof LINE_SPANS)[number]['value'];
+
+/** The lines kept within the span that ends today. */
+export function linesIn(lines: readonly SavedLine[], today: string, span: LineSpan): SavedLine[] {
+  const days = LINE_SPANS.find((s) => s.value === span)?.days ?? 0;
+  if (days === 0) return [...lines];
+  const from = shiftDay(today, -(days - 1));
+  return lines.filter((l) => l.day >= from && l.day <= today);
+}
+
+const YOUTUBE_AT = 'https://youtu.be/';
+
+/**
+ * The lines as plain text to write from: under each brief's headline, its sentences with the
+ * place in the video each one came from.
+ */
+export function linesText(lines: readonly SavedLine[]): string {
+  const groups = new Map<string, SavedLine[]>();
+  for (const l of lines) {
+    const key = briefKey(l.cell, l.date);
+    groups.set(key, [...(groups.get(key) ?? []), l]);
+  }
+  return [...groups.values()]
+    .map((g) => {
+      const head = '[' + shortDate(g[0]!.date) + ' · ' + g[0]!.title + '] ' + g[0]!.headline;
+      const rows = g.map(
+        (l) =>
+          '- ' +
+          l.text +
+          (l.videoId ? ' (' + YOUTUBE_AT + l.videoId + (l.t > 0 ? '?t=' + l.t : '') + ')' : '')
+      );
+      return [head, ...rows].join('\n');
+    })
+    .join('\n\n');
+}
+
+/** A field's own colour (edition.css --ed-f1..8), by its number: what its page is tinted with. */
+export const tintOf = (no: string): CSSProperties =>
+  ({ '--ed-tint': 'var(--ed-f' + Number(no) + ')' }) as CSSProperties;

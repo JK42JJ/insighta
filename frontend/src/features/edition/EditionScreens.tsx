@@ -1,28 +1,29 @@
-import { memo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
-import type { MorningPage } from '@/features/morning-cards/api';
 import {
   briefKey,
   fullDays,
-  factsOf,
+  LINE_SPANS,
+  linesIn,
   minutesLabel,
   personaResultText,
   shortDate,
-  sourcedLine,
+  tintOf,
   weekOf,
   type EditionField,
+  type LineSpan,
   type ReadRecord,
+  type SavedLine,
 } from '@/features/edition/edition-model';
 import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
+import { thumbUrl } from '@/features/morning-feed/thumb-load';
 
 /*
  * The edition app's screens other than the brief (WO-2026-12-18-edition-app; laid out again from
- * the reader scenarios of WO-2026-12-19-edition-usability): the cover of one field, the index, the
- * edition's end, the saved headlines and the profile. They only draw what they are given.
+ * the reader scenarios of WO-2026-12-19-edition-usability): what stands above and under a field's
+ * page, the index, the edition's end, the saved headlines and the profile. They only draw what
+ * they are given.
  */
-
-/** Headlines longer than this (spaces left out) are set one size smaller. */
-const LONG_HEADLINE = 30;
 
 export type FieldState = 'read' | 'now' | 'new' | 'none';
 
@@ -62,123 +63,221 @@ export function Chevron(p: { back?: boolean }): JSX.Element {
   );
 }
 
-export interface CoverProps {
-  field: EditionField;
-  /** 'YYYY-MM-DD': a brief of another day says so. */
+/** The personas as a row: one touch reads today's edition as another one. */
+export function ViewChips(p: {
+  persona: BriefPersonaView | undefined;
+  onAdd: () => void;
+  /** What the buttons' test ids start with. */
+  id: string;
+}): JSX.Element | null {
+  if (!p.persona) return null;
+  return (
+    <div className="ed-views" role="group" aria-label={BRIEF_PERSONA_COPY.title}>
+      {p.persona.options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className="ed-view"
+          aria-pressed={p.persona!.value === o.value}
+          disabled={p.persona!.busy}
+          data-testid={p.id + o.value}
+          onClick={() => p.persona!.onPick(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+      {p.persona.custom?.canAdd ? (
+        <button
+          type="button"
+          className="ed-view"
+          data-add=""
+          aria-label="내 맞춤 만들기"
+          disabled={p.persona.busy}
+          data-testid={p.id + 'add'}
+          onClick={p.onAdd}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M7 2v10M2 7h10" />
+          </svg>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The app's line and the personas, at the top of every field's page. */
+export function PageTop(p: {
   today: string;
-  /** undefined = not read from the server yet. */
-  page: MorningPage | undefined;
-  read: boolean;
-  /** Left part-way in this visit: it opens where it was left. */
-  partway: boolean;
-  saved: boolean;
-  onRead: (field: EditionField) => void;
-  onShare: (field: EditionField) => void;
-  onSave: (field: EditionField, to: boolean) => void;
+  persona: BriefPersonaView | undefined;
+  onAddPersona: () => void;
+}): JSX.Element {
+  return (
+    <div className="ed-top">
+      <div className="ed-top-line">
+        <span className="ed-brand">
+          <i aria-hidden="true" />
+          insighta
+        </span>
+        <span className="ed-head-meta">{shortDate(p.today)}</span>
+      </div>
+      <ViewChips persona={p.persona} onAdd={p.onAddPersona} id="ed-view-" />
+    </div>
+  );
+}
+
+/** After a text: the same field as the other personas read it, one touch each. */
+export function OtherViews(p: { persona: BriefPersonaView | undefined }): JSX.Element | null {
+  const others = p.persona?.options.filter((o) => o.value !== p.persona!.value) ?? [];
+  if (!p.persona || others.length === 0) return null;
+  return (
+    <div className="ed-others" data-testid="ed-others">
+      <span>이 분야를 다른 관점으로 읽기</span>
+      <div>
+        {others.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className="ed-view"
+            disabled={p.persona!.busy}
+            data-testid={'ed-other-' + o.value}
+            onClick={() => p.persona!.onPick(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /**
- * One field's cover: the headline first and largest, one line of what it was made from, and the
- * actions in the lower part of the screen. It holds no picture.
+ * Under the fields: save and share for the field on screen, where the reader is among the fields,
+ * and the next field by name. The same sideways move the finger makes.
  */
-export const Cover = memo(function Cover(p: CoverProps): JSX.Element {
-  const { field, page } = p;
-  const long = (field.headline ?? '').replace(/\s/g, '').length > LONG_HEADLINE;
-  const facts = page ? factsOf(page) : null;
-  return (
-    <section className="ed-page" data-testid="ed-cover" data-cell={field.cell}>
-      <div className="ed-page-in">
-        <div className="ed-kicker">
-          <b className="ed-num">{field.no}</b>
-          {field.title}
-          {field.date && field.date !== p.today ? <span>{shortDate(field.date)} 발행</span> : null}
-        </div>
-        <button
-          type="button"
-          className="ed-headline"
-          data-long={long ? '' : undefined}
-          data-testid="ed-headline"
-          onClick={() => p.onRead(field)}
-        >
-          <h2>{field.headline}</h2>
-        </button>
-        {facts ? (
-          <p className="ed-facts" data-testid="ed-facts">
-            <b>{facts.videos}</b>을 <b>{facts.read}</b>에 읽습니다.
-            <br />
-            {sourcedLine(page!)}
-          </p>
-        ) : (
-          <p className="ed-facts" data-wait="" aria-hidden="true">
-            &nbsp;
-            <br />
-            &nbsp;
-          </p>
-        )}
-        <div className="ed-cta">
-          <button
-            type="button"
-            className="ed-cta-read"
-            data-testid="ed-read"
-            onClick={() => p.onRead(field)}
-          >
-            {p.read ? '다시 읽기' : p.partway ? '이어 읽기' : '읽기'}
-          </button>
-          <button
-            type="button"
-            className="ed-icon"
-            aria-label="카카오톡으로 보내기"
-            data-testid="ed-share"
-            onClick={() => p.onShare(field)}
-          >
-            <ShareIcon />
-          </button>
-          <button
-            type="button"
-            className="ed-icon"
-            aria-label={p.saved ? '저장 취소' : '헤드라인 저장'}
-            aria-pressed={p.saved}
-            data-testid="ed-save"
-            onClick={() => p.onSave(field, !p.saved)}
-          >
-            <SaveIcon />
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-});
-
-/** Under the covers: the field before, where the reader is among the fields, and the field after by name. */
-export function Turn(p: {
+export function ReadBar(p: {
   states: FieldState[];
-  prev: EditionField | null;
+  saved: boolean;
   next: EditionField | null;
-  onGo: (field: EditionField) => void;
+  /** After the last field: the persona whose edition follows; '' = none, the edition ends. */
+  nextView: string;
+  /** The persona being read, by name; '' = the setting is not offered. */
+  view: string;
+  onViews: () => void;
+  onSave: () => void;
+  onShare: () => void;
+  onNext: () => void;
 }): JSX.Element {
   return (
-    <div className="ed-turn" data-testid="ed-turn">
+    <div className="ed-bar ed-readbar" data-testid="ed-bar">
+      {p.view ? (
+        <button
+          type="button"
+          className="ed-bar-view"
+          aria-label={'맞춤 바꾸기, 지금 ' + p.view}
+          aria-haspopup="dialog"
+          data-testid="ed-bar-view"
+          onClick={p.onViews}
+        >
+          <span>{p.view}</span>
+          <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true">
+            <path d="M1 1.5l4 4 4-4" />
+          </svg>
+        </button>
+      ) : null}
       <button
         type="button"
-        className="ed-turn-prev"
-        aria-label={p.prev ? '이전 분야: ' + p.prev.title : '이전 분야 없음'}
-        disabled={!p.prev}
-        onClick={() => p.prev && p.onGo(p.prev)}
+        className="ed-bar-btn"
+        aria-label={p.saved ? '저장 취소' : '헤드라인 저장'}
+        aria-pressed={p.saved}
+        data-testid="ed-save"
+        onClick={p.onSave}
       >
-        <Chevron back />
+        <SaveIcon />
+      </button>
+      <button
+        type="button"
+        className="ed-bar-btn"
+        aria-label="카카오톡으로 보내기"
+        data-testid="ed-share"
+        onClick={p.onShare}
+      >
+        <ShareIcon />
       </button>
       <Segments states={p.states} />
-      <button
-        type="button"
-        className="ed-turn-next"
-        data-testid="ed-turn-next"
-        disabled={!p.next}
-        onClick={() => p.next && p.onGo(p.next)}
-      >
-        <span>{p.next ? p.next.title : '마지막 분야'}</span>
+      <button type="button" className="ed-bar-next" data-testid="ed-next" onClick={p.onNext}>
+        {p.next ? (
+          <span>
+            <b className="ed-num">{p.next.no}</b> {p.next.title}
+          </span>
+        ) : (
+          <span>{p.nextView || '오늘은 여기까지'}</span>
+        )}
         <Chevron />
       </button>
     </div>
+  );
+}
+
+/** The personas in a sheet from the lower edge: one touch reads today's edition as another one. */
+export function ViewSheet(p: {
+  persona: BriefPersonaView;
+  /** Leaving: drawn on its way down. */
+  off: boolean;
+  onPick: (value: string) => void;
+  onAdd: () => void;
+  onClose: () => void;
+}): JSX.Element {
+  const own = new Set((p.persona.custom?.own ?? []).map((o) => o.value));
+  return (
+    <div className="ed-sheet" data-off={p.off ? '' : undefined} data-testid="ed-sheet">
+      <button type="button" className="ed-sheet-dim" aria-label="닫기" onClick={p.onClose} />
+      <div className="ed-sheet-in" role="dialog" aria-label={BRIEF_PERSONA_COPY.title}>
+        <h2>{BRIEF_PERSONA_COPY.title}</h2>
+        <p className="ed-sec-note">고른 관점에 맞는 글로 8개 분야를 읽습니다.</p>
+        <div className="ed-opts">
+          {p.persona.options.map((o) => (
+            <div key={o.value} className="ed-opt-row">
+              <button
+                type="button"
+                className="ed-opt"
+                aria-pressed={p.persona.value === o.value}
+                data-testid={'ed-sheet-' + o.value}
+                onClick={() => p.onPick(o.value)}
+              >
+                <i />
+                <span>
+                  <strong>{o.label}</strong>
+                  <small>{own.has(o.value) ? '내가 만든 맞춤' : o.description}</small>
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+        {p.persona.custom?.canAdd ? (
+          <button type="button" className="ed-opt-add" data-testid="ed-sheet-add" onClick={p.onAdd}>
+            <span>
+              <strong>내 맞춤 만들기</strong>
+              <small>분야마다 관점을 골라 섞습니다</small>
+            </span>
+            <Chevron />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const NAV_ICONS: Readonly<Record<string, string>> = {
+  cover: 'M4 5.5h14M4 11h14M4 16.5h8',
+  index: 'M4.5 5.5h.01M8.5 5.5H18M4.5 11h.01M8.5 11H18M4.5 16.5h.01M8.5 16.5H18',
+  saved: ICON_SAVE,
+  me: 'M11 11a3.6 3.6 0 100-7.2 3.6 3.6 0 000 7.2zM4.2 18.6c.8-3 3.5-4.8 6.8-4.8s6 1.8 6.8 4.8',
+};
+export function NavIcon(p: { tab: string }): JSX.Element {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <path d={NAV_ICONS[p.tab] ?? ''} />
+    </svg>
   );
 }
 
@@ -188,6 +287,11 @@ export function IndexScreen(p: {
   today: string;
   readCount: number;
   openCount: number;
+  /** The personas: the index lists the edition of the one chosen here. */
+  persona: BriefPersonaView | undefined;
+  /** Per field (cell), the first video of its brief: its still stands beside the headline. */
+  stills: Readonly<Record<string, string>>;
+  onAddPersona: () => void;
   onOpen: (field: EditionField) => void;
   onEnd: () => void;
 }): JSX.Element {
@@ -199,7 +303,12 @@ export function IndexScreen(p: {
           {p.readCount} / {p.openCount} 읽음
         </button>
       </div>
-      <div className="ed-scroll">
+      {p.persona ? (
+        <div className="ed-top" data-busy={p.persona.busy ? '' : undefined}>
+          <ViewChips persona={p.persona} onAdd={p.onAddPersona} id="ed-index-view-" />
+        </div>
+      ) : null}
+      <div className="ed-scroll" data-busy={p.persona?.busy ? '' : undefined}>
         <div className="ed-list" data-testid="ed-index">
           {p.fields.map((f, i) => {
             const s = p.states[i]!;
@@ -209,6 +318,8 @@ export function IndexScreen(p: {
                 type="button"
                 className="ed-item"
                 data-s={s}
+                data-pic={p.stills[f.cell] ? '' : undefined}
+                style={tintOf(f.no)}
                 disabled={f.date === null}
                 onClick={() => p.onOpen(f)}
               >
@@ -227,6 +338,19 @@ export function IndexScreen(p: {
                   </span>
                   <span className="ed-item-hl">{f.headline ?? '아직 브리프가 없습니다'}</span>
                 </span>
+                {p.stills[f.cell] ? (
+                  <i className="ed-item-pic" aria-hidden="true">
+                    <img
+                      src={thumbUrl(p.stills[f.cell]!, 'mqdefault')}
+                      alt=""
+                      width={320}
+                      height={180}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </i>
+                ) : null}
               </button>
             );
           })}
@@ -279,7 +403,8 @@ export function EndScreen(p: {
       <div className="ed-end" data-testid="ed-end">
         <div className="ed-end-in">
           <div className="ed-end-say">
-            {shortDate(p.today)} · {done ? '오늘 판을 다 읽었습니다' : '오늘 판을 읽는 중입니다'}
+            {shortDate(p.today)} ·{' '}
+            {done ? '오늘 브리프를 다 읽었습니다' : '오늘 브리프를 읽고 있습니다'}
           </div>
           <div className="ed-end-big">
             <b>
@@ -291,19 +416,19 @@ export function EndScreen(p: {
           </div>
           {p.totals ? (
             <p className="ed-end-sum" data-testid="ed-end-sum">
-              오늘 판은{' '}
+              오늘 브리프는{' '}
               <b>
                 영상 {p.totals.videos}편
                 {p.totals.seconds !== null ? ' · ' + minutesLabel(p.totals.seconds) : ''}
               </b>
-              을 <b>{p.totals.readMin}분</b>에 읽도록 줄인 것입니다.
+              을 <b>{p.totals.readMin}분</b>에 읽을 수 있게 정리한 글입니다.
             </p>
           ) : null}
           <Week record={p.record} today={p.today} />
           <div className="ed-end-foot">
-            {done ? <p className="ed-end-next">다음 판은 내일 나옵니다.</p> : null}
+            {done ? <p className="ed-end-next">내일 새 브리프가 나옵니다.</p> : null}
             <button type="button" className="ed-end-again" onClick={p.onIndex}>
-              오늘 판 목차
+              오늘 브리프 목차
               <Chevron />
             </button>
           </div>
@@ -347,20 +472,118 @@ export interface SavedRow {
 export function SavedScreen(p: {
   rows: SavedRow[];
   loading: boolean;
+  /** The sentences kept, newest first, and today's day for the spans. */
+  lines: readonly SavedLine[];
+  today: string;
   onOpen: (row: SavedRow) => void;
   onSave: (row: SavedRow, to: boolean) => void;
+  onOpenLine: (line: SavedLine) => void;
+  onDropLine: (line: SavedLine) => void;
+  /** The shown sentences as text, to write from. */
+  onCopyLines: (lines: SavedLine[]) => void;
 }): JSX.Element {
   const n = p.rows.filter((r) => r.saved).length;
+  const [kind, setKind] = useState<'lines' | 'heads'>('lines');
+  const [span, setSpan] = useState<LineSpan>('all');
+  const shown = linesIn(p.lines, p.today, span);
   return (
     <>
       <div className="ed-head">
         <h1>저장</h1>
-        <span className="ed-head-meta">{p.loading ? '' : n + '개'}</span>
       </div>
-      <div className="ed-scroll">
+      <div className="ed-top">
+        <div className="ed-kinds" role="tablist" aria-label="저장한 것">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={kind === 'lines'}
+            data-testid="ed-saved-lines-tab"
+            onClick={() => setKind('lines')}
+          >
+            문장 <b>{p.lines.length}</b>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={kind === 'heads'}
+            data-testid="ed-saved-heads-tab"
+            onClick={() => setKind('heads')}
+          >
+            헤드라인 <b>{p.loading ? '' : n}</b>
+          </button>
+        </div>
+      </div>
+      <div className="ed-scroll" hidden={kind !== 'lines'}>
+        <div className="ed-list" data-testid="ed-lines">
+          {p.lines.length === 0 ? (
+            <p className="ed-empty">
+              글을 읽다가 문장을 누르면 저장할 수 있습니다. 모은 문장은 내 글이나 영상, 보고서를 쓸
+              때 그대로 꺼내 쓸 수 있습니다.
+            </p>
+          ) : (
+            <>
+              <div className="ed-spans" role="group" aria-label="기간">
+                {LINE_SPANS.map((sp) => (
+                  <button
+                    key={sp.value}
+                    type="button"
+                    className="ed-view"
+                    aria-pressed={span === sp.value}
+                    data-testid={'ed-span-' + sp.value}
+                    onClick={() => setSpan(sp.value)}
+                  >
+                    {sp.label}
+                  </button>
+                ))}
+              </div>
+              {shown.length === 0 ? (
+                <p className="ed-empty">이 기간에 저장한 문장이 없습니다.</p>
+              ) : null}
+              {shown.map((l) => (
+                <div key={l.id} className="ed-item" data-testid="ed-line">
+                  <button
+                    type="button"
+                    className="ed-mark"
+                    aria-label="문장 저장 취소"
+                    aria-pressed="true"
+                    onClick={() => p.onDropLine(l)}
+                  >
+                    <SaveIcon />
+                  </button>
+                  <button type="button" onClick={() => p.onOpenLine(l)}>
+                    <span className="ed-line-text">{l.text}</span>
+                    <span className="ed-item-top">
+                      <span className="ed-item-name">{l.title}</span>
+                      <span className="ed-item-meta">{shortDate(l.date)}</span>
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+      {/* under the list, where a thumb reaches: the shown sentences as text */}
+      {kind === 'lines' && shown.length > 0 ? (
+        <button
+          type="button"
+          className="ed-copy"
+          data-testid="ed-lines-copy"
+          onClick={() => p.onCopyLines(shown)}
+        >
+          <span>
+            <strong>문장 {shown.length}개 복사</strong>
+            <small>헤드라인과 영상 주소가 함께 복사됩니다</small>
+          </span>
+          <Chevron />
+        </button>
+      ) : null}
+      <div className="ed-scroll" hidden={kind !== 'heads'}>
         <div className="ed-list" data-testid="ed-saved">
           {!p.loading && p.rows.length === 0 ? (
-            <p className="ed-empty">표지나 글에서 책갈피를 누른 헤드라인이 여기에 모입니다.</p>
+            <p className="ed-empty">
+              글 아래의 책갈피를 누르면 그 글의 헤드라인이 여기에 모입니다.
+            </p>
           ) : null}
           {p.rows.map((r) => (
             <div key={briefKey(r.cell, r.date)} className="ed-item">

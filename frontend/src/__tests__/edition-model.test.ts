@@ -10,7 +10,15 @@ import {
   evidenceRows,
   factsOf,
   fullDays,
+  headMark,
+  isRead,
+  LINE_SPANS,
+  lineId,
+  linesIn,
+  linesText,
   minutesLabel,
+  parseLines,
+  personaArrived,
   parseRecord,
   personaResultText,
   personaRows,
@@ -22,9 +30,14 @@ import {
   sourcedCount,
   sourcedLine,
   tickAt,
+  tintOf,
   videoSeconds,
   weekOf,
+  withLine,
+  withoutLine,
   withRead,
+  type LineSpan,
+  type SavedLine,
 } from '@/features/edition/edition-model';
 
 const page = (over: Partial<MorningPage> = {}): MorningPage => ({
@@ -280,5 +293,139 @@ describe('the read record', () => {
     expect(fullDays(week)).toBe(1);
     expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
     expect(shiftDay('nope', 1)).toBe('nope');
+  });
+});
+
+describe('a brief read under one persona and another brief of the same field', () => {
+  it('keeps the start of the headline that was read and tells another headline apart', () => {
+    const rec = withRead(
+      emptyRecord(),
+      '2026-12-18',
+      '기술/개발',
+      '2026-12-17',
+      8,
+      '기술 헤드라인 하나'
+    );
+    expect(rec.heads).toEqual({ '기술/개발|2026-12-17': headMark('기술 헤드라인 하나') });
+    expect(isRead(rec, '기술/개발', '2026-12-17', '기술 헤드라인 하나')).toBe(true);
+    expect(isRead(rec, '기술/개발', '2026-12-17', '회사 관점의 다른 헤드라인')).toBe(false);
+    expect(isRead(rec, '건강/피트니스', '2026-12-17', '기술 헤드라인 하나')).toBe(false);
+    // the other brief read too: that one is the read one now
+    const again = withRead(
+      rec,
+      '2026-12-18',
+      '기술/개발',
+      '2026-12-17',
+      8,
+      '회사 관점의 다른 헤드라인'
+    );
+    expect(again).not.toBe(rec);
+    expect(again.keys).toEqual(rec.keys);
+    expect(isRead(again, '기술/개발', '2026-12-17', '회사 관점의 다른 헤드라인')).toBe(true);
+    // nothing changes when the same brief is read again
+    expect(
+      withRead(again, '2026-12-18', '기술/개발', '2026-12-17', 8, '회사 관점의 다른 헤드라인')
+    ).toBe(again);
+  });
+
+  it('a record from before headlines were kept counts as read, and stored marks are read back', () => {
+    const old = parseRecord({ keys: ['a|2026-12-17'], days: {} });
+    expect(old.heads).toBeUndefined();
+    expect(isRead(old, 'a', '2026-12-17', '무엇이든')).toBe(true);
+    const kept = parseRecord({
+      keys: ['a|2026-12-17'],
+      days: {},
+      heads: { 'a|2026-12-17': '가나다', 'gone|2026-12-01': '라', 'a|x': 3 },
+    });
+    expect(kept.heads).toEqual({ 'a|2026-12-17': '가나다' });
+  });
+
+  it('says whose briefs are on the screen after a change', () => {
+    expect(personaArrived('회사에서 일하기')).toBe('‘회사에서 일하기’ 관점으로 읽습니다');
+    expect(personaArrived('')).toBe('');
+  });
+});
+
+describe('kept sentences', () => {
+  const line = (over: Partial<SavedLine> = {}): SavedLine => ({
+    id: lineId('기술/개발', '2026-12-17', '첫 문장이다.'),
+    cell: '기술/개발',
+    title: '기술·개발',
+    date: '2026-12-17',
+    headline: '기술 헤드라인',
+    text: '첫 문장이다.',
+    videoId: 'v1',
+    t: 95,
+    day: '2026-12-18',
+    ...over,
+  });
+
+  it('names a sentence by its brief and its own words', () => {
+    expect(lineId('a', '2026-12-17', '같은 말')).toBe(lineId('a', '2026-12-17', '같은 말'));
+    expect(lineId('a', '2026-12-17', '같은 말')).not.toBe(lineId('a', '2026-12-17', '다른 말'));
+    expect(lineId('a', '2026-12-17', '같은 말')).not.toBe(lineId('b', '2026-12-17', '같은 말'));
+  });
+
+  it('adds a sentence once, newest first, and lets one go', () => {
+    const one = withLine([], line());
+    expect(withLine(one, line())).toBe(one);
+    const two = withLine(one, line({ id: 'x', text: '둘째' }));
+    expect(two.map((l) => l.text)).toEqual(['둘째', '첫 문장이다.']);
+    expect(withoutLine(two, 'x').map((l) => l.text)).toEqual(['첫 문장이다.']);
+    expect(withoutLine(two, 'none')).toBe(two);
+  });
+
+  it('reads stored sentences and drops what is not one', () => {
+    expect(parseLines('no')).toEqual([]);
+    expect(parseLines([line(), { id: 'broken' }, null, { ...line(), videoId: 7, t: -3 }])).toEqual([
+      line(),
+      line({ videoId: null, t: 0 }),
+    ]);
+  });
+
+  it('gathers by the day they were kept: today, seven days, thirty days, all', () => {
+    const all = [
+      line({ id: '1', day: '2026-12-18' }),
+      line({ id: '2', day: '2026-12-12' }),
+      line({ id: '3', day: '2026-12-11' }),
+      line({ id: '4', day: '2026-11-19' }),
+      line({ id: '5', day: '2026-11-18' }),
+    ];
+    const ids = (span: LineSpan): string =>
+      linesIn(all, '2026-12-18', span)
+        .map((l) => l.id)
+        .join('');
+    expect(ids('day')).toBe('1');
+    expect(ids('week')).toBe('12');
+    expect(ids('month')).toBe('1234');
+    expect(ids('all')).toBe('12345');
+    expect(LINE_SPANS.map((s) => s.label)).toEqual(['오늘', '7일', '30일', '전체']);
+  });
+
+  it('writes them out as text under each headline, with the place in the video', () => {
+    expect(
+      linesText([
+        line(),
+        line({ id: 'b', text: '둘째 문장이다.', videoId: null }),
+        line({
+          id: 'c',
+          cell: '건강/피트니스',
+          title: '건강',
+          headline: '건강 헤드라인',
+          text: '셋째.',
+          t: 0,
+        }),
+      ])
+    ).toBe(
+      '[12.17 목 · 기술·개발] 기술 헤드라인\n- 첫 문장이다. (https://youtu.be/v1?t=95)\n- 둘째 문장이다.\n\n' +
+        '[12.17 목 · 건강] 건강 헤드라인\n- 셋째. (https://youtu.be/v1)'
+    );
+    expect(linesText([])).toBe('');
+  });
+});
+
+describe("a field's colour", () => {
+  it('names the colour of the field by its number', () => {
+    expect(tintOf('03')).toEqual({ '--ed-tint': 'var(--ed-f3)' });
   });
 });

@@ -21,6 +21,21 @@
   --ed-video-text: #e6e3dc;
   --ed-video-dim: #a2a5ab;
   --ed-clear: transparent;
+  --ed-chip: #ebe7de;
+  --ed-on-video: #ffffff;
+  --ed-shade: rgb(16 17 20 / 62%);
+  --ed-shadow: 0 1px 2px rgb(42 46 53 / 5%), 0 6px 20px rgb(42 46 53 / 7%);
+  --ed-shadow-up: 0 -1px 0 rgb(42 46 53 / 6%), 0 -8px 24px rgb(42 46 53 / 6%);
+  /* each field's own colour, muted: its badge, its marks and its place in the bar */
+  --ed-f1: #2f5f8c;
+  --ed-f2: #8a5320;
+  --ed-f3: #1f6f58;
+  --ed-f4: #5b4d9e;
+  --ed-f5: #a43f4d;
+  --ed-f6: #97437c;
+  --ed-f7: #a8472b;
+  --ed-f8: #44702f;
+  --ed-tint: var(--ed-accent);
   /* families a phone already has; no family the app loads from the web is named, so a font
      arriving for another screen never redraws this text */
   --ed-sans:
@@ -29,8 +44,8 @@
   --ed-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ed-move: 260ms;
   --ed-side: 22px;
-  --ed-nav: 56px;
-  --ed-bar: 56px;
+  --ed-nav: 54px;
+  --ed-bar: 48px;
   --ed-safe-top: env(safe-area-inset-top, 0px);
   --ed-safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -64,6 +79,17 @@
     --ed-mark: #2e2922;
     --ed-btn: #d8d5cd;
     --ed-btn-text: #17181b;
+    --ed-chip: #26282c;
+    --ed-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 28%);
+    --ed-shadow-up: 0 -1px 0 rgb(255 255 255 / 5%), 0 -8px 24px rgb(0 0 0 / 30%);
+    --ed-f1: #8fb6dc;
+    --ed-f2: #d9a56c;
+    --ed-f3: #7cc4ad;
+    --ed-f4: #aea3e6;
+    --ed-f5: #e5949f;
+    --ed-f6: #dc98c6;
+    --ed-f7: #d98f72;
+    --ed-f8: #a3cc8c;
   }
 }
 .ed *,
@@ -127,8 +153,15 @@
   background: var(--ed-bg);
   contain: layout paint style;
 }
+/* a screen that is not shown keeps its layout, so every scroller in it keeps its place */
 .ed-tab[hidden] {
-  display: none;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* today's pages run under the bars: the menu can give its room to the text */
+.ed-tab[data-today] {
+  padding-bottom: 0;
 }
 .ed-push {
   position: absolute;
@@ -146,31 +179,61 @@
   transform: translate3d(0, 0, 0);
 }
 
-/* ---- menu ---- */
-.ed-nav {
+/* ---- what stays under the screens: the reading bar (today only) and the menu ---- */
+.ed-chrome {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 2;
+  background: var(--ed-bg);
+  transition: transform var(--ed-move) var(--ed-ease);
+  will-change: transform;
+}
+/* the reader is moving down in a text: the menu goes under the edge, the reading bar stays */
+.ed-chrome[data-slim] {
+  transform: translate3d(0, var(--ed-nav), 0);
+}
+.ed-nav {
   height: calc(var(--ed-nav) + var(--ed-safe-bottom));
   padding-bottom: var(--ed-safe-bottom);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--ed-line);
-  background: var(--ed-bg);
+  transition: opacity var(--ed-move) linear;
+}
+.ed-chrome[data-slim] .ed-nav {
+  opacity: 0;
+  pointer-events: none;
 }
 .ed-nav button {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  gap: 3px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--ed-dim);
 }
 .ed-nav button[aria-current='page'] {
   color: var(--ed-text);
   font-weight: 700;
+}
+.ed-nav button[aria-current='page'] svg {
+  stroke-width: 2;
+}
+/* a touch answers at once */
+.ed-nav button:active,
+.ed-view:active,
+.ed-bar-btn:active,
+.ed-bar-next:active,
+.ed-next:active,
+.ed-src:active,
+.ed-item:active,
+.ed-opt:active,
+.ed-opt-add:active {
+  opacity: 0.55;
 }
 
 /* ---- shared head ---- */
@@ -202,7 +265,7 @@ button.ed-head-meta {
   letter-spacing: -0.01em;
 }
 
-/* ---- cover ---- */
+/* ---- today: the fields side by side, each a page of its own ---- */
 .ed-pager {
   flex: 1;
   min-height: 0;
@@ -213,150 +276,120 @@ button.ed-head-meta {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  transition: opacity 160ms linear;
 }
 .ed-pager::-webkit-scrollbar {
   display: none;
+}
+/* the briefs are being read again for another persona */
+.ed-pager[data-busy],
+.ed-scroll[data-busy] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.ed-scroll {
+  transition: opacity 160ms linear;
+}
+.ed-pager[data-fresh] {
+  animation: ed-fresh 320ms var(--ed-ease) both;
+}
+@keyframes ed-fresh {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .ed-page {
   flex: none;
   width: 100%;
   height: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  container-type: size;
-  contain: layout paint style;
-}
-.ed-page-in {
-  height: 100%;
   display: flex;
   flex-direction: column;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  contain: layout paint style;
+}
+/* the app's line and the personas: the top of every field's page */
+.ed-top {
   padding: 0 var(--ed-side);
 }
-.ed-kicker {
-  flex: none;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: clamp(8px, 4cqh, 34px);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ed-dim);
-}
-.ed-kicker b {
-  color: var(--ed-accent);
-}
-.ed-kicker span {
-  margin-left: auto;
-  font-weight: 500;
-  font-size: 13px;
-}
-.ed-headline {
-  flex: none;
-  display: block;
-  width: 100%;
-  margin-top: clamp(8px, 2cqh, 16px);
-}
-.ed-headline h2 {
-  margin: 0;
-  font-size: min(9cqw, 6.4cqh);
-  line-height: 1.3;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-.ed-headline[data-long] h2 {
-  font-size: min(8cqw, 5.4cqh);
-}
-.ed-facts {
-  flex: none;
-  margin: clamp(10px, 3cqh, 22px) 0 0;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ed-dim);
-}
-.ed-facts b {
-  font-weight: 700;
-  color: var(--ed-text);
-}
-/* the room a brief's facts take is held while the brief is on its way */
-.ed-facts[data-wait] {
-  visibility: hidden;
-}
-.ed-cta {
-  flex: none;
-  display: flex;
-  gap: 8px;
-  margin-top: auto;
-  padding-bottom: clamp(8px, 2cqh, 14px);
-}
-.ed-cta-read {
-  flex: 1;
+.ed-top-line {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 52px;
-  border-radius: 8px;
+  justify-content: space-between;
+  height: 44px;
+}
+.ed-views {
+  display: flex;
+  gap: 6px;
+  margin: 0 calc(var(--ed-side) * -1);
+  padding: 0 var(--ed-side) 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ed-views::-webkit-scrollbar {
+  display: none;
+}
+.ed-view {
+  position: relative;
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--ed-line-2);
+  border-radius: 17px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ed-dim);
+  white-space: nowrap;
+}
+/* what is touched is 44 px high */
+.ed-view::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -6px;
+  bottom: -6px;
+}
+.ed-view[aria-pressed='true'] {
+  border-color: var(--ed-btn);
   background: var(--ed-btn);
   color: var(--ed-btn-text);
-  font-size: 17px;
   font-weight: 700;
 }
-.ed-cta-read[disabled] {
-  background: var(--ed-line);
-  color: var(--ed-faint);
-}
-.ed-icon {
-  flex: none;
-  width: 52px;
-  height: 52px;
+.ed-view[data-add] {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--ed-line-2);
-  border-radius: 8px;
-  color: var(--ed-text);
+  width: 44px;
+  padding: 0;
 }
-.ed-icon[aria-pressed='true'] {
-  color: var(--ed-accent);
-}
-.ed-icon[aria-pressed='true'] svg {
-  fill: currentColor;
-}
-/* where the reader is among the fields, and the way to the one before and after */
-.ed-turn {
-  flex: none;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  height: 44px;
-  padding: 0 calc(var(--ed-side) - 12px) 0 calc(var(--ed-side) - 14px);
-  border-top: 1px solid var(--ed-line);
-}
-.ed-turn-prev,
-.ed-turn-next {
-  display: flex;
-  align-items: center;
-  height: 44px;
+.ed-others {
+  margin-top: 28px;
   font-size: 14px;
-  font-weight: 500;
+  color: var(--ed-dim);
+}
+.ed-others div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ed-others .ed-view {
+  height: 44px;
+  border-radius: 22px;
+  padding: 0 16px;
   color: var(--ed-text);
 }
-.ed-turn-prev {
-  justify-content: center;
+.ed-others .ed-view::after {
+  content: none;
 }
-.ed-turn-next {
-  gap: 6px;
-  padding: 0 12px 0 10px;
-  max-width: 190px;
-}
-.ed-turn-next span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ed-turn [disabled] {
-  color: var(--ed-line-2);
+.ed-readbar .ed-seg {
+  flex: 1;
+  min-width: 36px;
 }
 .ed-seg {
   display: grid;
@@ -389,7 +422,8 @@ button.ed-head-meta {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* up and down stays in the text; a sideways move goes on to the fields' scroller */
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -466,6 +500,70 @@ button.ed-head-meta {
 .ed-mark[aria-pressed='true'] svg {
   fill: currentColor;
 }
+/* the saved screen: sentences or headlines, the span, and the sentences as text */
+.ed-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--ed-line);
+}
+.ed-kinds button {
+  height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ed-dim);
+  text-align: center;
+  border-bottom: 2px solid var(--ed-clear);
+}
+.ed-kinds button[aria-selected='true'] {
+  color: var(--ed-text);
+  font-weight: 700;
+  border-bottom-color: var(--ed-text);
+}
+.ed-kinds b {
+  font-weight: inherit;
+  color: var(--ed-accent);
+}
+.ed-spans {
+  display: flex;
+  gap: 6px;
+  padding: 14px 0 6px;
+}
+.ed-copy {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  min-height: 60px;
+  margin: 8px var(--ed-side) 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+}
+.ed-copy strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ed-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  opacity: 0.72;
+}
+.ed-copy:active {
+  opacity: 0.55;
+}
+.ed-line-text {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+.ed-scroll[hidden] {
+  display: none;
+}
 .ed-empty {
   margin: 26px 0 0;
   font-size: 15px;
@@ -479,6 +577,10 @@ button.ed-head-meta {
   height: calc(3px + var(--ed-safe-top));
   padding-top: var(--ed-safe-top);
   background: var(--ed-bg);
+}
+.ed-progress[data-flat] {
+  height: 3px;
+  padding-top: 0;
 }
 .ed-progress i {
   display: block;
@@ -502,15 +604,16 @@ button.ed-head-meta {
   pointer-events: none;
 }
 .ed-art-body {
-  padding: 18px var(--ed-side) 28px;
+  padding: 14px var(--ed-side) 28px;
   user-select: text;
   -webkit-user-select: text;
 }
 .ed-art-kicker {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ed-dim);
 }
@@ -522,32 +625,20 @@ button.ed-head-meta {
   font-weight: 700;
   color: var(--ed-text);
 }
+.ed-art-kicker span {
+  margin-left: auto;
+  font-size: 13px;
+}
 .ed-art-body h2 {
-  margin: 10px 0 0;
-  font-size: 25px;
-  line-height: 1.36;
+  margin: 12px 0 0;
+  font-size: clamp(26px, 8.2vw, 35px);
+  line-height: 1.3;
   font-weight: 800;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.ed-art-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 14px;
-  padding: 8px 0;
-  border-top: 1px solid var(--ed-line);
-  border-bottom: 1px solid var(--ed-line);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ed-dim);
-}
-.ed-art-hint sup {
-  color: var(--ed-accent);
-  font-weight: 700;
+.ed-art-body h2[data-long] {
+  font-size: clamp(24px, 7.2vw, 31px);
 }
 .ed-para {
   margin: 20px 0 0;
@@ -562,6 +653,63 @@ button.ed-head-meta {
 }
 .ed-keep {
   white-space: nowrap;
+}
+/* a sentence the reader kept */
+.ed-sent[data-kept] {
+  text-decoration: underline;
+  text-decoration-color: var(--ed-accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+/* what can be done with the sentence that was touched: in the lower part, over the bars */
+.ed-pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--ed-bar) + var(--ed-safe-bottom) + 12px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 4px;
+  border-radius: 24px;
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+  transform: translate3d(-50%, 0, 0);
+  animation: ed-pill 180ms var(--ed-ease) both;
+}
+.ed-pill[data-page] {
+  bottom: calc(var(--ed-bar) + var(--ed-nav) + var(--ed-safe-bottom) + 12px);
+}
+@keyframes ed-pill {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.ed-pill button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  min-width: 48px;
+  justify-content: center;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ed-pill button + button {
+  border-left: 1px solid var(--ed-dim);
+}
+.ed-pill button[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.ed-pill button:active {
+  opacity: 0.55;
 }
 /* a source: the video's number at note size; what is touched is 44 px */
 .ed-ref {
@@ -610,8 +758,8 @@ button.ed-head-meta {
   column-gap: 12px;
   align-items: center;
   width: 100%;
-  margin-top: 36px;
-  padding: 16px;
+  margin-top: 28px;
+  padding: 18px 16px 20px;
   border: 1px solid var(--ed-line-2);
   border-radius: 8px;
   background: var(--ed-raise);
@@ -627,9 +775,9 @@ button.ed-head-meta {
 }
 .ed-next span span {
   display: block;
-  margin-top: 4px;
-  font-size: 17px;
-  line-height: 1.45;
+  margin-top: 6px;
+  font-size: 20px;
+  line-height: 1.4;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -730,6 +878,118 @@ button.ed-head-meta {
   padding: 0 8px var(--ed-safe-bottom);
   border-top: 1px solid var(--ed-line);
   background: var(--ed-bg);
+}
+/* over the menu: the menu holds the room under the screen's edge */
+.ed-readbar {
+  height: var(--ed-bar);
+  padding-bottom: 0;
+}
+.ed-readbar .ed-bar-next {
+  max-width: 42%;
+}
+.ed-readbar .ed-bar-btn {
+  width: 44px;
+}
+/* the persona being read, by name: the way to the others from any place in a text */
+.ed-bar-view {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 48px;
+  max-width: 136px;
+  padding: 0 6px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ed-bar-view span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-bar-view svg {
+  flex: none;
+}
+.ed-bar-view:active {
+  opacity: 0.55;
+}
+@media (max-width: 359px) {
+  .ed-readbar .ed-seg {
+    visibility: hidden;
+    min-width: 0;
+  }
+}
+
+/* ---- a sheet from the lower edge: the personas ---- */
+.ed-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.ed-sheet-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--ed-video);
+  opacity: 0.42;
+  animation: ed-dim var(--ed-move) linear both;
+}
+.ed-sheet-in {
+  position: relative;
+  max-height: 82%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px var(--ed-side) calc(14px + var(--ed-safe-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--ed-bg);
+  animation: ed-rise var(--ed-move) var(--ed-ease) both;
+}
+.ed-sheet-in::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 14px;
+  border-radius: 2px;
+  background: var(--ed-line-2);
+}
+.ed-sheet h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ed-sheet[data-off] .ed-sheet-dim {
+  animation: ed-dim var(--ed-move) linear reverse both;
+}
+.ed-sheet[data-off] .ed-sheet-in {
+  animation: ed-fall var(--ed-move) var(--ed-ease) both;
+}
+@keyframes ed-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.42;
+  }
+}
+@keyframes ed-rise {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes ed-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
 }
 .ed-bar-btn {
   flex: none;
@@ -959,6 +1219,10 @@ button.ed-head-meta {
 }
 .ed-art-safe {
   height: 8px;
+}
+/* a page of today's edition ends above the bars it runs under */
+.ed-art-safe[data-page] {
+  height: calc(var(--ed-bar) + var(--ed-nav) + var(--ed-safe-bottom) + 8px);
 }
 
 /* ---- edition end ---- */
@@ -1358,7 +1622,7 @@ button.ed-head-meta {
 .ed-toast {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--ed-nav) + var(--ed-safe-bottom) + 14px);
+  bottom: calc(var(--ed-bar) + var(--ed-nav) + var(--ed-safe-bottom) + 14px);
   z-index: 5;
   padding: 10px 16px;
   border-radius: 8px;
@@ -1367,12 +1631,444 @@ button.ed-head-meta {
   font-size: 14px;
   font-weight: 500;
   transform: translate3d(-50%, 0, 0);
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ed-push,
+  .ed-chrome,
   .ed-line s {
     transition: none;
   }
+  .ed-pager[data-fresh] {
+    animation: none;
+  }
+}
+
+/* ================= the finish (2026-12-19): surfaces, pictures, each field's colour ============ */
+
+/* a field's page, its bar and a brief opened by itself carry the field's colour */
+.ed-page,
+.ed-chrome,
+.ed-push,
+.ed-item {
+  --ed-accent: var(--ed-tint);
+}
+
+/* the app's line */
+.ed-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ed-brand i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--ed-accent);
+  box-shadow: inset -5px -5px 0 0 var(--ed-btn);
+}
+.ed-top-line {
+  height: 48px;
+}
+
+/* the personas: soft filled chips, the one read with filled dark */
+.ed-view {
+  border: 0;
+  background: var(--ed-chip);
+  color: var(--ed-text);
+  font-weight: 600;
+}
+.ed-view[aria-pressed='true'] {
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+}
+.ed-view[disabled] {
+  opacity: 0.5;
+}
+.ed-views {
+  padding-bottom: 10px;
+}
+
+/* the top of a brief: the stills of its videos, one large and two beside it */
+.ed-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 3px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--ed-chip);
+  box-shadow: var(--ed-shadow);
+}
+.ed-hero[data-n='1'] {
+  grid-template-columns: 1fr;
+}
+.ed-hero[data-n='2'] {
+  grid-template-columns: 1fr 1fr;
+}
+.ed-hero i {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ed-line);
+}
+.ed-hero i:first-child {
+  grid-row: 1 / span 2;
+}
+.ed-hero[data-n='2'] i {
+  grid-row: 1 / span 2;
+}
+.ed-hero img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ed-hero-say {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border-radius: 14px;
+  background: var(--ed-shade);
+  color: var(--ed-on-video);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ed-hero-say svg {
+  fill: currentColor;
+  stroke: none;
+}
+.ed-hero:active {
+  opacity: 0.8;
+}
+/* a short screen keeps room for the headline and the start of the text */
+@media (max-height: 700px) {
+  .ed-hero {
+    aspect-ratio: 5 / 2;
+    margin-bottom: 14px;
+  }
+  .ed-facts span {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .ed-hero {
+    aspect-ratio: 7 / 2;
+    margin-bottom: 12px;
+  }
+  .ed-top-line {
+    height: 40px;
+  }
+  .ed-para {
+    margin-top: 14px;
+  }
+}
+
+/* the field: its number and name on its colour */
+.ed-art-kicker {
+  align-items: center;
+}
+.ed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 13px;
+  background: var(--ed-accent);
+  color: var(--ed-bg);
+  font-size: 13px;
+  margin-left: 0;
+}
+.ed-art-kicker .ed-badge b,
+.ed-art-kicker .ed-badge strong {
+  color: inherit;
+  font-weight: 700;
+}
+.ed-art-kicker .ed-badge b {
+  opacity: 0.8;
+}
+.ed-art-body {
+  padding-top: 6px;
+}
+.ed-art-body h2 {
+  margin-top: 14px;
+  line-height: 1.28;
+}
+.ed-facts {
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--ed-accent);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ed-dim);
+}
+.ed-facts b {
+  font-weight: 700;
+  color: var(--ed-text);
+}
+.ed-facts sup {
+  color: var(--ed-accent);
+  font-weight: 700;
+}
+.ed-para {
+  margin-top: 22px;
+}
+.ed-note-h {
+  position: relative;
+  margin-top: 40px;
+  padding-top: 18px;
+  font-size: 20px;
+}
+.ed-note-h::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ed-accent);
+}
+
+/* after the text: surfaces that stand off the page */
+.ed-react {
+  margin-top: 32px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 16px;
+  background: var(--ed-chip);
+  font-weight: 600;
+  color: var(--ed-text);
+}
+.ed-react button {
+  border: 0;
+  border-radius: 22px;
+  background: var(--ed-raise);
+  font-weight: 600;
+  box-shadow: var(--ed-shadow);
+}
+.ed-react button[aria-pressed='true'] {
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+}
+.ed-next {
+  margin-top: 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+  box-shadow: var(--ed-shadow);
+}
+.ed-next small {
+  color: inherit;
+  opacity: 0.72;
+  font-weight: 600;
+}
+.ed-next small b {
+  color: inherit;
+}
+.ed-others {
+  font-weight: 600;
+}
+.ed-others .ed-view {
+  background: var(--ed-chip);
+}
+.ed-sources {
+  border-top: 0;
+  margin-top: 36px;
+  padding-top: 0;
+}
+.ed-sources h3 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ed-src {
+  grid-template-columns: 124px minmax(0, 1fr);
+  column-gap: 14px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ed-raise);
+  box-shadow: var(--ed-shadow);
+}
+.ed-src:first-of-type {
+  margin-top: 14px;
+  border-top: 0;
+}
+.ed-src-pic {
+  width: 124px;
+  border-radius: 10px;
+}
+.ed-src-title {
+  font-weight: 600;
+}
+
+/* what stays under the screens */
+.ed-chrome {
+  box-shadow: var(--ed-shadow-up);
+}
+.ed-nav,
+.ed-bar {
+  border-top: 0;
+}
+.ed-readbar {
+  border-bottom: 1px solid var(--ed-line);
+}
+.ed-nav button svg {
+  transition: transform 160ms var(--ed-ease);
+}
+.ed-nav button[aria-current='page'] {
+  color: var(--ed-text);
+}
+.ed-nav button[aria-current='page'] svg {
+  fill: var(--ed-chip);
+  transform: translate3d(0, -1px, 0);
+}
+/* the next field: a button that looks like one */
+.ed-readbar .ed-bar-next {
+  height: 36px;
+  margin-right: 6px;
+  padding: 0 10px 0 14px;
+  border-radius: 18px;
+  background: var(--ed-btn);
+  color: var(--ed-btn-text);
+  font-size: 14px;
+}
+.ed-readbar .ed-bar-next b {
+  color: inherit;
+  opacity: 0.75;
+}
+.ed-bar-next {
+  position: relative;
+}
+/* what is touched is the bar's height */
+.ed-readbar .ed-bar-next::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: -6px;
+  top: -6px;
+  bottom: -6px;
+}
+.ed-seg i {
+  height: 4px;
+}
+.ed-bar-view {
+  height: 32px;
+  margin-left: 4px;
+  padding: 0 9px 0 11px;
+  border-radius: 16px;
+  background: var(--ed-chip);
+  position: relative;
+}
+.ed-bar-view::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: 0;
+  top: -8px;
+  bottom: -8px;
+}
+
+/* lists: the index with each brief's still, the saved sentences as cards */
+.ed-head h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ed-head {
+  height: 56px;
+}
+.ed-item[data-pic] {
+  grid-template-columns: 30px minmax(0, 1fr) 76px;
+}
+.ed-item-pic {
+  align-self: center;
+  width: 76px;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ed-chip);
+}
+.ed-item-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ed-item[data-s='read'] .ed-item-pic {
+  opacity: 0.55;
+}
+.ed-item-name {
+  color: var(--ed-accent);
+}
+.ed-item[data-s='read'] .ed-item-name {
+  color: var(--ed-dim);
+}
+[data-testid='ed-line'].ed-item {
+  margin-top: 10px;
+  padding: 14px 14px 12px 10px;
+  border-top: 0;
+  border-radius: 16px;
+  background: var(--ed-raise);
+  box-shadow: var(--ed-shadow);
+}
+.ed-copy {
+  border-radius: 16px;
+  box-shadow: var(--ed-shadow);
+}
+.ed-kinds button {
+  font-weight: 600;
+}
+
+/* the player's line and the sheet */
+.ed-sheet-in {
+  box-shadow: var(--ed-shadow-up);
+}
+.ed-pill {
+  box-shadow: var(--ed-shadow);
+}
+.ed-toast {
+  border-radius: 20px;
+  box-shadow: var(--ed-shadow);
+}
+.ed-opt-add,
+.ed-stats {
+  border-radius: 0;
+}
+.ed-logout {
+  text-align: center;
+  border-radius: 12px;
+  background: var(--ed-chip);
+  color: var(--ed-text);
+  font-weight: 600;
+}
+.ed-pf-save,
+.ed-pf-views button,
+.ed-pf-name input,
+.ed-vid-foot button {
+  border-radius: 12px;
 }

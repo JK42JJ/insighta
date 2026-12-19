@@ -345,3 +345,44 @@ describe('brief persona: how an add or a removal ended', () => {
     });
   });
 });
+
+/*
+ * A reload that answers with a promise keeps the app (the edition app, 2026-12-19): the personas
+ * are read again and the setting takes the next change.
+ */
+describe('brief persona: a change that keeps the app', () => {
+  it('reads the briefs again, then the personas, and is free for the next change', async () => {
+    fetchPersona.mockResolvedValue({ persona: 'general', offered: true });
+    let done: () => void = () => undefined;
+    const reload = vi.fn(() => new Promise<void>((r) => (done = r)));
+    const hook = renderHook(() => useBriefPersona(reload));
+    await waitFor(() => expect(hook.result.current?.value).toBe('general'));
+    putPersona.mockResolvedValue({ persona: 'company', offered: true });
+    fetchPersona.mockResolvedValue({ persona: 'company', offered: true });
+    act(() => hook.result.current?.onPick('company'));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    // the briefs are still being read: no other change is taken
+    expect(hook.result.current?.busy).toBe(true);
+    expect(hook.result.current?.value).toBe('company');
+    expect(usage).toHaveBeenCalledWith({ kind: 'persona_change', value: 'company' });
+    await act(async () => done());
+    await waitFor(() => expect(hook.result.current?.busy).toBe(false));
+    expect(fetchPersona).toHaveBeenCalledTimes(2);
+    // and the next one goes through
+    putPersona.mockResolvedValue({ persona: 'general', offered: true });
+    act(() => hook.result.current?.onPick('general'));
+    await waitFor(() => expect(putPersona).toHaveBeenCalledTimes(2));
+  });
+
+  it('a reload that answers with nothing leaves the setting taken, as before (the page is loaded again)', async () => {
+    fetchPersona.mockResolvedValue({ persona: 'general', offered: true });
+    const reload = vi.fn();
+    const hook = renderHook(() => useBriefPersona(reload));
+    await waitFor(() => expect(hook.result.current?.value).toBe('general'));
+    putPersona.mockResolvedValue({ persona: 'company', offered: true });
+    act(() => hook.result.current?.onPick('company'));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(hook.result.current?.busy).toBe(true);
+    expect(fetchPersona).toHaveBeenCalledTimes(1);
+  });
+});

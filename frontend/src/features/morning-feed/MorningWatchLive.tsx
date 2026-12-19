@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  fetchMorningPage,
   fetchMorningPageCards,
+  fetchMorningPagesHome,
   postFeedJudgment,
   postWatchBatch,
   undoFeedJudgment,
   type FeedHistoryItem,
   type MorningHomePages,
+  type MorningPage,
 } from '@/features/morning-cards/api';
 import { useAuth } from '@/features/auth/model/useAuth';
-import { EditionApp } from '@/features/edition/EditionApp';
+import { EditionApp, type EditionTab, type EditionWhere } from '@/features/edition/EditionApp';
+import { personaArrived } from '@/features/edition/edition-model';
+import { clearPlaces } from '@/features/edition/use-read-record';
+import { WATCH_RETURN_PATH } from '@/shared/lib/watch-path';
 import { useLandingArrival } from '@/features/landing-intro';
 import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { keepTrying, TELL_AFTER_TRIES } from '@/features/morning-feed/first-load';
@@ -271,17 +277,45 @@ export function MorningWatchLive(): JSX.Element {
   );
 }
 
-/** The edition app with this account's name, persona setting and (on stg) the test clock. */
+/**
+ * The edition app with this account's name, persona setting and (on stg) the test clock. A change
+ * of persona keeps the app: the home's briefs are read again, with the brief of the field the
+ * reader is on, and the app is drawn again on that field (WO-2026-12-19-edition-usability).
+ */
 function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }): JSX.Element {
   const { userName, userEmail, signOut } = useAuth();
   const clock = useTestClock();
-  const persona = useBriefPersona();
+  const [view, setView] = useState<{
+    home: MorningHomePages;
+    gen: number;
+    cell: string | null;
+    tab: EditionTab;
+    seed: MorningPage[];
+  }>({ home: pages, gen: 0, cell: null, tab: 'cover', seed: [] });
+  const where = useRef<EditionWhere>({ cell: null, tab: 'cover' });
+  const again = useCallback(async (): Promise<void> => {
+    const home = await fetchMorningPagesHome().catch((): null => null);
+    if (!home?.current || !home.cells) {
+      // nothing to draw the app with: the watch screen is loaded again, as before
+      window.location.assign(WATCH_RETURN_PATH);
+      return new Promise<void>(() => undefined);
+    }
+    const on = home.others.find((o) => o.domain === where.current.cell);
+    const page = on
+      ? await fetchMorningPage(on.domain, on.seen_date).catch((): null => null)
+      : null;
+    clearPlaces();
+    setView((v) => ({ home, gen: v.gen + 1, ...where.current, seed: page ? [page] : [] }));
+  }, []);
+  const persona = useBriefPersona(again);
   const [now] = useState(() => new Date());
+  const label = persona?.options.find((o) => o.value === persona.value)?.label ?? '';
   return (
     <EditionApp
-      cells={pages.cells ?? []}
-      home={pages}
-      today={day ?? pages.today ?? kstDay(now)}
+      key={view.gen}
+      cells={view.home.cells ?? []}
+      home={view.home}
+      today={day ?? view.home.today ?? kstDay(now)}
       account={{
         name: userName ?? '',
         email: userEmail ?? '',
@@ -289,6 +323,13 @@ function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }):
         extra: clock ? <TestClockControls clock={clock} /> : undefined,
       }}
       persona={persona}
+      startCell={view.cell}
+      seed={view.seed}
+      arrived={view.gen > 0 ? personaArrived(label) : undefined}
+      startTab={view.tab}
+      onWhere={(w) => {
+        where.current = w;
+      }}
     />
   );
 }

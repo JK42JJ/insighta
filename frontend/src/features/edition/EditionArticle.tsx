@@ -1,10 +1,19 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import type { BriefFeedbackValue, MorningPage } from '@/features/morning-cards/api';
 import {
   clock,
   evidenceRows,
-  readMinutes,
+  factsOf,
   shortDate,
   sourcedLine,
   tickAt,
@@ -31,7 +40,10 @@ import { YtThumb } from '@/features/morning-feed/YtThumb';
 
 /*
  * One brief (WO-2026-12-18-edition-app; laid out again from the reader scenarios of
- * WO-2026-12-19-edition-usability). The text starts in the first screen. A source is the video's
+ * WO-2026-12-19-edition-usability). It is one field's page of today's edition, side by side with
+ * the other fields ('page'), or a brief opened by itself, such as a saved one of another day
+ * ('push', with its own bar). The headline, what the brief was made from and the start of the
+ * text are the first screen: nothing is opened, reading is scrolling. A source is the video's
  * number at note size after its sentence; touching it docks the player over the text and plays
  * that second, and the sentence is never left under the player: the text moves only as far as it
  * must and goes back when the player is closed. Back, save, share and the next brief are in a bar
@@ -51,6 +63,14 @@ export interface ArticleEvents {
 }
 
 export interface EditionArticleProps {
+  /** 'page' = a field of today's edition among the others; 'push' = a brief opened by itself. */
+  mode: 'page' | 'push';
+  /** The page on screen (a page that is not stops its player). */
+  active: boolean;
+  /** Drawn above the field's name: the app's line and the personas. */
+  top?: ReactNode;
+  /** Drawn after the text: the other personas to read the field with. */
+  views?: ReactNode;
   field: EditionField;
   /** null = still being read. */
   page: MorningPage | null;
@@ -58,8 +78,10 @@ export interface EditionArticleProps {
   failed: boolean;
   /** Opened at a video: the video view at once. */
   startVideo: { videoId: string; t: number } | null;
-  /** The brief after this one; null = this is the last one to read. */
-  next: EditionField | null;
+  /** The field after this one; null = this is the last one; undefined = a brief by itself. */
+  next: EditionField | null | undefined;
+  /** After the last field: the persona whose edition follows; '' or absent = the edition ends. */
+  nextView?: string;
   saved: boolean;
   onBack: () => void;
   onNext: () => void;
@@ -67,13 +89,37 @@ export interface EditionArticleProps {
   onShare: () => void;
   /** The text was read to its end. */
   onRead: () => void;
+  /** The reader went on from the first screen (once). */
+  onBegin?: () => void;
+  /** The reader is moving down or up in the text, or is at its top or end. */
+  onMove?: (to: 'down' | 'up' | 'rest') => void;
+  /** The sentences of this brief the reader kept (their words). */
+  kept?: ReadonlySet<string>;
+  /** Keeps a sentence, or lets it go. Absent = sentences cannot be kept here. */
+  onKeep?: (s: BriefSentence, on: boolean) => void;
+  /** What is said after a sentence was copied. */
+  onSay?: (text: string) => void;
+  /** A kept sentence to show: the text moves to it and it is marked (its words). */
+  focus?: string | null;
   events: ArticleEvents;
 }
+
+const NO_LINES: ReadonlySet<string> = new Set();
+export const LINE_COPIED = '문장을 복사했어요';
+export const LINE_COPY_FAILED = '복사하지 못했어요';
 
 /** How often the shown second follows the player (ms). */
 const TICK_MS = 500;
 /** The room kept between the player (or the screen's edge) and the sentence it plays (px). */
 const SENTENCE_GAP = 14;
+/** The reader has gone on from the first screen when the text has moved this far (px). */
+const BEGIN_PX = 48;
+/** A move of the text counts as a direction after this many px one way. */
+const MOVE_PX = 12;
+/** The stills drawn at the top of a brief, at most: one large and two beside it. */
+const HERO_STILLS = 3;
+/** Headlines longer than this (spaces left out) are set one size smaller. */
+const LONG_HEADLINE = 30;
 
 type Mode = 'read' | 'video';
 
@@ -151,6 +197,27 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
     setTarget(null);
     setMode('read');
   };
+  // the reader has gone to another field: this one's video stops
+  useEffect(() => {
+    if (!p.active && target !== null) close();
+    // only when the page leaves the screen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.active]);
+  /** The sentence the reader touched: it can be kept or copied. */
+  const [picked, setPicked] = useState<BriefSentence | null>(null);
+  useEffect(() => {
+    if (!p.active) setPicked(null);
+  }, [p.active]);
+  const onPick = useCallback((s: BriefSentence): void => {
+    // a touch that ends a selection of text is not a choice of the sentence
+    if (!(window.getSelection()?.isCollapsed ?? true)) return;
+    setPicked((was) => (was?.id === s.id ? null : s));
+  }, []);
+  const onBeginRef = useRef(p.onBegin);
+  onBeginRef.current = p.onBegin;
+  const onMoveRef = useRef(p.onMove);
+  onMoveRef.current = p.onMove;
+  const begun = useRef(false);
 
   // a brief left part-way in this visit opens where it was left
   const placeKey = field.cell + '|' + (field.date ?? '');
@@ -169,10 +236,32 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
     const line = bar.current;
     if (!box || !line || !page) return undefined;
     let frame = 0;
+    let from = box.scrollTop;
+    let moving: 'down' | 'up' | 'rest' = 'rest';
     const draw = (): void => {
       frame = 0;
       const max = box.scrollHeight - box.clientHeight;
-      line.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, box.scrollTop / max) : 1) + ')';
+      const top = box.scrollTop;
+      line.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, top / max) : 1) + ')';
+      if (!begun.current && top > BEGIN_PX) {
+        begun.current = true;
+        onBeginRef.current?.();
+      }
+      const to =
+        top < BEGIN_PX || top >= max - 4
+          ? 'rest'
+          : top - from > MOVE_PX
+            ? 'down'
+            : from - top > MOVE_PX
+              ? 'up'
+              : null;
+      if (to) {
+        from = top;
+        if (to !== moving) {
+          moving = to;
+          onMoveRef.current?.(to);
+        }
+      }
       // read to the end = nothing to come back to
       if (modeRef.current === 'read')
         keepPlace(placeKey, box.scrollTop >= max - 4 ? 0 : box.scrollTop);
@@ -229,9 +318,39 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
 
   const row = target ? rows.find((r) => r.videoId === target.videoId) : undefined;
 
+  // a kept sentence asked for: the text moves to it and it is marked
+  useLayoutEffect(() => {
+    const box = scroll.current;
+    if (!box || !text || !p.focus) return;
+    const all = [...text.core, ...text.note.flatMap((n) => n.paragraphs)].flatMap(
+      (q) => q.sentences
+    );
+    const s = all.find((x) => x.text === p.focus);
+    const el = s ? sentenceEl(s.id) : null;
+    if (!s || !el) return;
+    box.scrollTop +=
+      el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+    setPicked(s);
+  }, [p.focus, text]);
+  const copy = (s: BriefSentence): void => {
+    const done = (ok: boolean): void => p.onSay?.(ok ? LINE_COPIED : LINE_COPY_FAILED);
+    try {
+      navigator.clipboard.writeText(s.text).then(
+        () => done(true),
+        () => done(false)
+      );
+    } catch {
+      done(false);
+    }
+  };
+
   return (
     <>
-      <div className="ed-progress" aria-hidden="true">
+      <div
+        className="ed-progress"
+        data-flat={p.mode === 'page' ? '' : undefined}
+        aria-hidden="true"
+      >
         <i ref={bar} data-testid="ed-progress" />
       </div>
       {target && row ? (
@@ -269,6 +388,7 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
           data-off={mode === 'video' ? '' : undefined}
           data-testid="ed-article"
         >
+          {p.top}
           {page && text ? (
             <ArticleBody
               field={field}
@@ -279,26 +399,34 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
               numberOf={numberOf}
               onSid={target?.sid}
               onVideo={target?.videoId}
+              pickedSid={picked?.id}
+              kept={p.kept ?? NO_LINES}
+              onPick={p.onKeep ? onPick : undefined}
               onRef={onRef}
               onSource={onSource}
               onSources={toSources}
+              views={p.views}
               next={p.next}
+              nextView={p.nextView ?? ''}
               onNext={p.onNext}
               onReaction={events.onReaction}
             />
           ) : (
             <div className="ed-art-body">
+              <div className="ed-hero" data-wait="" aria-hidden="true" />
               <div className="ed-art-kicker">
-                <b className="ed-num">{field.no}</b>
-                <strong>{field.title}</strong>
+                <span className="ed-badge">
+                  <b className="ed-num">{field.no}</b>
+                  <strong>{field.title}</strong>
+                </span>
               </div>
-              <h2>{field.headline}</h2>
+              <h2 data-long={isLong(field.headline) ? '' : undefined}>{field.headline}</h2>
               <p className="ed-para" role="status">
                 {p.failed ? '브리프를 불러오지 못했습니다' : ''}
               </p>
             </div>
           )}
-          <div className="ed-art-safe" />
+          <div className="ed-art-safe" data-page={p.mode === 'page' ? '' : undefined} />
         </div>
         {page && target && row ? (
           <div className="ed-scroll" data-off={mode === 'read' ? '' : undefined}>
@@ -310,10 +438,54 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
               player={player}
               onPlay={play}
             />
-            <div className="ed-art-safe" />
+            <div className="ed-art-safe" data-page={p.mode === 'page' ? '' : undefined} />
           </div>
         ) : null}
       </div>
+      {picked && p.onKeep && mode === 'read' ? (
+        <div
+          className="ed-pill"
+          data-page={p.mode === 'page' ? '' : undefined}
+          role="group"
+          aria-label="고른 문장"
+          data-testid="ed-pill"
+        >
+          <button
+            type="button"
+            aria-pressed={p.kept?.has(picked.text) ?? false}
+            data-testid="ed-line-keep"
+            onClick={() => p.onKeep!(picked, !(p.kept?.has(picked.text) ?? false))}
+          >
+            <SaveIcon />
+            {p.kept?.has(picked.text) ? '저장됨' : '문장 저장'}
+          </button>
+          <button type="button" data-testid="ed-line-copy" onClick={() => copy(picked)}>
+            복사
+          </button>
+          <button
+            type="button"
+            aria-label="닫기"
+            data-testid="ed-line-close"
+            onClick={() => setPicked(null)}
+          >
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
+      {p.mode === 'push' ? <PushBar {...p} /> : null}
+    </>
+  );
+}
+
+const isLong = (headline: string | null): boolean =>
+  (headline ?? '').replace(/\s/g, '').length > LONG_HEADLINE;
+
+/** A brief opened by itself: the way back, save and share are under the text. */
+function PushBar(p: EditionArticleProps): JSX.Element {
+  return (
+    <>
       <div className="ed-bar" data-testid="ed-bar">
         <button
           type="button"
@@ -342,16 +514,6 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
           onClick={p.onShare}
         >
           <ShareIcon />
-        </button>
-        <button type="button" className="ed-bar-next" data-testid="ed-next" onClick={p.onNext}>
-          {p.next ? (
-            <span>
-              다음 <b className="ed-num">{p.next.no}</b> {p.next.title}
-            </span>
-          ) : (
-            <span>오늘 판 끝</span>
-          )}
-          <Chevron />
         </button>
       </div>
     </>
@@ -430,10 +592,16 @@ interface BodyProps {
   /** What is playing: the sentence it was opened from, and the video. */
   onSid: string | undefined;
   onVideo: string | undefined;
+  /** The sentence the reader touched, the ones kept, and what a touch on a sentence does. */
+  pickedSid: string | undefined;
+  kept: ReadonlySet<string>;
+  onPick: ((s: BriefSentence) => void) | undefined;
   onRef: (s: BriefSentence, videoId: string, t: number, from: 'body' | 'note') => void;
   onSource: (r: EvidenceRow) => void;
   onSources: () => void;
-  next: EditionField | null;
+  views: ReactNode;
+  next: EditionField | null | undefined;
+  nextView: string;
   onNext: () => void;
   onReaction: (value: BriefFeedbackValue) => void;
 }
@@ -450,6 +618,7 @@ function videosOf(s: BriefSentence): Array<{ videoId: string; t: number }> {
 }
 
 const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
+  const facts = factsOf(p.page);
   const para = (q: BriefParagraph, from: 'body' | 'note'): JSX.Element => (
     <p key={q.index} className="ed-para" data-para={q.index}>
       {q.sentences.map((s, k) => {
@@ -462,7 +631,13 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
         const cut = marks.length > 0 ? s.text.lastIndexOf(' ') + 1 : s.text.length;
         return (
           <span key={s.id}>
-            <span className="ed-sent" data-sid={s.id} data-on={p.onSid === s.id ? '' : undefined}>
+            <span
+              className="ed-sent"
+              data-sid={s.id}
+              data-on={p.onSid === s.id || p.pickedSid === s.id ? '' : undefined}
+              data-kept={p.kept.has(s.text) ? '' : undefined}
+              onClick={p.onPick ? () => p.onPick!(s) : undefined}
+            >
               {s.text.slice(0, cut)}
               {marks.length > 0 ? (
                 <span className="ed-keep">
@@ -477,7 +652,11 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
                         data-testid="ed-ref"
                         data-on={p.onSid === s.id && p.onVideo === src.videoId ? '' : undefined}
                         title={'영상 ' + n + (src.t > 0 ? ' ' + clock(src.t) : '') + ' 재생'}
-                        onClick={() => p.onRef(s, src.videoId, src.t, from)}
+                        onClick={(e) => {
+                          // the mark plays its video; it is not a choice of the sentence
+                          e.stopPropagation();
+                          p.onRef(s, src.videoId, src.t, from);
+                        }}
                       >
                         {n}
                       </button>
@@ -493,27 +672,58 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
   );
   return (
     <div className="ed-art-body">
-      <div className="ed-art-kicker">
-        <b className="ed-num">{p.field.no}</b>
-        <strong>{p.field.title}</strong>
-        <span>
-          {shortDate(p.page.seen_date)} · 읽기 {readMinutes(p.page)}분
-        </span>
-      </div>
-      <h2>{p.page.headline}</h2>
       {p.rows.length > 0 ? (
         <button
           type="button"
-          className="ed-art-hint"
+          className="ed-hero"
+          data-n={Math.min(HERO_STILLS, p.rows.length)}
+          aria-label={'근거 영상 ' + p.rows.length + '편 보기'}
           data-testid="ed-art-hint"
           onClick={p.onSources}
         >
-          <span>
-            영상 {p.rows.length}편에서 나온 글입니다. 문장 끝의 숫자<sup className="ed-num">1</sup>
-            를 누르면 그 장면이 재생됩니다.
+          {/* the stills of the videos the brief was made from; each frame has its size at once */}
+          {p.rows.slice(0, HERO_STILLS).map((r, i) => (
+            <i key={r.videoId}>
+              {i === 0 ? (
+                <YtThumb videoId={r.videoId} />
+              ) : (
+                <img
+                  src={thumbUrl(r.videoId, 'mqdefault')}
+                  alt=""
+                  width={320}
+                  height={180}
+                  decoding="async"
+                  draggable={false}
+                />
+              )}
+            </i>
+          ))}
+          <span className="ed-hero-say">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3 1.8v8.4L10 6z" />
+            </svg>
+            {facts.videos}
           </span>
-          <Chevron />
         </button>
+      ) : null}
+      <div className="ed-art-kicker">
+        <span className="ed-badge">
+          <b className="ed-num">{p.field.no}</b>
+          <strong>{p.field.title}</strong>
+        </span>
+        <span>{shortDate(p.page.seen_date)}</span>
+      </div>
+      <h2 data-long={isLong(p.page.headline) ? '' : undefined} data-testid="ed-headline">
+        {p.page.headline}
+      </h2>
+      {p.rows.length > 0 ? (
+        <p className="ed-facts" data-testid="ed-facts">
+          <b>{facts.videos}</b>을 <b>{facts.read}</b>에 읽습니다.{' '}
+          <span>
+            문장 끝의 숫자<sup className="ed-num">1</sup>를 누르면 그 장면이 재생되고, 문장을 누르면
+            저장할 수 있습니다.
+          </span>
+        </p>
       ) : null}
       {p.core.map((q) => para(q, 'body'))}
       {p.note.map((sec) => (
@@ -523,22 +733,30 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
         </section>
       ))}
       <Reaction value={p.page.feedback ?? null} onPick={p.onReaction} />
-      <button type="button" className="ed-next" data-testid="ed-next-card" onClick={p.onNext}>
-        {p.next ? (
-          <span>
-            <small>
-              다음 글 · <b className="ed-num">{p.next.no}</b> {p.next.title}
-            </small>
-            <span>{p.next.headline}</span>
-          </span>
-        ) : (
-          <span>
-            <small>오늘 판</small>
-            <span>오늘 읽은 것 보기</span>
-          </span>
-        )}
-        <Chevron />
-      </button>
+      {p.next === undefined ? null : (
+        <button type="button" className="ed-next" data-testid="ed-next-card" onClick={p.onNext}>
+          {p.next ? (
+            <span>
+              <small>
+                다음 분야 · <b className="ed-num">{p.next.no}</b> {p.next.title}
+              </small>
+              <span>{p.next.headline}</span>
+            </span>
+          ) : p.nextView ? (
+            <span>
+              <small>이어서 읽기 · 다른 관점의 8개 분야</small>
+              <span>{p.nextView}</span>
+            </span>
+          ) : (
+            <span>
+              <small>오늘의 마지막 분야입니다</small>
+              <span>오늘 읽은 것 보기</span>
+            </span>
+          )}
+          <Chevron />
+        </button>
+      )}
+      {p.views}
       <div className="ed-sources" data-testid="ed-sources">
         <h3>근거 영상 {p.rows.length}편</h3>
         <p>{sourcedLine(p.page)}</p>
@@ -556,6 +774,7 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
                 alt=""
                 width={320}
                 height={180}
+                loading="lazy"
                 decoding="async"
                 draggable={false}
               />

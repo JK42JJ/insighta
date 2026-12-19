@@ -49,9 +49,11 @@ export function PersonaForm(p: {
   const send = (): void => {
     if (!label || p.busy) return;
     setSaid('');
-    void Promise.resolve(p.custom.onAdd(label, userPersonaSources(picks))).then((r) =>
-      setSaid(personaResultText(r ?? 'ok', p.custom.max, 'add'))
-    );
+    void Promise.resolve(p.custom.onAdd(label, userPersonaSources(picks))).then((r) => {
+      // made: the form has done its work (the app is drawn again with the new persona)
+      if ((r ?? 'ok') === 'ok') p.onBack();
+      else setSaid(personaResultText(r, p.custom.max, 'add'));
+    });
   };
   return (
     <>
@@ -121,7 +123,7 @@ export function PersonaForm(p: {
           </span>
         ) : (
           <span className="ed-pf-count" data-testid="ed-persona-count">
-            {changed > 0 ? changed + '개 분야를 바꿨습니다' : '모든 분야 일반'}
+            {changed > 0 ? changed + '개 분야를 바꿨습니다' : '모든 분야를 일반으로 읽습니다'}
           </span>
         )}
         <button

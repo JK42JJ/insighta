@@ -170,3 +170,99 @@ stg was not exercised for add and remove (it writes account data).
   (기술/개발, 학습/교육, 건강/피트니스, ...), not the order and names of the app's other screens.
   Fixed locally (commit after this note, not deployed yet): `personaRows` puts the rows in the
   app's field order under the app's names and still sends the server's cell back.
+
+## 2026-12-19 11:30 James: three findings (scenario Q, R, A)
+
+1. The blank part of the first screen reads as unfinished.
+2. Going from one brief to the next is unnatural and inconvenient.
+3. Going from one persona to another should be natural; now it is hard or not found.
+Order of importance he gave: the scenarios first, then the finish of the design (the bar: would
+this be among the hundred best-selling apps of a store; the answer has to be yes).
+
+Baseline (build 19c67049, fixture route):
+
+| scenario | measured |
+|---|---|
+| Q first screen | between the facts and the button nothing is drawn for 361 px of 844 (43 %); 194 px of 640 (30 %); 429 px of 932 (46 %) |
+| R next brief | after the touch the next brief's text is there in the first frame: no motion, same place, same bar; no sideways move in a brief; the way back goes to a cover, not to the brief before |
+| A next persona | from the first screen: menu 나, then a row (2 touches, the second in the upper half); the whole page is then loaded again and opens at the first unread field, not the field the reader was on |
+
+Decisions:
+
+1. One screen per field, not a cover and a brief: the field's page starts with the headline and the
+   text follows on the same page. Nothing is opened; reading is scrolling. The first screen is
+   the headline, what the brief was made from (the videos' stills) and the start of the text.
+2. The fields are side by side: a sideways move of the finger goes to the next field anywhere in
+   the text (the browser's own snap scrolling). The bar's next and the block at the end of a text
+   do the same move. Every page keeps its own place.
+3. The personas are a row on the first screen of every field, and the other ones are offered
+   again at the end of a text. A change keeps the reader on the field and at the app: only the
+   briefs are read again, the page is not loaded again.
+4. Finish: the menu has pictures, a touch answers, the menu gives its room to the text while the
+   reader moves down.
+
+restated (verification):
+
+1. Q: on the first screen of every field at 390x844, 360x640, 430x932 and 320x568 no band taller
+   than 15 % of the screen is empty above the bar.
+2. R: the next field is reached by one sideways move from any place in a text and by one touch
+   in the lower part; the move is drawn over several frames; going back sideways shows the field
+   before at the place it was left.
+3. A: from the first screen one touch changes the persona; the field on screen stays; no
+   document load; the fields whose brief differs show the new headline; a brief read under one
+   persona is not shown as read when the other persona's brief differs.
+4. The ten earlier scenarios still raise nothing (ux-scenarios rewritten for the new flow),
+   ed-check and ed-stg pass, tsc, vitest, build, hardcode audit, /verify.
+
+More from James while this was built (2026-12-19, all taken in):
+
+- A reader has to be able to read a day's briefs of every persona on, without a stop, and to go
+  straight to any place wanted.
+- No word a reader does not use ("판" as in "오늘 판 끝").
+- A reader keeps a headline and also one sentence of a brief; what is kept is what the reader
+  writes a report, a short video or a post from (today's, the week's, the month's); later it is
+  to go on the graph layer. Shared with the other session; kept in memory.
+- The design reads as a wireframe, far from a product that is sold.
+
+### Result (fixture route, `ux-flow`: 29 touches per run, four sizes)
+
+| run | findings |
+|---|---|
+| 390x844 light | 0 |
+| 360x640 light | 0 |
+| 430x932 dark | 0 |
+| 320x568 light | 0 |
+
+| scenario | before | after |
+|---|---|---|
+| Q first screen | 30-46 % of the screen empty | largest empty band 3-5 %; headline, the stills of the brief's videos and 2 (320x568) to 7 (430x932) lines of the text |
+| R next field | text swapped in one frame, no sideways move | a sideways move of the finger anywhere in a text; the bar's next drawn at 18-21 places of the move; going back shows the field at the place it was left (523 px = 523 px) |
+| A next persona | 2 touches, the page loaded again, the field lost | 1 touch at the top of a page or after a text, 2 touches from the middle of a text (bar, lower part); 0 document loads; the field stays; about 370 ms on the fixture |
+| C one persona after another | the day ended after the last field | after the last field the bar and the block name the next persona and go to its first field |
+| D straight to a place | index -> cover -> read | 3 touches from reading to any field of another persona (menu, persona, row) |
+| L a sentence | not there | a touch on a sentence offers keep and copy in the lower part; kept sentences are marked in the text, listed under saved by span (today, 7, 30 days, all), copied as text with headline and video address, and open at the sentence |
+
+Performance on a 4x slower CPU: layout shift 0.0000 on load with briefs 700 ms late and on a
+persona change; frames of the sideways move, of the text and of the bar's next p95 17 ms, none
+over 50 ms.
+
+How it is built: `EditionArticle` is a field's page ('page') or a brief by itself ('push');
+`EditionApp` holds the pages in the snap scroller; `useBriefPersona(reload)` takes a reload that
+answers with a promise and then keeps the app (`EditionLive` reads the home and the brief of the
+field on screen again and draws the app again on that field and screen); the read record keeps
+the start of the headline read, so another persona's brief of the same field and day is not
+shown as read; kept sentences are in localStorage (`insighta-edition-lines`).
+
+The finish: the stills of a brief's videos at its top (one large, two beside it), a colour per
+field (badge, marks, place in the bar), surfaces with a soft shadow, filled chips, a next button
+that looks like one, menu pictures, a still per row of the index.
+
+Not done / not verified:
+
+- Kept sentences are on the device only: no server store, so they do not follow the reader to
+  another phone and cannot go on the graph layer yet. Needs a table and routes (backend).
+- brief_open is now sent when the reader goes on from a field's first screen (48 px), not on a
+  button: the funnel numbers before and after this build are not comparable one to one.
+- Real phones not checked; the persona change against the real server is checked after deploy.
+- No drawing was added for empty states (James asked for an opinion; answered: not on the
+  pages, only for empty states, later).

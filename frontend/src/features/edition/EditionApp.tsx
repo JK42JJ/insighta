@@ -20,24 +20,32 @@ import {
 import {
   briefKey,
   editionFields,
+  isRead,
+  lineId,
+  linesText,
   readMinutes,
+  tintOf,
   videoSeconds,
-  shortDate,
   type EditionField,
+  type SavedLine,
 } from '@/features/edition/edition-model';
 import { EditionArticle, type ArticleEvents } from '@/features/edition/EditionArticle';
 import { PersonaForm } from '@/features/edition/EditionPersona';
 import {
-  Cover,
   EndScreen,
   IndexScreen,
   MeScreen,
+  NavIcon,
+  OtherViews,
+  PageTop,
+  ReadBar,
   SavedScreen,
-  Turn,
+  ViewSheet,
   type FieldState,
   type SavedRow,
 } from '@/features/edition/EditionScreens';
-import { readPlaces, useReadRecord } from '@/features/edition/use-read-record';
+import { useReadRecord } from '@/features/edition/use-read-record';
+import { useSavedLines } from '@/features/edition/use-saved-lines';
 import { briefPath, parseBriefAddress } from '@/features/morning-feed/brief-address';
 import { createBriefCache, type BriefCache } from '@/features/morning-feed/brief-cache';
 import { recordBriefEvent } from '@/features/morning-feed/brief-events';
@@ -50,11 +58,13 @@ import { useViewportFitCover } from '@/features/morning-feed/use-watch-frame';
 import './edition.css';
 
 /*
- * The edition app (WO-2026-12-18-edition-app): today's briefs as one edition. Four screens stay
- * mounted under the menu (cover, index, saved, profile) and are switched by showing one of them;
- * an article or the edition's end slides over them. The covers are one sideways scroller with
- * snap points, so going between fields is the browser's own scrolling. The cover holds no
- * picture; the small stills an article shows are read while its cover is on screen.
+ * The edition app (WO-2026-12-18-edition-app; one page per field since the scenarios of
+ * 2026-12-19): today's briefs as one edition. Four screens stay mounted under the menu (today,
+ * index, saved, profile) and are switched by showing one of them. Today is the fields side by
+ * side in one sideways scroller with snap points: each field is a page that starts with its
+ * headline and goes on into its text, so nothing is opened and going to the next field is the
+ * browser's own scrolling, from any place in a text. Every page keeps its own place. A brief of
+ * another day, the edition's end and the persona form slide over the screens.
  */
 
 export interface EditionAppProps {
@@ -66,9 +76,25 @@ export interface EditionAppProps {
   persona?: BriefPersonaView;
   /** For tests: the briefs' reads. */
   cache?: BriefCache;
+  /** The field to open at: after a persona change the reader stays on the field. */
+  startCell?: string | null;
+  /** Briefs already read for this home, besides home.current. */
+  seed?: MorningPage[];
+  /** Said once when the app is drawn (what a persona change did). */
+  arrived?: string;
+  /** The screen of the menu to open at (kept over a persona change). */
+  startTab?: EditionTab;
+  /** Where the reader is, told as it changes: what a persona change comes back to. */
+  onWhere?: (where: EditionWhere) => void;
 }
 
-type Tab = 'cover' | 'index' | 'saved' | 'me';
+export type EditionTab = 'cover' | 'index' | 'saved' | 'me';
+export interface EditionWhere {
+  cell: string | null;
+  tab: EditionTab;
+}
+
+type Tab = EditionTab;
 type Pushed =
   | { kind: 'article'; field: EditionField; startVideo: { videoId: string; t: number } | null }
   | { kind: 'end' }
@@ -118,12 +144,15 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   if (cache.current === null) {
     cache.current = p.cache ?? createBriefCache();
     if (p.home.current) cache.current.seed(p.home.current);
+    for (const page of p.seed ?? []) cache.current.seed(page);
   }
 
   const [pages, setPages] = useState<Record<string, MorningPage>>(() =>
-    p.home.current
-      ? { [briefKey(p.home.current.domain, p.home.current.seen_date)]: p.home.current }
-      : {}
+    Object.fromEntries(
+      [p.home.current, ...(p.seed ?? [])]
+        .filter((x): x is MorningPage => !!x)
+        .map((x) => [briefKey(x.domain, x.seen_date), x])
+    )
   );
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const readPage = useCallback((cell: string, date: string): void => {
@@ -141,14 +170,18 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   }, [open, readPage]);
 
   const { record, markRead } = useReadRecord();
-  const [tab, setTab] = useState<Tab>('cover');
-  // the edition opens at the first field not read yet
-  const [at, setAt] = useState(() =>
-    Math.max(
+  const [tab, setTab] = useState<Tab>(p.startTab ?? 'cover');
+  /** The reader is moving down in a text: the menu gives its room to the text. */
+  const [slim, setSlim] = useState(false);
+  // the edition opens at the field it was asked for, or the first field not read yet
+  const [at, setAt] = useState(() => {
+    const asked = open.findIndex((f) => f.cell === p.startCell);
+    if (asked >= 0) return asked;
+    return Math.max(
       0,
-      open.findIndex((f) => !record.keys.includes(briefKey(f.cell, f.date!)))
-    )
-  );
+      open.findIndex((f) => !isRead(record, f.cell, f.date!, f.headline))
+    );
+  });
   // nothing is drawn before the first cover's brief is here: a cover never fills in under the eye
   const firstKey = useRef(open[at] ? briefKey(open[at]!.cell, open[at]!.date!) : null);
   const ready =
@@ -157,7 +190,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   const pager = useRef<HTMLDivElement>(null);
   /** The cover to show when the pager is next laid out. */
   const jump = useRef<number | null>(at);
-  const how = useRef<'swipe' | 'index' | 'turn' | 'next'>('swipe');
+  const how = useRef<'swipe' | 'index' | 'turn' | 'next' | 'saved' | 'link'>('swipe');
   /** The next jump is a move the reader asked for on the cover itself: it is shown as one. */
   const glide = useRef(false);
 
@@ -168,6 +201,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
       if (!to || i === atRef.current) return;
       atRef.current = i;
       setAt(i);
+      setSlim(false);
       if (from)
         recordBriefEvent('field_switch', {
           cell: to.cell,
@@ -213,6 +247,11 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   useEffect(() => {
     void postUsageEvent({ kind: 'home_open' });
   }, []);
+  const onWhere = useRef(p.onWhere);
+  onWhere.current = p.onWhere;
+  useEffect(() => {
+    onWhere.current?.({ cell: now?.cell ?? null, tab });
+  }, [now, tab]);
   useEffect(() => {
     if (now && tab === 'cover')
       recordBriefEvent('headline_view', { cell: now.cell, seenDate: now.date! });
@@ -248,7 +287,6 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   const [pushed, setPushed] = useState<Pushed | null>(null);
   const pushedRef = useRef(pushed);
   pushedRef.current = pushed;
-  const readRef = useRef<ReadonlySet<string>>(new Set());
   const [on, setOn] = useState(false);
   const leave = useRef<number | null>(null);
   const push = useCallback((next: Pushed): void => {
@@ -261,50 +299,74 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => setOn(true)));
   }, []);
   const pop = useCallback((): void => {
-    const was = pushedRef.current;
-    if (was?.kind === 'article') {
-      const from = Math.max(
-        0,
-        open.findIndex((f) => f.cell === was.field.cell)
-      );
-      const order = [...open.slice(from), ...open.slice(0, from)];
-      const to = order.find((f) => !readRef.current.has(briefKey(f.cell, f.date!))) ?? open[from];
-      const i = to ? open.indexOf(to) : -1;
-      if (i >= 0 && i !== atRef.current) {
-        how.current = 'next';
-        jump.current = i;
-        show(i);
-      }
-    }
     setOn(false);
     if (leave.current !== null) window.clearTimeout(leave.current);
     leave.current = window.setTimeout(() => {
       leave.current = null;
       setPushed(null);
     }, MOVE_MS);
-  }, [open, show]);
+  }, []);
+  /* ---- the personas' sheet: over everything, closed by the way back as well ---- */
+  const [sheet, setSheet] = useState<'on' | 'off' | null>(null);
+  const sheetRef = useRef(sheet);
+  sheetRef.current = sheet;
+  const sheetLeave = useRef<number | null>(null);
+  const openSheet = useCallback((): void => {
+    if (sheetLeave.current !== null) window.clearTimeout(sheetLeave.current);
+    sheetLeave.current = null;
+    if (sheetRef.current !== 'on') window.history.pushState({ edition: 2 }, '');
+    setSheet('on');
+  }, []);
+  const dropSheet = useCallback((): void => {
+    setSheet('off');
+    sheetLeave.current = window.setTimeout(() => {
+      sheetLeave.current = null;
+      setSheet(null);
+    }, MOVE_MS);
+  }, []);
   useEffect(() => {
     const onPop = (): void => {
-      if (pushedRef.current) pop();
+      if (sheetRef.current === 'on') dropSheet();
+      else if (pushedRef.current) pop();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [pop]);
+  }, [pop, dropSheet]);
   const back = useCallback((): void => window.history.back(), []);
 
-  const openArticle = useCallback(
-    (
-      field: EditionField,
-      via: string,
-      startVideo: { videoId: string; t: number } | null = null
-    ): void => {
+  /** Shows a field of today's edition; `smooth` = as a move the reader sees. */
+  const go = useCallback(
+    (i: number, via: typeof how.current, smooth: boolean): void => {
+      if (!open[i]) return;
+      setTab('cover');
+      how.current = via;
+      glide.current = smooth;
+      jump.current = i;
+      show(i);
+    },
+    [open, show]
+  );
+
+  /** A brief that is not one of today's fields (a saved one of another day) opens by itself. */
+  const openAlone = useCallback(
+    (field: EditionField, via: string): void => {
       if (!field.date) return;
       recordBriefEvent('headline_select', { cell: field.cell, seenDate: field.date, value: via });
       void postUsageEvent({ kind: 'brief_open', cell: field.cell, date: field.date });
       readPage(field.cell, field.date);
-      push({ kind: 'article', field, startVideo });
+      push({ kind: 'article', field, startVideo: null });
     },
     [push, readPage]
+  );
+  /** A brief by its field and day: today's field is shown in its place, any other opens by itself. */
+  const openBrief = useCallback(
+    (cell: string, date: string, headline: string | null, via: 'saved' | 'link'): void => {
+      const i = open.findIndex((f) => f.cell === cell && f.date === date);
+      if (i >= 0) return go(i, via, false);
+      const known = fields.find((f) => f.cell === cell);
+      if (known) openAlone({ ...known, date, headline }, via);
+    },
+    [fields, go, open, openAlone]
   );
 
   // an address that names a brief opens it
@@ -313,16 +375,8 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     if (linked.current) return;
     linked.current = true;
     const b = parseBriefAddress(window.location.search);
-    if (!b) return;
-    const known = fields.find((f) => f.cell === b.cell);
-    if (!known) return;
-    openArticle(
-      known.date === b.date
-        ? known
-        : { ...known, date: b.date, headline: known.date === b.date ? known.headline : '' },
-      'link'
-    );
-  }, [fields, openArticle]);
+    if (b) openBrief(b.cell, b.date, '', 'link');
+  }, [openBrief]);
 
   /* ---- saved headlines ---- */
   const [saves, setSaves] = useState<Array<{ cell: string; date: string; saved: boolean }>>([]);
@@ -364,7 +418,34 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, saves.length]);
 
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(p.arrived ?? null);
+
+  /* ---- kept sentences ---- */
+  const { lines, keep, drop } = useSavedLines();
+  // per brief, the words of the sentences kept from it
+  const keptOf = useMemo(() => {
+    const by = new Map<string, Set<string>>();
+    for (const l of lines) {
+      const key = briefKey(l.cell, l.date);
+      if (!by.has(key)) by.set(key, new Set());
+      by.get(key)!.add(l.text);
+    }
+    return by;
+  }, [lines]);
+  /** A kept sentence the reader asked to see: its brief and its words. */
+  const [focus, setFocus] = useState<{ key: string; text: string } | null>(null);
+  const copyLines = useCallback((list: SavedLine[]): void => {
+    const done = (ok: boolean): void =>
+      setToast(ok ? '문장 ' + list.length + '개를 복사했어요' : '복사하지 못했어요');
+    try {
+      navigator.clipboard.writeText(linesText(list)).then(
+        () => done(true),
+        () => done(false)
+      );
+    } catch {
+      done(false);
+    }
+  }, []);
   useEffect(() => {
     if (toast === null) return undefined;
     const id = window.setTimeout(() => setToast(null), TOAST_MS);
@@ -391,23 +472,13 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   }, []);
 
   /* ---- what the screens draw ---- */
-  // where briefs were left in this visit (read when the cover is drawn again after a brief closes)
-  const places = readPlaces();
-  const readKeys = useMemo(() => new Set(record.keys), [record.keys]);
-  readRef.current = readKeys;
+  const readNow = (f: EditionField): boolean =>
+    f.date !== null && isRead(record, f.cell, f.date, f.headline);
   const states: FieldState[] = fields.map((f) =>
-    f.date === null
-      ? 'none'
-      : readKeys.has(briefKey(f.cell, f.date))
-        ? 'read'
-        : f.cell === now?.cell
-          ? 'now'
-          : 'new'
+    f.date === null ? 'none' : readNow(f) ? 'read' : f.cell === now?.cell ? 'now' : 'new'
   );
-  const coverStates: FieldState[] = fields.map((f, i) =>
-    f.cell === now?.cell ? 'now' : states[i]!
-  );
-  const readCount = open.filter((f) => readKeys.has(briefKey(f.cell, f.date!))).length;
+  const barStates: FieldState[] = fields.map((f, i) => (f.cell === now?.cell ? 'now' : states[i]!));
+  const readCount = open.filter(readNow).length;
   const totals = useMemo(() => {
     let videos = 0;
     let seconds: number | null = 0;
@@ -423,44 +494,32 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
     return open.length > 0 ? { videos, seconds, readMin } : null;
   }, [open, pages]);
 
-  const turnTo = useCallback(
-    (field: EditionField): void => {
-      const i = open.findIndex((f) => f.cell === field.cell);
-      if (i < 0) return;
-      how.current = 'turn';
-      glide.current = true;
-      jump.current = i;
-      show(i);
-    },
-    [open, show]
-  );
+  // the persona whose edition follows this one: a day's briefs are read on, one persona after another
+  const views = p.persona?.options ?? [];
+  const nextView = views[views.findIndex((o) => o.value === p.persona?.value) + 1] ?? null;
+  const personaRef = useRef(p.persona);
+  personaRef.current = p.persona;
+  /** The field after the one on screen; after the last, the next persona's first field, or the end. */
+  const onward = (): void => {
+    const i = atRef.current + 1;
+    if (open[i]) return go(i, 'turn', true);
+    const view = personaRef.current;
+    if (nextView && view && !view.busy) {
+      // the change comes back to the first field of today
+      onWhere.current?.({ cell: open[0]?.cell ?? null, tab: 'cover' });
+      view.onPick(nextView.value);
+    } else if (!nextView) push({ kind: 'end' });
+  };
 
-  const onRead = useCallback((f: EditionField): void => openArticle(f, 'button'), [openArticle]);
-  const onShare = useCallback((f: EditionField): void => void share(f), [share]);
-  const onSave = useCallback(
-    (f: EditionField, to: boolean): void => {
-      if (f.date) save(f.cell, f.date, to);
-    },
-    [save]
-  );
-
-  const article = pushed?.kind === 'article' ? pushed : null;
-  const artField = article?.field;
-  const artKey = artField ? briefKey(artField.cell, artField.date!) : '';
-  const nextField = useMemo(() => {
-    if (!artField) return null;
-    const i = open.findIndex((f) => f.cell === artField.cell);
-    const rest = [...open.slice(i + 1), ...open.slice(0, Math.max(0, i))];
-    return (
-      rest.find((f) => !readKeys.has(briefKey(f.cell, f.date!)) && f.cell !== artField.cell) ?? null
-    );
-  }, [artField, open, readKeys]);
-
-  const events = useMemo<ArticleEvents | null>(() => {
-    if (!artField) return null;
-    const where = { cell: artField.cell, seenDate: artField.date! };
-    const usage = { cell: artField.cell, date: artField.date! };
-    return {
+  // one set of handlers per brief, made when its page is first drawn
+  const handlers = useRef(new Map<string, ArticleEvents>());
+  const eventsOf = (cell: string, date: string): ArticleEvents => {
+    const key = briefKey(cell, date);
+    const had = handlers.current.get(key);
+    if (had) return had;
+    const where = { cell, seenDate: date };
+    const usage = { cell, date };
+    const made: ArticleEvents = {
       onSentenceTap: (sentenceId, videoId, from) => {
         recordBriefEvent('sentence_tap', { ...where, sentenceId, videoId, value: from });
         void postUsageEvent({
@@ -487,16 +546,27 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
       onRange: (r, sentenceId, sheet) =>
         recordBriefEvent('play_range', { ...r, ...where, sentenceId, value: sheet }),
       onReaction: (value) => {
-        cache.current!.setFeedback(artField.cell, artField.date!, value);
+        cache.current!.setFeedback(cell, date, value);
         recordBriefEvent('reaction', { ...where, value });
-        void postBriefFeedback({ cell: artField.cell, date: artField.date!, value }).catch(
-          () => undefined
-        );
+        void postBriefFeedback({ cell, date, value }).catch(() => undefined);
       },
     };
-    // one set of handlers per brief
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [artKey]);
+    handlers.current.set(key, made);
+    return made;
+  };
+  /** The reader went on from a field's first screen: its brief is open (once per field). */
+  const begun = useRef(new Set<string>());
+  const begin = (f: EditionField): void => {
+    const key = briefKey(f.cell, f.date!);
+    if (begun.current.has(key)) return;
+    begun.current.add(key);
+    recordBriefEvent('headline_select', { cell: f.cell, seenDate: f.date!, value: 'scroll' });
+    void postUsageEvent({ kind: 'brief_open', cell: f.cell, date: f.date! });
+  };
+
+  const article = pushed?.kind === 'article' ? pushed : null;
+  const artField = article?.field;
+  const artKey = artField ? briefKey(artField.cell, artField.date!) : '';
 
   const savedRows: SavedRow[] = saves.map((s) => ({
     cell: s.cell,
@@ -516,42 +586,92 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
       </div>
     );
 
+  const addPersona = (): void => push({ kind: 'persona' });
+  const stills: Record<string, string> = {};
+  for (const f of open) {
+    const first = pages[briefKey(f.cell, f.date!)]?.videos[0];
+    if (first) stills[f.cell] = first.video_id;
+  }
+  /** What keeps a sentence of a brief, or lets it go. */
+  const keepIn =
+    (f: EditionField, page: MorningPage | undefined) =>
+    (sn: { text: string; sources: Array<{ video_id: string; t: number }> }, to: boolean): void => {
+      const id = lineId(f.cell, f.date!, sn.text);
+      if (!to) return drop(id);
+      keep({
+        id,
+        cell: f.cell,
+        title: f.title,
+        date: f.date!,
+        headline: page?.headline ?? f.headline ?? '',
+        text: sn.text,
+        videoId: sn.sources[0]?.video_id ?? null,
+        t: sn.sources[0]?.t ?? 0,
+        day: p.today,
+      });
+    };
   return (
     <div className="ed" lang="ko" data-testid="ed-root">
       <main id="main-content" className="ed-frame">
-        <div className="ed-tab" hidden={tab !== 'cover'} data-testid="ed-tab-cover">
-          <div className="ed-head">
-            <span className="ed-brand">insighta</span>
-            <span className="ed-head-meta">{shortDate(p.today)}</span>
-          </div>
+        <div className="ed-tab" data-today="" hidden={tab !== 'cover'} data-testid="ed-tab-cover">
           {open.length === 0 ? (
             <div className="ed-wait">아직 준비된 브리프가 없습니다</div>
           ) : (
-            <div ref={pager} className="ed-pager" data-testid="ed-pager">
-              {open.map((f) => (
-                <Cover
-                  key={f.cell}
-                  field={f}
-                  today={p.today}
-                  page={pages[briefKey(f.cell, f.date!)]}
-                  read={readKeys.has(briefKey(f.cell, f.date!))}
-                  partway={briefKey(f.cell, f.date!) in places}
-                  saved={isSaved(f)}
-                  onRead={onRead}
-                  onShare={onShare}
-                  onSave={onSave}
-                />
-              ))}
+            <div
+              ref={pager}
+              className="ed-pager"
+              data-busy={p.persona?.busy ? '' : undefined}
+              data-fresh={p.arrived ? '' : undefined}
+              data-testid="ed-pager"
+            >
+              {open.map((f, i) => {
+                const key = briefKey(f.cell, f.date!);
+                return (
+                  <section
+                    key={f.cell}
+                    className="ed-page"
+                    data-testid="ed-cover"
+                    data-cell={f.cell}
+                    aria-label={f.title}
+                    style={tintOf(f.no)}
+                  >
+                    <EditionArticle
+                      mode="page"
+                      active={i === at && tab === 'cover' && pushed === null}
+                      top={
+                        <PageTop today={p.today} persona={p.persona} onAddPersona={addPersona} />
+                      }
+                      views={<OtherViews persona={p.persona} />}
+                      field={f}
+                      page={pages[key] ?? null}
+                      failed={failed.has(key)}
+                      startVideo={null}
+                      next={open[i + 1] ?? null}
+                      nextView={nextView?.label ?? ''}
+                      saved={isSaved(f)}
+                      onSave={(to) => save(f.cell, f.date!, to)}
+                      onShare={() => void share(f)}
+                      onBack={back}
+                      onRead={() => markRead(p.today, f.cell, f.date!, open.length, f.headline)}
+                      onNext={() => {
+                        markRead(p.today, f.cell, f.date!, open.length, f.headline);
+                        onward();
+                      }}
+                      onBegin={() => begin(f)}
+                      onMove={(to) => {
+                        if (i === atRef.current) setSlim(to === 'down');
+                      }}
+                      kept={keptOf.get(key)}
+                      onKeep={keepIn(f, pages[key])}
+                      onSay={setToast}
+                      focus={focus?.key === key ? focus.text : null}
+                      events={eventsOf(f.cell, f.date!)}
+                    />
+                  </section>
+                );
+              })}
             </div>
           )}
-          {open.length > 1 ? (
-            <Turn
-              states={coverStates}
-              prev={open[at - 1] ?? null}
-              next={open[at + 1] ?? null}
-              onGo={turnTo}
-            />
-          ) : null}
         </div>
         <div className="ed-tab" hidden={tab !== 'index'}>
           <IndexScreen
@@ -560,7 +680,16 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             today={p.today}
             readCount={readCount}
             openCount={open.length}
-            onOpen={(f) => openArticle(f, 'index')}
+            persona={p.persona}
+            stills={stills}
+            onAddPersona={addPersona}
+            onOpen={(f) =>
+              go(
+                open.findIndex((x) => x.cell === f.cell),
+                'index',
+                false
+              )
+            }
             onEnd={() => push({ kind: 'end' })}
           />
         </div>
@@ -568,11 +697,16 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
           <SavedScreen
             rows={savedRows}
             loading={!savesRead}
-            onOpen={(r) => {
-              const f = fields.find((x) => x.cell === r.cell);
-              if (f) openArticle({ ...f, date: r.date, headline: r.headline }, 'saved');
-            }}
+            lines={lines}
+            today={p.today}
+            onOpen={(r) => openBrief(r.cell, r.date, r.headline, 'saved')}
             onSave={(r, to) => save(r.cell, r.date, to)}
+            onOpenLine={(l) => {
+              setFocus({ key: briefKey(l.cell, l.date), text: l.text });
+              openBrief(l.cell, l.date, l.headline, 'saved');
+            }}
+            onDropLine={(l) => drop(l.id)}
+            onCopyLines={copyLines}
           />
         </div>
         <div className="ed-tab" hidden={tab !== 'me'}>
@@ -583,44 +717,75 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             record={record}
             today={p.today}
             extra={p.account.extra}
-            onAddPersona={() => push({ kind: 'persona' })}
+            onAddPersona={addPersona}
             onLogout={p.account.onLogout}
           />
         </div>
-        <nav className="ed-nav" aria-label="메뉴">
-          {TABS.map((t) => (
-            <button
-              key={t.tab}
-              type="button"
-              aria-current={tab === t.tab ? 'page' : undefined}
-              data-testid={'ed-nav-' + t.tab}
-              onClick={() => setTab(t.tab)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <div
+          className="ed-chrome"
+          data-slim={slim && tab === 'cover' ? '' : undefined}
+          data-testid="ed-chrome"
+          style={now ? tintOf(now.no) : undefined}
+        >
+          {tab === 'cover' && now ? (
+            <ReadBar
+              states={barStates}
+              saved={isSaved(now)}
+              next={open[at + 1] ?? null}
+              nextView={nextView?.label ?? ''}
+              view={views.find((o) => o.value === p.persona?.value)?.label ?? ''}
+              onViews={openSheet}
+              onSave={() => save(now.cell, now.date!, !isSaved(now))}
+              onShare={() => void share(now)}
+              onNext={onward}
+            />
+          ) : null}
+          <nav className="ed-nav" aria-label="메뉴">
+            {TABS.map((t) => (
+              <button
+                key={t.tab}
+                type="button"
+                aria-current={tab === t.tab ? 'page' : undefined}
+                data-testid={'ed-nav-' + t.tab}
+                onClick={() => {
+                  setSlim(false);
+                  setTab(t.tab);
+                }}
+              >
+                <NavIcon tab={t.tab} />
+                {t.label}
+              </button>
+            ))}
+          </nav>
+        </div>
         {pushed ? (
-          <div className="ed-push" data-on={on ? '' : undefined} data-testid="ed-push">
-            {article && artField && events ? (
+          <div
+            className="ed-push"
+            data-on={on ? '' : undefined}
+            data-testid="ed-push"
+            style={artField ? tintOf(artField.no) : undefined}
+          >
+            {article && artField ? (
               <EditionArticle
                 key={artKey}
+                mode="push"
+                active
                 field={artField}
                 page={pages[artKey] ?? null}
                 failed={failed.has(artKey)}
                 startVideo={article.startVideo}
-                next={nextField}
+                next={undefined}
                 saved={isSaved(artField)}
                 onSave={(to) => save(artField.cell, artField.date!, to)}
                 onShare={() => void share(artField)}
                 onBack={back}
-                onRead={() => markRead(p.today, artField.cell, artField.date!, open.length)}
-                onNext={() => {
-                  markRead(p.today, artField.cell, artField.date!, open.length);
-                  if (nextField) openArticle(nextField, 'next');
-                  else push({ kind: 'end' });
-                }}
-                events={events}
+                onRead={() => undefined}
+                onNext={() => undefined}
+                kept={keptOf.get(artKey)}
+                onKeep={keepIn(artField, pages[artKey])}
+                onSay={setToast}
+                focus={focus?.key === artKey ? focus.text : null}
+                events={eventsOf(artField.cell, artField.date!)}
               />
             ) : pushed.kind === 'persona' && p.persona?.custom ? (
               <PersonaForm
@@ -638,8 +803,9 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                 totals={totals}
                 onBack={back}
                 onContinue={() => {
-                  const f = open.find((x) => !readKeys.has(briefKey(x.cell, x.date!)));
-                  if (f) openArticle(f, 'continue');
+                  const i = open.findIndex((x) => !readNow(x));
+                  back();
+                  if (i >= 0) go(i, 'next', false);
                 }}
                 onIndex={() => {
                   setTab('index');
@@ -649,8 +815,25 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
             )}
           </div>
         ) : null}
+        {sheet && p.persona ? (
+          <ViewSheet
+            persona={p.persona}
+            off={sheet === 'off'}
+            onClose={back}
+            onPick={(value) => {
+              back();
+              p.persona!.onPick(value);
+            }}
+            onAdd={() => {
+              // the sheet's place in the history becomes the form's
+              setSheet(null);
+              setPushed({ kind: 'persona' });
+              window.requestAnimationFrame(() => window.requestAnimationFrame(() => setOn(true)));
+            }}
+          />
+        ) : null}
         {toast ? (
-          <div className="ed-toast" role="status">
+          <div className="ed-toast" role="status" data-testid="ed-toast">
             {toast}
           </div>
         ) : null}

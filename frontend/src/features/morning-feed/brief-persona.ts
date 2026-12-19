@@ -136,7 +136,14 @@ const reloadWatch = (): void => window.location.assign(WATCH_RETURN_PATH);
  * The account's brief persona for the account sheet; undefined while asking, when the setting is
  * not offered, or when it could not be read (the sheet then has no such section).
  */
-export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaView | undefined {
+export function useBriefPersona(
+  /**
+   * What reads the briefs again after a change. The default loads the watch screen again. One
+   * that answers with a promise keeps the app: when it is done the personas are read again and
+   * the setting takes the next change (the edition app, 2026-12-19).
+   */
+  reload: () => void | Promise<void> = reloadWatch
+): BriefPersonaView | undefined {
   const [value, setValue] = useState<BriefPersona | null>(null);
   const [options, setOptions] = useState<ReadonlyArray<BriefPersonaOption>>(
     BRIEF_PERSONA_COPY.options
@@ -144,18 +151,21 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState<BriefPersonaCustomDto | null>(null);
   const busyRef = useRef(false);
-  useEffect(() => {
-    let on = true;
+  const on = useRef(true);
+  const read = (): Promise<void> =>
     fetchBriefPersona()
       .then((d) => {
-        if (!on || !d.offered) return;
+        if (!on.current || !d.offered) return;
         setOptions(briefPersonaOptions(d.options));
         setCustom(d.custom ?? null);
         setValue(d.persona);
       })
       .catch(() => undefined);
+  useEffect(() => {
+    on.current = true;
+    void read();
     return () => {
-      on = false;
+      on.current = false;
     };
   }, []);
   if (value === null) return undefined;
@@ -169,12 +179,20 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
     busyRef.current = false;
     setBusy(false);
   };
+  /** The briefs are read again; a reload that keeps the app also frees the setting. */
+  const again = async (): Promise<void> => {
+    const kept = reload();
+    if (!kept) return;
+    await read();
+    await kept.catch(() => undefined);
+    if (on.current) end();
+  };
   const store = (persona: BriefPersona): Promise<void> =>
     putBriefPersona(persona).then(async (saved) => {
       setValue(saved.persona);
       // never throws; keepalive, so it is not lost to the reload
       await postUsageEvent({ kind: 'persona_change', value: saved.persona });
-      reload();
+      await again();
     });
   return {
     value,
@@ -208,7 +226,7 @@ export function useBriefPersona(reload: () => void = reloadWatch): BriefPersonaV
             return deleteBriefUserPersona(persona)
               .then((): BriefPersonaResult => {
                 if (persona === value) {
-                  reload();
+                  void again();
                   return 'ok';
                 }
                 setOptions((all) => all.filter((o) => o.value !== persona));

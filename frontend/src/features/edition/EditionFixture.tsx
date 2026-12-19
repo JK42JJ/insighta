@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import type { FeedApiCell, MorningHomePages, MorningPage } from '@/features/morning-cards/api';
-import { EditionApp } from '@/features/edition/EditionApp';
+import { EditionApp, type EditionTab, type EditionWhere } from '@/features/edition/EditionApp';
 import fixture from '@/features/edition/edition-fixture.json';
+import variants from '@/features/edition/edition-fixture-persona.json';
+import { personaArrived } from '@/features/edition/edition-model';
+import { clearPlaces } from '@/features/edition/use-read-record';
 import { createBriefCache } from '@/features/morning-feed/brief-cache';
 import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-feed/brief-persona';
 
@@ -11,7 +14,8 @@ import { BRIEF_PERSONA_COPY, type BriefPersonaView } from '@/features/morning-fe
  * what the layout, motion and loading checks run against. `slow` = milliseconds every brief's read
  * takes; `only` = how many fields have a brief; `lengths=1` gives every video a length (the stored
  * briefs lack most of them) so the minutes can be checked; `persona=N` shows the persona setting
- * with N personas of the reader's own already made (kept in memory, limit 3).
+ * with N personas of the reader's own already made (kept in memory, limit 3); the company
+ * persona reads another stored brief in two fields, so a change of persona can be seen.
  */
 
 interface Fixture {
@@ -30,6 +34,10 @@ const lengthOf = (videoId: string): number => {
 };
 
 const PERSONA_MAX = 3;
+/** How long a persona change takes here, so the change can be seen as one (ms). */
+const PERSONA_MS = 350;
+/** Another persona's briefs of the same day, as stored: the fields where they differ. */
+const OTHER = (variants as unknown as Record<string, MorningPage[]>).company ?? [];
 
 export function EditionFixture(p: {
   slow: string | null;
@@ -43,15 +51,33 @@ export function EditionFixture(p: {
       label: '내 조합 ' + (i + 1),
     }))
   );
-  const [picked, setPicked] = useState('general');
+  // as the live app does: a change reads the briefs again and draws the app again on the field
+  const [view, setView] = useState({
+    picked: 'general',
+    gen: 0,
+    cell: null as string | null,
+    tab: 'cover' as EditionTab,
+  });
+  const [busy, setBusy] = useState(false);
+  const where = useRef<EditionWhere>({ cell: null, tab: 'cover' });
+  const pick = (to: string): void => {
+    if (to === view.picked || busy) return;
+    setBusy(true);
+    window.setTimeout(() => {
+      clearPlaces();
+      setBusy(false);
+      setView((v) => ({ picked: to, gen: v.gen + 1, ...where.current }));
+    }, PERSONA_MS);
+  };
+  const options = [...BRIEF_PERSONA_COPY.options, ...own.map((o) => ({ ...o, description: '' }))];
   const persona: BriefPersonaView | undefined =
     p.persona === null
       ? undefined
       : {
-          value: picked,
-          options: [...BRIEF_PERSONA_COPY.options, ...own.map((o) => ({ ...o, description: '' }))],
-          busy: false,
-          onPick: setPicked,
+          value: view.picked,
+          options,
+          busy,
+          onPick: pick,
           custom: {
             canAdd: own.length < PERSONA_MAX,
             max: PERSONA_MAX,
@@ -63,24 +89,30 @@ export function EditionFixture(p: {
             onAdd: (label) => {
               const value = 'u-' + Date.now();
               setOwn((all) => [...all, { value, label }]);
-              setPicked(value);
-              window.history.back();
-              return Promise.resolve('ok' as const);
+              pick(value);
+              return new Promise((resolve) =>
+                window.setTimeout(() => resolve('ok' as const), PERSONA_MS)
+              );
             },
             onRemove: (value) => {
               setOwn((all) => all.filter((o) => o.value !== value));
-              setPicked((was) => (was === value ? 'general' : was));
+              if (view.picked === value) pick('general');
               return Promise.resolve('ok' as const);
             },
           },
         };
   const slow = Math.max(0, Number(p.slow) || 0);
   const only = Math.max(1, Math.min(DATA.pages.length, Number(p.only) || DATA.pages.length));
-  const { home, cache } = useMemo(() => {
+  const { home, cache, pages } = useMemo(() => {
     const order = new Map(DATA.cells.map((c, i) => [c.label, i]));
     const pages = [...DATA.pages]
       .sort((a, b) => (order.get(a.domain) ?? 0) - (order.get(b.domain) ?? 0))
       .slice(0, only)
+      // the company persona reads another brief in the fields where one was written for it
+      .map((pg) => {
+        const other = view.picked === 'company' ? OTHER.find((o) => o.domain === pg.domain) : null;
+        return other ? { ...other, seen_date: pg.seen_date } : pg;
+      })
       .map((pg) =>
         p.lengths
           ? {
@@ -112,16 +144,25 @@ export function EditionFixture(p: {
           )
         )
     );
-    return { home, cache };
-  }, [only, slow, p.lengths]);
+    return { home, cache, pages };
+  }, [only, slow, p.lengths, view.picked]);
+  const label = options.find((o) => o.value === view.picked)?.label ?? '';
   return (
     <EditionApp
+      key={view.gen}
       cells={DATA.cells}
       home={home}
       today={DATA.today}
       account={{ name: 'Fixture', email: 'fixture@example.com', onLogout: () => undefined }}
       cache={cache}
       persona={persona}
+      startCell={view.cell}
+      seed={view.gen > 0 ? pages.filter((x) => x.domain === view.cell) : undefined}
+      arrived={view.gen > 0 ? personaArrived(label) : undefined}
+      startTab={view.tab}
+      onWhere={(w) => {
+        where.current = w;
+      }}
     />
   );
 }
