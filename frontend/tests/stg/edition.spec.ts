@@ -177,7 +177,13 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
   const readsBefore = briefReads.length;
   await article.evaluate((el) => el.scrollTo({ top: 420 }));
   await expect(page.getByTestId('ed-chrome')).toHaveAttribute('data-slim', '');
+  // the logo row and the row of fields go with it, and a short move up brings both back
+  await expect(page.getByTestId('ed-top')).toHaveAttribute('data-slim', '');
+  await expect(page.getByTestId('ed-top')).not.toBeInViewport();
   expect(briefReads.length).toBe(readsBefore);
+  await article.evaluate((el) => el.scrollTo({ top: 340 }));
+  await expect(page.getByTestId('ed-top')).not.toHaveAttribute('data-slim', '');
+  await expect(page.getByTestId('ed-ftabs')).toBeInViewport();
 
   // the next field: one touch on its name in the row shows its page from its top; going back
   // shows the first field where it was left

@@ -3,6 +3,7 @@
  * Kept out of the shared api-client monolith; uses the same Supabase session token.
  */
 import { supabase } from '@/shared/integrations/supabase/client';
+import { dropEarly, takeEarlyHome, takeEarlyPage } from '@/features/morning-cards/early-read';
 
 export const MORNING_CARD_DOMAIN_KEYS = [
   'work_practice',
@@ -378,7 +379,20 @@ export interface MorningHomePages {
   experiment?: boolean;
 }
 
+/** The sign-in the next request goes out with. */
+async function tokenNow(): Promise<string | undefined> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session?.access_token;
+}
+
 export async function fetchMorningPagesHome(): Promise<MorningHomePages> {
+  // asked for by index.html before this code arrived: taken once
+  const early = await takeEarlyHome<{ data: MorningHomePages }>(await tokenNow());
+  if (early) return early.data;
+  // a later read of the home (another persona, another day): what was asked early is not its
+  dropEarly();
   const res = await call<{ status: 'ok'; data: MorningHomePages }>(
     '/pages/home',
     {},
@@ -415,6 +429,8 @@ export async function fetchLandingWall(signal?: AbortSignal): Promise<LandingWal
 
 /** The page of one domain and seen date, or null. */
 export async function fetchMorningPage(cell: string, date: string): Promise<MorningPage | null> {
+  const early = await takeEarlyPage<{ data: MorningPage | null }>(await tokenNow(), cell, date);
+  if (early) return early.data;
   const q = '?cell=' + encodeURIComponent(cell) + '&date=' + encodeURIComponent(date);
   const res = await call<{ status: 'ok'; data: MorningPage | null }>(
     '/pages' + q,
