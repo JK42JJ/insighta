@@ -39,6 +39,8 @@ export const BRIEF_PERSONA_PAGE_LAG_DAYS = 1;
 export const BRIEF_USER_PERSONA_SLUG_PATTERN = /^u-[0-9a-f]{10}$/;
 export const BRIEF_USER_PERSONA_SLUG_HEX_BYTES = 5;
 export const BRIEF_PERSONA_DESCRIPTION_MAX = 40;
+/** Longest name a persona gives one of its eight cells (its own sub-topic shown in the field's place). */
+export const BRIEF_PERSONA_CELL_NAME_MAX = 24;
 
 const personaIdFromEnv = z
   .string()
@@ -94,6 +96,12 @@ export const morningCardsEnvSchema = z.object({
         .object({
           label: z.string().min(1).max(BRIEF_PERSONA_LABEL_MAX),
           description: z.string().max(BRIEF_PERSONA_DESCRIPTION_MAX).default(''),
+          // 2026-12-19 (James): a persona is one topic broken into eight sub-topics of its own
+          // (AI 개발자: 아키텍처, 워크플로 ...), not the general eight fields under another name.
+          // Goal cell label -> the name this persona shows in that cell's place.
+          cells: z
+            .record(z.string().min(1), z.string().min(1).max(BRIEF_PERSONA_CELL_NAME_MAX))
+            .optional(),
         })
         .strict()
     )
@@ -110,6 +118,8 @@ export type BriefPersona = string;
 export interface BriefPersonaLabel {
   label: string;
   description: string;
+  /** Goal cell label -> this persona's own name for that cell; absent = the field names. */
+  cells?: Readonly<Record<string, string>>;
 }
 export interface BriefPersonaOption extends BriefPersonaLabel {
   value: BriefPersona;

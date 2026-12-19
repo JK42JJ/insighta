@@ -177,6 +177,28 @@ describe('brief persona', () => {
       }
     });
 
+    it('a persona names its own eight cells: the names reach its option, too long a name is refused', () => {
+      const cells = {
+        '기술/개발': '아키텍처 · 오케스트레이션',
+        '비즈니스/커리어': '코딩 에이전트 워크플로',
+      };
+      const env = {
+        MORNING_BRIEF_PERSONA_LABELS: JSON.stringify({
+          agentic: { label: 'AI 개발자', description: '에이전트 개발 · 연구', cells },
+        }),
+      };
+      const options = briefPersonaOptions(env);
+      expect(options.find((o) => o.value === 'agentic')?.cells).toEqual(cells);
+      expect(options.find((o) => o.value === 'independent')?.cells).toBeUndefined();
+      expect(() =>
+        getMorningCardsConfig({
+          MORNING_BRIEF_PERSONA_LABELS: JSON.stringify({
+            agentic: { label: 'AI 개발자', cells: { '기술/개발': 'x'.repeat(25) } },
+          }),
+        })
+      ).toThrow();
+    });
+
     it('labels: unset = none; label 1..20 and description 0..40 per id; anything else refused', () => {
       expect(getMorningCardsConfig({}).personaLabels).toEqual({});
       expect(
