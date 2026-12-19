@@ -22,6 +22,7 @@ import {
 } from '@/modules/morning-feed/feed';
 import type { PersonaOwner } from '@/modules/morning-feed/brief-persona';
 import { BRIEF_PERSONA_PAGE_LAG_DAYS } from '@/config/morning-cards';
+import { MS_PER_DAY } from '@/utils/time-constants';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -333,7 +334,6 @@ const PAGE_COLUMNS = `p.cell, to_char(p.seen_date, 'YYYY-MM-DD') AS seen_date, p
 
 /** Whole days from `from` to `to` (YYYY-MM-DD); negative when `from` is the later one. */
 export function daysBetween(from: string, to: string): number {
-  const MS_PER_DAY = 86_400_000;
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
 }
 
