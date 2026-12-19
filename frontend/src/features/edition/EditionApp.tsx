@@ -175,7 +175,12 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
 
   const [pages, setPages] = useState<Record<string, MorningPage>>(() =>
     Object.fromEntries(
-      [p.home.current, ...(p.seed ?? [])]
+      [
+        p.home.current,
+        ...(p.seed ?? []),
+        // briefs read before the screen was drawn (edition-start) are there at the first paint
+        ...p.home.others.map((o) => cache.current!.peek(o.domain, o.seen_date)),
+      ]
         .filter((x): x is MorningPage => !!x)
         .map((x) => [briefKey(x.domain, x.seen_date), x])
     )
@@ -199,6 +204,8 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
   const [tab, setTab] = useState<Tab>(p.startTab ?? 'cover');
   /** The reader is moving down in a text: the menu gives its room to the text. */
   const [slim, setSlim] = useState(false);
+  /** The brief whose video is playing at the top of its page: the top stays away from it. */
+  const [docked, setDocked] = useState<string | null>(null);
   // the edition opens at the field it was asked for, or the first field not read yet
   const [at, setAt] = useState(() => {
     const asked = open.findIndex((f) => f.cell === p.startCell);
@@ -297,7 +304,8 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
         if (!page) return;
         for (const v of page.videos) new Image().src = thumbUrl(v.video_id, 'mqdefault');
         const first = page.videos[0];
-        if (k === 0 && first) {
+        // the page on screen and the one a move sideways brings: sharp before it is looked at
+        if (k <= 1 && first) {
           const w = Math.min(window.innerWidth, 430);
           const want = thumbTier(w, window.devicePixelRatio || 1, savesData());
           if (want !== 'mqdefault') loadThumb(first.video_id, want, () => undefined, {});
@@ -639,25 +647,31 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
         day: p.today,
       });
     };
+  const onKey = open[at] ? briefKey(open[at]!.cell, open[at]!.date!) : null;
+  const topSlim = tab === 'cover' && (slim || (docked !== null && docked === onKey));
   return (
     <div className="ed" lang="ko" data-testid="ed-root">
       <main id="main-content" className="ed-frame" ref={setFrame}>
         <div className="ed-tab" data-today="" hidden={tab !== 'cover'} data-testid="ed-tab-cover">
-          <TopBar
-            today={p.today}
-            persona={persona}
-            wait={!!p.personaWait}
-            dark={dark}
-            onViews={openPeople}
-          />
-          {open.length > 0 ? (
-            <FieldTabs
-              fields={open}
-              at={at}
-              read={open.map(readNow)}
-              onGo={(i) => go(i, 'turn', true)}
+          {/* the top lies over the pages: it gives its room to the text as the menu does, and no
+              page changes its size when it goes or comes back */}
+          <div className="ed-top" data-slim={topSlim ? '' : undefined} data-testid="ed-top">
+            <TopBar
+              today={p.today}
+              persona={persona}
+              wait={!!p.personaWait}
+              dark={dark}
+              onViews={openPeople}
             />
-          ) : null}
+            {open.length > 0 ? (
+              <FieldTabs
+                fields={open}
+                at={at}
+                read={open.map(readNow)}
+                onGo={(i) => go(i, 'turn', true)}
+              />
+            ) : null}
+          </div>
           {open.length === 0 ? (
             <div className="ed-wait">아직 준비된 브리프가 없습니다</div>
           ) : (
@@ -703,6 +717,7 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                       onMove={(to) => {
                         if (i === atRef.current) setSlim(to === 'down');
                       }}
+                      onDock={(on) => setDocked((was) => (on ? key : was === key ? null : was))}
                       kept={keptOf.get(key)}
                       onKeep={keepIn(f, pages[key])}
                       onSay={setToast}

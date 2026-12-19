@@ -264,6 +264,40 @@ describe('today: one page per field', () => {
     expect(kinds('headline_select')).toHaveLength(1);
   });
 
+  it('the top gives its room to the text with the menu while the reader moves down, and comes back on a move up', async () => {
+    mount();
+    const art = within(await waitFor(() => coverOf('기술/개발'))).getByTestId('ed-article');
+    Object.defineProperty(art, 'scrollHeight', { configurable: true, value: 3000 });
+    Object.defineProperty(art, 'clientHeight', { configurable: true, value: 700 });
+    const top = screen.getByTestId('ed-top');
+    const menu = screen.getByTestId('ed-chrome');
+    expect(top.hasAttribute('data-slim')).toBe(false);
+    for (const y of [200, 400]) {
+      art.scrollTop = y;
+      fireEvent.scroll(art);
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    await waitFor(() => expect(top.hasAttribute('data-slim')).toBe(true));
+    expect(menu.hasAttribute('data-slim')).toBe(true);
+    // the logo row and the row of fields are in the part that goes
+    expect(within(top).getByTestId('ed-topbar')).toBeTruthy();
+    expect(within(top).getByTestId('ed-ftabs')).toBeTruthy();
+    art.scrollTop = 300;
+    fireEvent.scroll(art);
+    await waitFor(() => expect(top.hasAttribute('data-slim')).toBe(false));
+    expect(menu.hasAttribute('data-slim')).toBe(false);
+  });
+
+  it('briefs read before the screen was drawn are there at the first paint', async () => {
+    const cache = createBriefCache(() => Promise.resolve(HEALTH));
+    await cache.load(HEALTH.domain, HEALTH.seen_date);
+    mount({ app: { cache } });
+    // no wait: both pages have their headline in the first render
+    expect(within(coverOf('건강/피트니스')).getByTestId('ed-headline').textContent).toBe(
+      HEALTH.headline
+    );
+  });
+
   it('one row names the fields with a brief, marks the one on screen and goes to any of them', async () => {
     mount();
     await waitFor(() => expect(covers()).toHaveLength(2));

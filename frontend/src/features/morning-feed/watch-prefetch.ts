@@ -5,6 +5,7 @@ import {
   type FeedHistoryItem,
   type MorningHomePages,
 } from '@/features/morning-cards/api';
+import { startEdition } from '@/features/edition/edition-start';
 
 /*
  * The watch screen's first two reads (today's state, 이전 주제), started together with the flag
@@ -39,6 +40,8 @@ async function readStart(): Promise<WatchStart> {
     pages = await readHomePages();
   }
   if (pages && pages.experiment === false && pages.cells && pages.cells.length > 0) {
+    // the day's other briefs and the first stills are read while the screen's code arrives
+    startEdition(pages);
     return [null, [], pages];
   }
   const [today, history] = await Promise.all([
@@ -65,4 +68,29 @@ export function takeWatchStart(): Promise<WatchStart> {
   const p = pending;
   pending = null;
   return p ?? readStart();
+}
+
+/** The reader's address without a test screen or the swipe deck. */
+const READER_PATH = '/morning-cards';
+const NOT_READER = /[?&](fixture=1|view=deck)(&|$)/;
+/** Where the sign-in is kept between visits (supabase-js). */
+const SESSION_KEY = /^sb-.+-auth-token$/;
+
+/**
+ * Called when the app's code starts: for a signed-in reader on the reader's address the first
+ * reads go out at once, not after the sign-in check, the route and the flag check are drawn
+ * (measured 2026-12-20 on a 4x slower CPU and 4G: 0.5 s later). Signed out: nothing is asked.
+ */
+export function startReaderEarly(
+  loc: Pick<Location, 'pathname' | 'search'> = window.location
+): boolean {
+  if (loc.pathname !== READER_PATH || NOT_READER.test(loc.search)) return false;
+  try {
+    const keys = Object.keys(window.localStorage);
+    if (!keys.some((k) => SESSION_KEY.test(k))) return false;
+  } catch {
+    return false;
+  }
+  prefetchWatchStart();
+  return true;
 }

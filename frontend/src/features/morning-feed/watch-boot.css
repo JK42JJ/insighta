@@ -17,6 +17,20 @@
   background: var(--boot-paper);
   font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', Arial, sans-serif;
 }
+/* before the reader's own screens (index.html marks the address): their paper, light or dark by
+   the device's setting, so the colour does not change when they are drawn */
+html.ed-route .mf-boot {
+  --boot-paper: #f6f4ef;
+}
+@media (prefers-color-scheme: dark) {
+  html.ed-route .mf-boot {
+    --boot-paper: #17181b;
+    --boot-navy: #d8d5cd;
+    --boot-steel: #93a8d6;
+    --boot-line: #2a2c31;
+    --boot-skel: #26282c;
+  }
+}
 @keyframes mf-boot-slide {
   from {
     transform: translateX(-100%);

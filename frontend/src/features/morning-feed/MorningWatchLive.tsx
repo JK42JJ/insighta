@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  fetchMorningPage,
   fetchMorningPageCards,
   fetchMorningPagesHome,
   postFeedJudgment,
@@ -20,6 +19,8 @@ import { useLandingArrival } from '@/features/landing-intro';
 import { toFeedCard } from '@/features/morning-feed/feed-format';
 import { keepTrying, TELL_AFTER_TRIES } from '@/features/morning-feed/first-load';
 import { takeWatchStart } from '@/features/morning-feed/watch-prefetch';
+import { atMost, readEdition, STILL_WAIT_MS, takeEdition } from '@/features/edition/edition-start';
+import type { BriefCache } from '@/features/morning-feed/brief-cache';
 import { isClassicView } from '@/features/morning-feed/morning-view';
 import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 import { WatchHomeEmpty } from '@/features/morning-feed/WatchHome';
@@ -291,7 +292,16 @@ function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }):
     cell: string | null;
     tab: EditionTab;
     seed: MorningPage[];
-  }>({ home: pages, gen: 0, cell: null, tab: 'cover', seed: [] });
+    /** The briefs of this home, read (or being read) before the app is drawn with it. */
+    cache?: BriefCache;
+  }>(() => ({
+    home: pages,
+    gen: 0,
+    cell: null,
+    tab: 'cover',
+    seed: [],
+    cache: takeEdition(pages),
+  }));
   const where = useRef<EditionWhere>({ cell: null, tab: 'cover' });
   const again = useCallback(async (): Promise<void> => {
     const home = await fetchMorningPagesHome().catch((): null => null);
@@ -300,12 +310,14 @@ function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }):
       window.location.assign(WATCH_RETURN_PATH);
       return new Promise<void>(() => undefined);
     }
+    // the briefs of the new home are read together; the app is drawn again when the brief the
+    // reader lands on and its first still are here, so no frame is drawn empty
+    const { cache, ready } = readEdition(home, where.current.cell);
     const on = home.others.find((o) => o.domain === where.current.cell);
-    const page = on
-      ? await fetchMorningPage(on.domain, on.seen_date).catch((): null => null)
-      : null;
+    if (on) await cache.load(on.domain, on.seen_date).catch((): null => null);
+    await atMost(ready, STILL_WAIT_MS);
     clearPlaces();
-    setView((v) => ({ home, gen: v.gen + 1, ...where.current, seed: page ? [page] : [] }));
+    setView((v) => ({ home, gen: v.gen + 1, ...where.current, seed: [], cache }));
   }, []);
   const { view: persona, settled } = useBriefPersonaState(again);
   const [now] = useState(() => new Date());
@@ -326,6 +338,7 @@ function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }):
       personaWait={!settled}
       startCell={view.cell}
       seed={view.seed}
+      cache={view.cache}
       arrived={view.gen > 0 ? personaArrived(label) : undefined}
       startTab={view.tab}
       onWhere={(w) => {

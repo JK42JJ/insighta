@@ -7,6 +7,7 @@ import { returnPathOf } from '@/features/morning-feed/brief-address';
 import { isDeckView } from '@/features/morning-feed/morning-view';
 import { parseFixtureScreen } from '@/features/morning-feed/fixture-screen';
 import { WatchBoot } from '@/features/morning-feed/WatchBoot';
+import { startReaderEarly } from '@/features/morning-feed/watch-prefetch';
 
 import { AUTH_RETURN_KEY } from './mobile-auth-return';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -14,6 +15,11 @@ import { ProtectedRoute } from './ProtectedRoute';
 const MorningFeedRoute = lazyScreen(() =>
   import('@/features/morning-feed/MorningFeedRoute').then((m) => ({ default: m.MorningFeedRoute }))
 );
+// a signed-in reader: the first reads and the screens' code start with the app's code
+if (typeof window !== 'undefined' && startReaderEarly()) {
+  void import('@/features/morning-feed/MorningFeedRoute').catch(() => undefined);
+  void import('@/features/morning-feed/MorningWatchLive').catch(() => undefined);
+}
 const MorningWatchFixture = lazyScreen(() =>
   import('@/features/morning-feed/MorningWatchFixture').then((m) => ({
     default: m.MorningWatchFixture,

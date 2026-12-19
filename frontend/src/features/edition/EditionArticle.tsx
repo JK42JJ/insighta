@@ -100,6 +100,8 @@ export interface EditionArticleProps {
   onBegin?: () => void;
   /** The reader is moving down or up in the text, or is at its top or end. */
   onMove?: (to: 'down' | 'up' | 'rest') => void;
+  /** A video starts or stops playing at the top of the page. */
+  onDock?: (on: boolean) => void;
   /**
    * Today, as the page's top already writes it: the brief's day is written only when it is another
    * day (a date is not written twice on one screen). Absent = the brief's day is always written.
@@ -130,6 +132,21 @@ const BEGIN_PX = 48;
 const MOVE_PX = 12;
 /** The stills drawn at the top of a brief, at most: one large and two beside it. */
 const HERO_STILLS = 3;
+
+/** Marks each still of a frame as it loads, so it comes in softly (edition.css .ed-hero img). */
+function stillsIn(el: HTMLElement | null): void {
+  if (!el) return;
+  const mark = (img: EventTarget | null): void => {
+    if (img instanceof HTMLImageElement) img.dataset.in = '';
+  };
+  // a still already read (edition-start) is there at the first paint
+  el.querySelectorAll('img').forEach((img) => {
+    if (img.complete && img.naturalWidth > 0) mark(img);
+  });
+  // load does not bubble: it is caught on its way down; a still that cannot be read shows too
+  el.addEventListener('load', (e) => mark(e.target), true);
+  el.addEventListener('error', (e) => mark(e.target), true);
+}
 /** Headlines longer than this (spaces left out) are set one size smaller. */
 const LONG_HEADLINE = 30;
 /** The face of the person who follows the last field (px). */
@@ -231,6 +248,15 @@ export function EditionArticle(p: EditionArticleProps): JSX.Element {
   onBeginRef.current = p.onBegin;
   const onMoveRef = useRef(p.onMove);
   onMoveRef.current = p.onMove;
+  const onDockRef = useRef(p.onDock);
+  onDockRef.current = p.onDock;
+  const isDocked = target !== null;
+  useEffect(() => {
+    onDockRef.current?.(isDocked);
+    return () => {
+      if (isDocked) onDockRef.current?.(false);
+    };
+  }, [isDocked]);
   const begun = useRef(false);
 
   // a brief left part-way in this visit opens where it was left
@@ -698,6 +724,7 @@ const ArticleBody = memo(function ArticleBody(p: BodyProps): JSX.Element {
           data-n={Math.min(HERO_STILLS, p.rows.length)}
           aria-label={'근거 영상 ' + p.rows.length + '편 보기'}
           data-testid="ed-art-hint"
+          ref={stillsIn}
           onClick={p.onSources}
         >
           {/* the stills of the videos the brief was made from; each frame has its size at once */}

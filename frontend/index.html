@@ -91,6 +91,21 @@
         0%, 100% { opacity: 0.25; transform: scaleX(0.4); }
         50%      { opacity: 1;    transform: scaleX(1); }
       }
+      /* The reader's address (/morning-cards): the boot is drawn in the reader's own colours by
+         the device's light or dark setting, so the screen does not change colour twice while it
+         starts (measured 2026-12-20: dark, then white, then the reader's paper). */
+      html.ed-route #boot-shell,
+      html.ed-route #root:empty { background: #f6f4ef; }
+      html.ed-route .boot-shell-brand { color: #1f2329; }
+      html.ed-route .boot-shell-brand .bsd { fill: #4d68a8; }
+      html.ed-route .boot-shell-pulse { background: #cfcabf; }
+      @media (prefers-color-scheme: dark) {
+        html.ed-route #boot-shell,
+        html.ed-route #root:empty { background: #17181b; }
+        html.ed-route .boot-shell-brand { color: #e8e6e1; }
+        html.ed-route .boot-shell-brand .bsd { fill: #93a8d6; }
+        html.ed-route .boot-shell-pulse { background: #3a3d43; }
+      }
       /* Hide the shell as soon as React renders anything into #root.
          Chrome 105+, Safari 15.4+, Firefox 121+. JS fallback below. */
       body:has(#root:not(:empty)) #boot-shell {
@@ -101,6 +116,11 @@
       try {
         if (localStorage.getItem('theme') !== 'light') {
           document.documentElement.classList.add('dark');
+        }
+      } catch(e) {}
+      try {
+        if (location.pathname === '/morning-cards' && !/[?&]view=(classic|deck)(&|$)/.test(location.search)) {
+          document.documentElement.classList.add('ed-route');
         }
       } catch(e) {}
     </script>

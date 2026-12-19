@@ -40,6 +40,11 @@ const FIRST_H = 844;
 const BOOT_WORD_PX = 30;
 const pageStart = typeof performance !== 'undefined' ? performance.now() : 0;
 
+/** index.html marks the reader's address on the document. */
+function beforeReader(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains('ed-route');
+}
+
 export function WatchBoot({
   fixed,
   safe,
@@ -55,7 +60,10 @@ export function WatchBoot({
   // env(safe-area-inset-*) is 0 until the viewport covers the screen (same as the watch screen)
   useViewportFitCover();
   const [timed, setStage] = useState<BootStage>(() => bootStage(performance.now() - pageStart));
-  const stage = fixed ?? (logoOnly && timed === 'skeleton' ? 'line' : timed);
+  // before the reader's own screens the skeleton of the earlier home is not drawn: it is not the
+  // shape of what comes next
+  const plain = logoOnly || (fixed === undefined && beforeReader());
+  const stage = fixed ?? (plain && timed === 'skeleton' ? 'line' : timed);
   const skel = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState<HomeV12Dims>(() =>
     homeV12Dims(FIRST_W, FIRST_H, { top: 0, bottom: HOME_PAD_BOTTOM })
