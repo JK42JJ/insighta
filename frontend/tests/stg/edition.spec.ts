@@ -112,7 +112,10 @@ test('edition: a participant reads a field, goes on to the next, plays a source,
       .map((x) => parseFloat(getComputedStyle(x).fontSize))
   );
   expect(Math.max(...sizes)).toBe(headlinePx);
-  expect((await first.getByTestId('ed-headline').boundingBox())!.y).toBeLessThan(844 * 0.25);
+  // the stills of the brief are above it, and it starts in the upper half
+  const headTop = (await first.getByTestId('ed-headline').boundingBox())!.y;
+  expect(headTop).toBeLessThan(844 * 0.5);
+  expect((await first.getByTestId('ed-art-hint').boundingBox())!.y).toBeLessThan(headTop);
   // no band of the first screen taller than 15 % is empty above the bar
   const blank = await first.evaluate((el, top) => {
     const rows = new Uint8Array(Math.round(top));

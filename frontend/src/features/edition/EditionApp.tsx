@@ -74,6 +74,8 @@ export interface EditionAppProps {
   today: string;
   account: { name: string; email: string; onLogout: () => void; extra?: ReactNode };
   persona?: BriefPersonaView;
+  /** The personas are still being asked for: their room is held, so nothing moves when they come. */
+  personaWait?: boolean;
   /** For tests: the briefs' reads. */
   cache?: BriefCache;
   /** The field to open at: after a persona change the reader stays on the field. */
@@ -639,7 +641,12 @@ export function EditionApp(p: EditionAppProps): JSX.Element {
                       mode="page"
                       active={i === at && tab === 'cover' && pushed === null}
                       top={
-                        <PageTop today={p.today} persona={p.persona} onAddPersona={addPersona} />
+                        <PageTop
+                          today={p.today}
+                          persona={p.persona}
+                          wait={!!p.personaWait}
+                          onAddPersona={addPersona}
+                        />
                       }
                       views={<OtherViews persona={p.persona} />}
                       field={f}

@@ -137,13 +137,24 @@ const reloadWatch = (): void => window.location.assign(WATCH_RETURN_PATH);
  * not offered, or when it could not be read (the sheet then has no such section).
  */
 export function useBriefPersona(
+  reload: () => void | Promise<void> = reloadWatch
+): BriefPersonaView | undefined {
+  return useBriefPersonaState(reload).view;
+}
+
+/**
+ * The same, with whether the first answer is in: a screen that draws the personas in its flow
+ * holds their room until then, so nothing moves when they arrive (the edition app, 2026-12-19).
+ */
+export function useBriefPersonaState(
   /**
    * What reads the briefs again after a change. The default loads the watch screen again. One
    * that answers with a promise keeps the app: when it is done the personas are read again and
-   * the setting takes the next change (the edition app, 2026-12-19).
+   * the setting takes the next change.
    */
   reload: () => void | Promise<void> = reloadWatch
-): BriefPersonaView | undefined {
+): { view: BriefPersonaView | undefined; settled: boolean } {
+  const [settled, setSettled] = useState(false);
   const [value, setValue] = useState<BriefPersona | null>(null);
   const [options, setOptions] = useState<ReadonlyArray<BriefPersonaOption>>(
     BRIEF_PERSONA_COPY.options
@@ -163,12 +174,12 @@ export function useBriefPersona(
       .catch(() => undefined);
   useEffect(() => {
     on.current = true;
-    void read();
+    void read().then(() => on.current && setSettled(true));
     return () => {
       on.current = false;
     };
   }, []);
-  if (value === null) return undefined;
+  if (value === null) return { view: undefined, settled };
   const begin = (): boolean => {
     if (busyRef.current) return false;
     busyRef.current = true;
@@ -194,7 +205,7 @@ export function useBriefPersona(
       await postUsageEvent({ kind: 'persona_change', value: saved.persona });
       await again();
     });
-  return {
+  const view: BriefPersonaView = {
     value,
     options,
     busy,
@@ -242,4 +253,5 @@ export function useBriefPersona(
         }
       : undefined,
   };
+  return { view, settled };
 }

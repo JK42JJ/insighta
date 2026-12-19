@@ -24,6 +24,7 @@ import {
   BRIEF_PERSONA_COPY,
   briefPersonaOptions,
   useBriefPersona,
+  useBriefPersonaState,
   userPersonaSources,
   type BriefPersonaResult,
 } from '@/features/morning-feed/brief-persona';
@@ -384,5 +385,23 @@ describe('brief persona: a change that keeps the app', () => {
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     expect(hook.result.current?.busy).toBe(true);
     expect(fetchPersona).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('brief persona: whether the first answer is in', () => {
+  it('is not settled while asking and settled after, offered or not', async () => {
+    let give: (v: unknown) => void = () => undefined;
+    fetchPersona.mockReturnValue(new Promise((r) => (give = r)));
+    const hook = renderHook(() => useBriefPersonaState(() => undefined));
+    expect(hook.result.current).toEqual({ view: undefined, settled: false });
+    await act(async () => give({ persona: 'general', offered: false }));
+    await waitFor(() => expect(hook.result.current.settled).toBe(true));
+    expect(hook.result.current.view).toBeUndefined();
+  });
+
+  it('a failed read settles too', async () => {
+    fetchPersona.mockRejectedValue(new Error('offline'));
+    const hook = renderHook(() => useBriefPersonaState(() => undefined));
+    await waitFor(() => expect(hook.result.current.settled).toBe(true));
   });
 });

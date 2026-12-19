@@ -109,6 +109,8 @@ export function ViewChips(p: {
 export function PageTop(p: {
   today: string;
   persona: BriefPersonaView | undefined;
+  /** The personas are still being asked for: the row's room is held. */
+  wait?: boolean;
   onAddPersona: () => void;
 }): JSX.Element {
   return (
@@ -120,7 +122,11 @@ export function PageTop(p: {
         </span>
         <span className="ed-head-meta">{shortDate(p.today)}</span>
       </div>
-      <ViewChips persona={p.persona} onAdd={p.onAddPersona} id="ed-view-" />
+      {!p.persona && p.wait ? (
+        <div className="ed-views" data-wait="" aria-hidden="true" data-testid="ed-views-wait" />
+      ) : (
+        <ViewChips persona={p.persona} onAdd={p.onAddPersona} id="ed-view-" />
+      )}
     </div>
   );
 }

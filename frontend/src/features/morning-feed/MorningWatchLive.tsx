@@ -25,7 +25,7 @@ import { WatchBoot } from '@/features/morning-feed/WatchBoot';
 import { WatchHomeEmpty } from '@/features/morning-feed/WatchHome';
 import { TestClockControls } from '@/features/morning-feed/TestClockControls';
 import { useTestClock } from '@/features/morning-feed/use-test-clock';
-import { useBriefPersona } from '@/features/morning-feed/brief-persona';
+import { useBriefPersona, useBriefPersonaState } from '@/features/morning-feed/brief-persona';
 import { motionStyleVars } from '@/features/morning-feed/motion-tokens';
 import { usePressFeedback } from '@/features/morning-feed/use-press';
 import { useAppShell } from '@/features/morning-feed/use-app-shell';
@@ -307,7 +307,7 @@ function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }):
     clearPlaces();
     setView((v) => ({ home, gen: v.gen + 1, ...where.current, seed: page ? [page] : [] }));
   }, []);
-  const persona = useBriefPersona(again);
+  const { view: persona, settled } = useBriefPersonaState(again);
   const [now] = useState(() => new Date());
   const label = persona?.options.find((o) => o.value === persona.value)?.label ?? '';
   return (
@@ -323,6 +323,7 @@ function EditionLive({ pages, day }: { pages: MorningHomePages; day?: string }):
         extra: clock ? <TestClockControls clock={clock} /> : undefined,
       }}
       persona={persona}
+      personaWait={!settled}
       startCell={view.cell}
       seed={view.seed}
       arrived={view.gen > 0 ? personaArrived(label) : undefined}

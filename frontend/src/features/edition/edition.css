@@ -330,6 +330,10 @@ button.ed-head-meta {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
+/* the row's room while the personas are on their way (a chip's height) */
+.ed-views[data-wait] {
+  height: 44px;
+}
 .ed-views::-webkit-scrollbar {
   display: none;
 }

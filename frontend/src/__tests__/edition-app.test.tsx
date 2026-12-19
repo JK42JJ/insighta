@@ -949,3 +949,16 @@ describe('a persona of the reader, made by the reader', () => {
     expect(within(me).queryByTestId('ed-persona-add')).toBeNull();
   });
 });
+
+describe('the personas arrive after the pages', () => {
+  it('their row keeps its room while they are asked for, and none is kept when there are none', async () => {
+    const { rerender, unmount } = mount({ app: { personaWait: true } });
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    expect(within(coverOf('기술/개발')).getByTestId('ed-views-wait')).toBeTruthy();
+    void rerender;
+    unmount();
+    mount({ app: { personaWait: false } });
+    await waitFor(() => expect(covers()).toHaveLength(2));
+    expect(screen.queryByTestId('ed-views-wait')).toBeNull();
+  });
+});
