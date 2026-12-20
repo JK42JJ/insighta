@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 
 /** The code of the reader's screens (/morning-cards, signed in), asked for by a route's own import. */
+/** The faces of the personas every server may have (edition-model PERSONA_FACES, first four). */
+const READER_FACES = /^assets\/(general|independent|company|agentic)-[\w-]+\.webp$/;
 const READER_CHUNKS = /^assets\/(MorningFeedRoute|MorningWatchLive|EditionApp)-[\w-]+\.(js|css)$/;
 
 /**
@@ -36,7 +38,15 @@ function readerChunks(): Plugin {
         };
         for (const f of Object.keys(bundle)) if (READER_CHUNKS.test(f)) add(f);
         const files = [...want].map((f) => '/' + f).sort();
-        return html.replace('/*__READER_CHUNKS__*/[]', JSON.stringify(files));
+        // the faces of the personas every reader is offered: asked for with the page, so the
+        // one in the top row and the ones in the list are here when they are first drawn
+        const faces = Object.keys(bundle)
+          .filter((f) => READER_FACES.test(f))
+          .map((f) => '/' + f)
+          .sort();
+        return html
+          .replace('/*__READER_CHUNKS__*/[]', JSON.stringify(files))
+          .replace('/*__READER_FACES__*/[]', JSON.stringify(faces));
       },
     },
   };

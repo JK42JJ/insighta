@@ -465,7 +465,7 @@ export function linesText(lines: readonly SavedLine[]): string {
 export const tintOf = (no: string): CSSProperties =>
   ({ '--ed-tint': 'var(--ed-f' + Number(no) + ')' }) as CSSProperties;
 
-/* ---- a persona as a person: one of the drawn faces (public/edition-faces) ---- */
+/* ---- a persona as a person: one of the drawn faces (./faces) ---- */
 
 /** The faces there are, by file name. The first four are the personas every server may have. */
 export const PERSONA_FACES = [

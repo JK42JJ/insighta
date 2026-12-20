@@ -44,6 +44,16 @@
             l.href = href;
             document.head.appendChild(l);
           });
+          // the persona faces are small (about 10 KB each) and wait behind the app's code
+          var faces = /*__READER_FACES__*/[];
+          faces.forEach(function (href) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.setAttribute('fetchpriority', 'low');
+            l.href = href;
+            document.head.appendChild(l);
+          });
           // only the stills of the brief the home opens with: the others would take the line
           // from the app's code (measured: 24 stills asked here made that code 1 s later)
           var still = function (page) {
