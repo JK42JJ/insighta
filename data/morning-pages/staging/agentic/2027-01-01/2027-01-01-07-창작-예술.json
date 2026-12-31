@@ -1,0 +1,152 @@
+{
+  "domain": "창작/예술",
+  "seen_date": "2027-01-01",
+  "headline": "프롬프트 캐시 수명과 OTel 표준이 에이전트 비용·가시성을 가른다",
+  "core": [
+    {
+      "text": "에이전트가 프로덕션으로 가면 비용과 가시성은 모델 선택만큼 큰 변수가 된다 — CNCF 연사들은 같은 OpenTelemetry를 써도 라이브러리마다 스팬 이름과 토큰 집계가 달라 청구서와 어긋난다는 문제를 GenAI 시맨틱 컨벤션으로 풀고 있다고 말한다.",
+      "sources": [
+        {
+          "video_id": "pDQ20aRgweI",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "비용의 큰 축은 캐시와 라우팅이다 — OpenRouter의 Alex Atallah는 캐시 히트가 있는 요청을 같은 모델·제공자에 고정하는 라우팅을 설명하고, Strong Compute는 시맨틱 캐시·라우터·컨텍스트 축소로 한 챗봇의 월 LLM 비용을 6주 만에 75% 줄인 사례를 소개한다.",
+      "sources": [
+        {
+          "video_id": "6UJPFP09lro",
+          "t": 0
+        },
+        {
+          "video_id": "TbbQmmhJkzI",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Baseten의 Philip Kiely는 코딩 에이전트에서 KV 캐시를 고려한 라우팅과 서브에이전트 세션 어피니티, 압축 시점의 비용 계산을 다루며, agentgateway 6.6은 요청의 길이·코드 포함 여부·잔여 예산으로 모델을 고르는 callout 라우팅과 장애 시 폴백을 보여준다.",
+      "sources": [
+        {
+          "video_id": "u-Gy1PQ4dYw",
+          "t": 0
+        },
+        {
+          "video_id": "xX-oyvTfs68",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "게이트웨이 캐시 자체도 인프라가 됐다 — SREday 발표는 요청 대부분을 게이트웨이의 보안 컨텍스트 캐시에서 처리하는 구조를 다룬다.",
+      "sources": [
+        {
+          "video_id": "w5SNourgqzM",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "관측성은 트레이스에서 비용을 읽는 일이다 — software-engineer-blog는 모든 요청이 200을 반환하는데도 하루 비용이 늘어날 때 스팬별로 어느 단계가 돈을 쓰는지 추적하는 법을 다룬다.",
+      "sources": [
+        {
+          "video_id": "XVNfZrWynlg",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "AWS는 에이전트 실행마다 지연·토큰·평가 결과를 보여주는 관리형 오픈소스 관측 스택과, OpenTelemetry 추적을 ClickHouse에 저장하고 온라인 평가로 보강하는 Langfuse 구성을 소개한다.",
+      "sources": [
+        {
+          "video_id": "jPvv6vevzLI",
+          "t": 0
+        },
+        {
+          "video_id": "gS8HvwwMpWQ",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Zalando의 사례는 조직 차원의 운영을 보여준다 — 프롬프트 캐시를 쓰지 않는 호출에 경고하는 비용 프록시를 만들고, 저위험 PR에서 20~40% 리드타임 단축을 관찰했다.",
+      "sources": [
+        {
+          "video_id": "niMX5QHChlA",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "pDQ20aRgweI",
+      "title": "The Race to Standardize AI Observability - Liudmila Molkova, Google & Trask Stalnaker, Microsoft",
+      "channel": "CNCF [Cloud Native Computing Foundation]",
+      "useful_for": "OTel GenAI 시맨틱 컨벤션으로 라이브러리별 스팬 이름·토큰 집계 불일치 해결."
+    },
+    {
+      "video_id": "u-Gy1PQ4dYw",
+      "title": "Inference Engineering for Coding Agents — Philip Kiely, Baseten",
+      "channel": "AI Engineer",
+      "useful_for": "KV 인식 라우팅, 서브에이전트 세션 어피니티, 압축 시점의 비용 계산(Baseten)."
+    },
+    {
+      "video_id": "TbbQmmhJkzI",
+      "title": "EP45 | One Chatbot's AI Bill Fell 75% in Six Weeks - The Cost of Intelligence",
+      "channel": "Strong Compute",
+      "useful_for": "시맨틱 캐시·라우터·컨텍스트 축소로 월 LLM 비용을 6주 만에 75% 줄인 사례."
+    },
+    {
+      "video_id": "6UJPFP09lro",
+      "title": "Fireside Chat With Alex Atallah, OpenRouter",
+      "channel": "LangChain",
+      "useful_for": "캐시 히트가 있는 요청을 같은 모델·제공자로 고정하는 캐시 인식 라우팅(OpenRouter)."
+    },
+    {
+      "video_id": "jPvv6vevzLI",
+      "title": "Build a fully managed open source observability stack on AWS",
+      "channel": "AWS Events",
+      "useful_for": "에이전트 실행별 지연·토큰·평가 결과를 추적하는 관리형 오픈소스 관측 스택."
+    },
+    {
+      "video_id": "gS8HvwwMpWQ",
+      "title": "Your Agent Worked in the Demo. Now What? Observability with Langfuse",
+      "channel": "AWS Partner Network",
+      "useful_for": "OpenTelemetry 추적을 ClickHouse에 저장하고 온라인 평가로 보강하는 Langfuse 구성."
+    },
+    {
+      "video_id": "XVNfZrWynlg",
+      "title": "LLM Tracing: Every Request Returned 200. So Which Step Spends the Money?",
+      "channel": "software-engineer-blog",
+      "useful_for": "모든 요청이 200인데 비용이 늘 때 스팬별로 어느 단계가 돈을 쓰는지 추적하는 법."
+    },
+    {
+      "video_id": "w5SNourgqzM",
+      "title": "Secure Context Cache for Reliable AI Agents | Krishna Reddy | SREday Dallas 2026 Q4",
+      "channel": "SREday",
+      "useful_for": "요청 대부분을 게이트웨이의 보안 컨텍스트 캐시에서 처리하는 구조."
+    },
+    {
+      "video_id": "xX-oyvTfs68",
+      "title": "agentgateway 6.6: Callout routing (let your code pick the model)",
+      "channel": "Sebastian Maniak",
+      "useful_for": "요청별 커스텀 서비스가 모델을 고르는 callout 라우팅과 실패 시 폴백."
+    },
+    {
+      "video_id": "niMX5QHChlA",
+      "title": "Scaling Agentic Engineering at Zalando | Bartosz Ocytko",
+      "channel": "AI Native Dev",
+      "useful_for": "프롬프트 캐시 미사용을 경고하는 비용 프록시와 저위험 PR 20~40% 리드타임 단축."
+    }
+  ]
+}
