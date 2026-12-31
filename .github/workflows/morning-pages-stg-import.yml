@@ -1,0 +1,106 @@
+name: Morning pages staging import
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Brief date (YYYY-MM-DD): selects <pages_dir>/<date>-*.json'
+        required: true
+        default: '2026-12-31'
+        type: string
+      user_id:
+        description: 'Owner uuid (staging morningCards.personaOwners.agentic)'
+        required: true
+        default: '3d3d5754-d677-5f32-b374-bc05497f6539'
+        type: string
+      pages_dir:
+        description: 'Repo directory holding the 8 page JSON files'
+        required: true
+        default: 'data/morning-pages/staging/agentic/2026-12-31'
+        type: string
+      write:
+        description: 'Write to staging (false = preview only, nothing is written)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: morning-pages-stg-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import morning pages (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+
+      - name: Check the staging secrets are configured
+        env:
+          HAS_STG_DIRECT_URL: ${{ secrets.STG_DIRECT_URL != '' }}
+          HAS_STG_PROJECT_REF: ${{ vars.STG_PROJECT_REF != '' }}
+        run: |
+          fail=0
+          if [ "$HAS_STG_DIRECT_URL" != "true" ]; then
+            echo "::error::secret STG_DIRECT_URL is not configured on this repository"
+            fail=1
+          fi
+          if [ "$HAS_STG_PROJECT_REF" != "true" ]; then
+            echo "::error::variable STG_PROJECT_REF is not configured on this repository"
+            fail=1
+          fi
+          exit $fail
+
+      - name: Check import-page.ts accepts --user-id (PR #1817)
+        run: |
+          if ! grep -q -- '--user-id' scripts/morning-pages/import-page.ts; then
+            echo "::error::scripts/morning-pages/import-page.ts has no --user-id option yet. Merge PR #1817 (feat/morning-pages-import-user-id) into this branch first."
+            exit 1
+          fi
+
+      - name: Import the 8 page files (${{ inputs.write && 'write' || 'preview' }})
+        env:
+          STG_DIRECT_URL: ${{ secrets.STG_DIRECT_URL }}
+          STG_PROJECT_REF: ${{ vars.STG_PROJECT_REF }}
+          DATE: ${{ inputs.date }}
+          USER_ID: ${{ inputs.user_id }}
+          PAGES_DIR: ${{ inputs.pages_dir }}
+          WRITE: ${{ inputs.write }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::date must be YYYY-MM-DD, got: $DATE"
+            exit 1
+          fi
+          if ! [[ "$USER_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::user_id must be a uuid, got: $USER_ID"
+            exit 1
+          fi
+          shopt -s nullglob
+          files=("$PAGES_DIR/$DATE-"*.json)
+          if [ "${#files[@]}" -ne 8 ]; then
+            echo "::error::expected 8 page files matching $PAGES_DIR/$DATE-*.json, found ${#files[@]}"
+            exit 1
+          fi
+          args=(--user-id "$USER_ID")
+          if [ "$WRITE" = "true" ]; then
+            args+=(--write)
+          else
+            echo "preview mode: nothing will be written (re-run with write=true to apply)"
+          fi
+          for f in "${files[@]}"; do
+            echo "::group::$(basename "$f")"
+            npx tsx scripts/morning-pages/import-page.ts --file "$f" "${args[@]}"
+            echo "::endgroup::"
+          done
+          echo "import finished: ${#files[@]} page files, write=$WRITE, date=$DATE" >> "$GITHUB_STEP_SUMMARY"
