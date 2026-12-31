@@ -1,0 +1,146 @@
+{
+  "domain": "학습/교육",
+  "seen_date": "2027-01-01",
+  "headline": "MCP 위에 스킬과 CLI를 얹어 컨텍스트를 아끼는 툴 레이어",
+  "core": [
+    {
+      "text": "툴 레이어의 화두는 '무엇을 연결할까'에서 '컨텍스트를 얼마나 아낄까'로 이동했다 — bytehive.는 Vercel agent-browser가 접근성 트리와 짧은 참조로 페이지를 다루고, 스킬은 수십 토큰만 상주시키며 필요한 순간에만 본문을 읽는다고 정리한다.",
+      "sources": [
+        {
+          "video_id": "hslUiUWUivA",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "같은 흐름에서 Canonical Ubuntu의 hax는 코딩 에이전트를 유닉스 도구처럼 조합하고 MCP 도구 정의도 CLI 뒤에 두어 필요할 때만 컨텍스트에 올린다.",
+      "sources": [
+        {
+          "video_id": "4mS7UvCFc6c",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "스킬은 팀의 작업 규칙을 코드처럼 공유하는 수단으로 굳어졌다 — All Things Open은 SKILL.md의 이름·설명만 먼저 보이고 본문은 활성화될 때 읽히는 점진적 공개를 설명하며, AI Stack Engineer는 스킬이 지시하고 CLI가 스크린샷·판정 모델로 증거를 확인하게 해 '끝났다'는 보고를 검증한다.",
+      "sources": [
+        {
+          "video_id": "drNi63jxvfc",
+          "t": 0
+        },
+        {
+          "video_id": "bjRyZBd_DUo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "MCP 서버 구축은 이제 입문 실습이다 — aie works는 40여 줄 Python 서버를 ToolError 처리와 함께 로컬 모델·Claude Code에 붙이고, Neon Postgres는 OAuth·CIMD 클라이언트 등록·툴 애노테이션까지 갖춘 외부 공개용 서버를 만든다.",
+      "sources": [
+        {
+          "video_id": "tF_rY_cb7Bg",
+          "t": 0
+        },
+        {
+          "video_id": "xwgdvbpVMG8",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Vivek Naskar는 같은 서버를 VS Code·Grok Build·Claude에 붙이는 클라이언트별 설정 차이를 보여주고, Hitesh Choudhary는 Stagehand의 act·extract·observe로 브라우저 작업을 에이전트에 맡기는 법을 다룬다.",
+      "sources": [
+        {
+          "video_id": "ovLCh0_aw_Y",
+          "t": 0
+        },
+        {
+          "video_id": "_Exaxtb34Uc",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "다만 브라우저 자동화의 신뢰는 측정으로 확인해야 한다 — Gary Parker는 Playwright MCP로 20개 과제 150회를 돌려 오성공이 0건이었다고 보고했지만, Chrome for Developers는 WebMCP에도 악성 매니페스트·오염된 툴 출력 같은 인젝션 표면이 남아 결정론적 가드레일이 필요하다고 짚는다.",
+      "sources": [
+        {
+          "video_id": "9-efdN5_AHs",
+          "t": 0
+        },
+        {
+          "video_id": "2qkPF8EAMgo",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "2qkPF8EAMgo",
+      "title": "The agentic web: Securing WebMCP",
+      "channel": "Chrome for Developers",
+      "useful_for": "WebMCP 도구의 프롬프트 인젝션 위협 모델(악성 매니페스트·오염된 툴 출력)과 결정론적 가드레일."
+    },
+    {
+      "video_id": "hslUiUWUivA",
+      "title": "How to give your AI coding agent eyes: agent browser explained | Ep.2 | Ivan | bytehive.",
+      "channel": "bytehive. Academy",
+      "useful_for": "Vercel agent-browser CLI의 접근성 트리+스크린샷 방식, 100여 개 명령, MCP 대비 컨텍스트 절약."
+    },
+    {
+      "video_id": "drNi63jxvfc",
+      "title": "Agent skills explained: Why your AI agent still sucks",
+      "channel": "All Things Open",
+      "useful_for": "SKILL.md 오픈 표준과 점진적 공개로 팀의 작업 규칙을 에이전트에 코딩하는 법."
+    },
+    {
+      "video_id": "4mS7UvCFc6c",
+      "title": "hax: An AI coding agent as a lightweight Unix tool | Ubuntu Summit 26.10",
+      "channel": "Canonical Ubuntu",
+      "useful_for": "유닉스 도구처럼 조합하는 경량 코딩 에이전트 hax와 CLI 뒤에 숨긴 스킬·MCP 도구."
+    },
+    {
+      "video_id": "xwgdvbpVMG8",
+      "title": "Every App Needs an MCP Server: Here’s How to Build One",
+      "channel": "Neon Postgres",
+      "useful_for": "Neon Functions·Better Auth OAuth·CIMD 클라이언트 등록·툴 애노테이션까지 갖춘 공개용 MCP 서버 구축."
+    },
+    {
+      "video_id": "tF_rY_cb7Bg",
+      "title": "Build Your Own MCP Server in Python, Step by Step",
+      "channel": "aie works: AI How-To",
+      "useful_for": "40여 줄 MCP 서버를 테스트하고 ToolError로 다듬어 로컬 모델과 Claude Code에 연결."
+    },
+    {
+      "video_id": "_Exaxtb34Uc",
+      "title": "Stop Doing Boring Browser Work: Build a Browser Agent with Stagehand",
+      "channel": "Hitesh Choudhary",
+      "useful_for": "Stagehand의 act·extract·observe 액션으로 브라우저 작업을 에이전트에 맡기기."
+    },
+    {
+      "video_id": "9-efdN5_AHs",
+      "title": "Can You Trust a Playwright MCP Agent's 'Done'? 150 Runs",
+      "channel": "Gary Parker",
+      "useful_for": "Playwright MCP로 20개 과제 150회 실행: 오성공 0건, 실패 과제는 실패로 보고."
+    },
+    {
+      "video_id": "bjRyZBd_DUo",
+      "title": "OpenCode + 100x Engineer: Make Your AI Agent Prove Its Code Before It Says Done",
+      "channel": "AI Stack Engineer",
+      "useful_for": "스킬은 지시하고 CLI가 시간·스크린샷·판정 모델로 증거를 확인하게 하는 구조."
+    },
+    {
+      "video_id": "ovLCh0_aw_Y",
+      "title": "Use your MCP server in VS Code, Grok Build (Cursor) and Claude | MCP Made Simple Ep 5",
+      "channel": "Vivek Naskar",
+      "useful_for": "같은 MCP 서버를 VS Code·Grok Build·Claude에 붙이는 클라이언트별 설정 차이."
+    }
+  ]
+}
