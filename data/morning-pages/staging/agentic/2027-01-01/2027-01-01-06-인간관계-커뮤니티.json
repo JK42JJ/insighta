@@ -1,0 +1,140 @@
+{
+  "domain": "인간관계/커뮤니티",
+  "seen_date": "2027-01-01",
+  "headline": "하네스 어댑터와 서빙 엔진 튜닝이 오픈 모델의 격차를 줄인다",
+  "core": [
+    {
+      "text": "오픈 모델의 실전 성능은 모델 크기보다 어느 하네스에 얹었느냐에 좌우된다 — Hugging Face의 하네스 어댑터는 Pi 에이전트용 LoRA를 RL로 학습해 Qwen 3.8 27B를 Sweep Bench Pro 51개 과제에서 39%에서 약 65%(thinking off)로 올렸고, Terminal-Bench 68개에서도 16%p 더 풀면서 단계 수는 절반 이하로 줄였으며, 테스트 통과만 보상하면 생기는 보상 해킹을 막으려 Safe agent 같은 차단 장치를 붙였다.",
+      "sources": [
+        {
+          "video_id": "4NzM2hcWp1s",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "판다스 스튜디오의 H100 실측은 서빙 엔진 선택이 더 크게 작용함을 보여준다 — Qwen4 35B를 32명이 동시에 요청할 때 Ollama 기본 구성은 약 55초, 슬롯 8개도 28초였는데 vLLM은 3초, SGLang은 4초였고 vLLM 총처리량은 초당 약 2,800토큰으로 Ollama의 10~20배였다.",
+      "sources": [
+        {
+          "video_id": "JEIz2gqHqXc",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "구조적 차이는 PagedAttention·연속 배칭과 RadixAttention 같은 KV 캐시 재사용에서 나오며, Red Hat과 ngrok은 프리필·디코드 분리와 청크드 프리필 같은 최적화를 설명한다.",
+      "sources": [
+        {
+          "video_id": "HM2v47Ah0hs",
+          "t": 0
+        },
+        {
+          "video_id": "gBsK_nmchD8",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "모델 선택은 가격 대비 효율 싸움이다 — DeepSeek V4.1 Flash 1214는 763B·MIT로 공개돼 DGX Spark 4대에서 16개 에이전트까지 처리량을 측정했고, Fahd Mirza는 Qwen4 35B-A3B와의 실전 비교와 OpenCode 어댑터 실측(툴 호출 9→6회, 출력 토큰 2,700→1,000 미만)을, GoVenture는 과제당 약 27.7만 출력 토큰을 쓰는 Kimi K3.2 Flash의 과잉 사고를 짚는다.",
+      "sources": [
+        {
+          "video_id": "vg1mbIZEVz4",
+          "t": 0
+        },
+        {
+          "video_id": "uN3W1ZqXeq8",
+          "t": 0
+        },
+        {
+          "video_id": "8eU321Hfzqs",
+          "t": 0
+        },
+        {
+          "video_id": "Nq0A55HvhwY",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "파인튜닝은 RL 환경 설계로 옮겨갔다 — PyTorch Foundation 강연은 Kaggle 노트북을 검증 가능한 환경으로 바꾼 Small Data Ants와 여러 하네스에 걸친 학습을 다루고, Modal의 Filip Makraduli는 보상 정규화처럼 RL 파인튜닝의 실전 함정을 정리한다.",
+      "sources": [
+        {
+          "video_id": "Z1DgD8g_Gz0",
+          "t": 0
+        },
+        {
+          "video_id": "FS4326cQJiU",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "JEIz2gqHqXc",
+      "title": "오픈소스 LLM 서빙 성능 비교: 32명이 동시에 쓰면 Ollama · vLLM · SGLang은 얼마나 다를까",
+      "channel": "판다스 스튜디오",
+      "useful_for": "H100 한 장·Qwen4 35B·32명 동시 요청: Ollama 기본 55초·슬롯 8개 28초 vs SGLang 4초·vLLM 3초."
+    },
+    {
+      "video_id": "4NzM2hcWp1s",
+      "title": "Harness Adapters: Train Your Model for Any Coding Agent",
+      "channel": "Prompt Engineering",
+      "useful_for": "Pi용 하네스 LoRA로 Qwen 3.8 27B를 51개 과제에서 39%→약 65%, Terminal-Bench +16%p·단계 절반 이하."
+    },
+    {
+      "video_id": "uN3W1ZqXeq8",
+      "title": "Qwen4-35B-A3B vs DeepSeek-V4.1-Flash-1214: Hands-On Comparison",
+      "channel": "Fahd Mirza",
+      "useful_for": "Qwen4 35B-A3B(활성 3B)와 병렬 툴 콜링을 갖춘 DeepSeek V4.1 Flash 실전 비교."
+    },
+    {
+      "video_id": "Nq0A55HvhwY",
+      "title": "Kimi K3.2 Flash Tested: Worth It vs DeepSeek V4.1 Flash 1214?",
+      "channel": "GoVenture ",
+      "useful_for": "과제당 약 27.7만 출력 토큰으로 과잉 사고하는 Kimi K3.2 Flash 실측과 가격 비교."
+    },
+    {
+      "video_id": "vg1mbIZEVz4",
+      "title": "DeepSeek V4.1 Flash 1214 Is FREE Local Frontier (4x Spark)",
+      "channel": "Tech2WiLD",
+      "useful_for": "763B·MIT DeepSeek V4.1 Flash를 DGX Spark 4대에서 돌려 1~16 에이전트 동시 처리량 측정."
+    },
+    {
+      "video_id": "8eU321Hfzqs",
+      "title": "Qwen4 OpenCode Adapter Tested: Fewer Tokens and Tool Calls?",
+      "channel": "Fahd Mirza",
+      "useful_for": "Qwen4 OpenCode 어댑터 실측: 툴 호출 9→6회, 출력 토큰 2,700→1,000 미만, 22초→8초."
+    },
+    {
+      "video_id": "HM2v47Ah0hs",
+      "title": "Optimize AI inference with vLLM",
+      "channel": "Red Hat",
+      "useful_for": "vLLM의 프리필·디코드 분리, 와이드 EP, KV 캐시 관리로 추론 최적화."
+    },
+    {
+      "video_id": "gBsK_nmchD8",
+      "title": "Why LLMs waste compute (and how to fix it)",
+      "channel": "ngrok",
+      "useful_for": "청크드 프리필 등 프리필 낭비를 줄이는 서빙 기법 설명."
+    },
+    {
+      "video_id": "Z1DgD8g_Gz0",
+      "title": "Where Do RL Environments Come From? Turning Real Data into Tasks, Rewards... - S. Blanco & A. Kolavi",
+      "channel": "PyTorch Foundation",
+      "useful_for": "Kaggle 노트북을 검증 가능한 환경으로 바꾼 Small Data Ants와 다중 하네스 RL 학습."
+    },
+    {
+      "video_id": "FS4326cQJiU",
+      "title": "How to Go Beyond Fine-Tuning With Reinforcement Learning, Fast | Filip Makraduli | Modal",
+      "channel": "London PyTorch Meetup",
+      "useful_for": "보상 정규화 등 RL 파인튜닝의 실전 함정과 Modal 활용."
+    }
+  ]
+}
