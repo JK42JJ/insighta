@@ -3,6 +3,14 @@
  *
  *   STG_DIRECT_URL=... STG_PROJECT_REF=... npx tsx scripts/morning-pages/import-page.ts \
  *     --file page.json --user-email someone@example.com [--write]
+ *   STG_DIRECT_URL=... STG_PROJECT_REF=... npx tsx scripts/morning-pages/import-page.ts \
+ *     --file page.json --user-id 00000000-0000-0000-0000-000000000000 [--write]
+ *
+ * The owner is named by exactly one of --user-email (looked up in auth.users) or --user-id (a
+ * uuid written as given). --user-id is for owners that have no auth.users account: the brief
+ * persona owners of the staging chart (morningCards.personaOwners), whose rows are read as that
+ * persona's pages. A uuid is any 8-4-4-4-12 hex form; the version is not checked (auth users are
+ * v4, the persona owners of the staging chart are v5).
  *
  * Default is a preview: nothing is written. --write upserts the row and reads it back.
  * The URL is refused unless it names the staging project (same check as deploy.yml). The URL and
@@ -15,25 +23,49 @@ import { PrismaClient } from '@prisma/client';
 import { validatePage, type Page } from '../../src/modules/morning-feed/pages';
 import { UPSERT_PAGE_SQL } from '../../src/modules/morning-feed/pages-hide';
 
-interface Args {
+/** Any uuid in 8-4-4-4-12 hex: persona owners are v5, so the version nibble is not checked. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const USAGE = 'usage: --file <json> (--user-email <email> | --user-id <uuid>) [--write]';
+
+export interface Args {
   file: string;
+  /** Account email looked up in auth.users; empty when --user-id is given. */
   email: string;
+  /** Owner uuid written as given; empty when --user-email is given. */
+  userId: string;
   write: boolean;
 }
 
-function parseArgs(argv: string[]): Args {
+function takeValue(argv: string[], i: number, flag: string): string {
+  const v = argv[i];
+  if (v === undefined || v === '' || v.startsWith('--')) {
+    throw new Error(`missing value for ${flag}`);
+  }
+  return v;
+}
+
+export function parseArgs(argv: string[]): Args {
   let file = '';
   let email = '';
+  let userId = '';
   let write = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--file') file = argv[++i] ?? '';
-    else if (a === '--user-email') email = argv[++i] ?? '';
+    if (a === '--file') file = takeValue(argv, ++i, a);
+    else if (a === '--user-email') email = takeValue(argv, ++i, a);
+    else if (a === '--user-id') userId = takeValue(argv, ++i, a);
     else if (a === '--write') write = true;
     else throw new Error(`unknown argument: ${a}`);
   }
-  if (!file || !email) throw new Error('usage: --file <json> --user-email <email> [--write]');
-  return { file, email, write };
+  if (email && userId) {
+    throw new Error('--user-email and --user-id are exclusive: give exactly one of them');
+  }
+  if (!file || (!email && !userId)) throw new Error(USAGE);
+  if (userId && !UUID_RE.test(userId)) {
+    throw new Error(`--user-id must be a uuid (8-4-4-4-12 hex), got: ${JSON.stringify(userId)}`);
+  }
+  return { file, email, userId: userId.toLowerCase(), write };
 }
 
 function stagingUrl(): string {
@@ -53,18 +85,34 @@ interface ExistingRow {
   videos: unknown;
 }
 
+interface Owner {
+  id: string;
+  /** null when the owner was given by --user-id. */
+  email: string | null;
+}
+
+async function resolveOwner(db: PrismaClient, args: Args): Promise<Owner> {
+  if (args.userId) return { id: args.userId, email: null };
+  const users = await db.$queryRawUnsafe<Array<{ id: string; email: string }>>(
+    `SELECT id::text AS id, email FROM auth.users WHERE lower(email) = lower($1)`,
+    args.email
+  );
+  const user = users[0];
+  if (!user) throw new Error('no user with that email in auth.users; stopping');
+  return { id: user.id, email: user.email };
+}
+
 async function main(): Promise<void> {
+  if (process.argv.slice(2).includes('--help')) {
+    console.log(USAGE);
+    return;
+  }
   const args = parseArgs(process.argv.slice(2));
   const url = stagingUrl();
   const page: Page = validatePage(JSON.parse(readFileSync(args.file, 'utf8')));
   const db = new PrismaClient({ datasourceUrl: url });
   try {
-    const users = await db.$queryRawUnsafe<Array<{ id: string; email: string }>>(
-      `SELECT id::text AS id, email FROM auth.users WHERE lower(email) = lower($1)`,
-      args.email
-    );
-    const user = users[0];
-    if (!user) throw new Error('no user with that email in auth.users; stopping');
+    const user = await resolveOwner(db, args);
 
     const tables = await db.$queryRawUnsafe<Array<{ ok: boolean }>>(
       `SELECT to_regclass('public.morning_pages') IS NOT NULL AS ok`
@@ -80,7 +128,11 @@ async function main(): Promise<void> {
         )
       : [];
     console.log(`mode:        ${args.write ? 'WRITE' : 'preview (no write)'}`);
-    console.log(`user:        ${user.id} <${user.email}>`);
+    console.log(
+      user.email === null
+        ? `user:        ${user.id} (--user-id, not looked up in auth.users)`
+        : `user:        ${user.id} <${user.email}>`
+    );
     console.log(`domain:      ${page.domain}`);
     console.log(`seen_date:   ${page.seen_date}`);
     console.log(`headline:    ${page.headline}`);
@@ -137,10 +189,12 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((e: unknown) => {
-  const url = process.env['STG_DIRECT_URL'];
-  let msg = e instanceof Error ? e.message : String(e);
-  if (url) msg = msg.split(url).join('[redacted]');
-  console.error(`error: ${msg}`);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((e: unknown) => {
+    const url = process.env['STG_DIRECT_URL'];
+    let msg = e instanceof Error ? e.message : String(e);
+    if (url) msg = msg.split(url).join('[redacted]');
+    console.error(`error: ${msg}`);
+    process.exit(1);
+  });
+}
