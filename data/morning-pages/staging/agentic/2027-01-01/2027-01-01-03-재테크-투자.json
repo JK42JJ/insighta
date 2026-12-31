@@ -1,0 +1,152 @@
+{
+  "domain": "재테크/투자",
+  "seen_date": "2027-01-01",
+  "headline": "벡터 검색을 넘어 관계와 결정의 이력(Context Graph)을 저장한다",
+  "core": [
+    {
+      "text": "RAG의 질문은 '더 많이 검색할까'에서 '관계와 이력을 어떻게 보존할까'로 옮겨갔다 — Google Cloud Tech는 워크플로 그래프와 데이터 그래프를 구분하며, 답이 여러 연결된 레코드를 건너야 할 때만 그래프가 값을 한다고 짚는다.",
+      "sources": [
+        {
+          "video_id": "2sS9XS-Fw90",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Microsoft Research의 GraphRAG 진화 정리와 AWS의 Neptune 온톨로지 사례는 지식 그래프가 주제·관계를 드러내고 에이전트의 판단을 설명 가능하게 만드는 방향을 보여준다.",
+      "sources": [
+        {
+          "video_id": "40EmWY5nBYo",
+          "t": 0
+        },
+        {
+          "video_id": "-dD-9kXs2dk",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "한국어 실측도 설득력이 있다 — 판다스 스튜디오는 근로기준법 조문 214개와 질문 38개로 일반 RAG와 비교해 핵심 조문 찾기는 81% 대 71%로 차이가 없었지만, 시행령·벌칙까지 넓혀 찾기는 35%에서 59%(벌칙 14%→70%)로 올랐고, 상위 10개 일반 RAG보다 약 2배를 읽는다는 한계도 함께 밝혔다.",
+      "sources": [
+        {
+          "video_id": "6Q6OO10mJ-8",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "메모리는 목적에 따라 분리해야 한다 — Mastra는 손실을 감수하는 관찰 메모리와 손실 없는 지식 계층을 나눠 운영하고, Neo4j의 Nyah Macklin은 메모리의 출처 링크와 사용 흔적만으로는 주장의 진실을 증명하지 못한다고 경고한다.",
+      "sources": [
+        {
+          "video_id": "24-667atJ1A",
+          "t": 0
+        },
+        {
+          "video_id": "xcyEIYpgHJ0",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "프로덕션 관점에서는 검색 품질을 수치로 관리하는 도구가 정착했다 — IteraTrail의 플레이북은 BM25·벡터·RRF 하이브리드와 리랭킹, Recall@k·MRR·nDCG 평가까지 한 흐름으로 묶는다.",
+      "sources": [
+        {
+          "video_id": "yCAsYW2Z0bs",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "실제 서비스 구현은 더 낮은 비용과 더 강한 격리로 내려왔다 — 월 30달러 미만의 AWS RAG 구성은 S3·SQS·Lambda·pgvector RLS·리랭크·인용 검증을 조합하고, Hypermind Network는 결정론적 청크 ID와 톰스톤, 재작성 범위 고정으로 120ms 예산 안에 검증까지 넣는 설계를 공개했다.",
+      "sources": [
+        {
+          "video_id": "blWMjSM_nFI",
+          "t": 0
+        },
+        {
+          "video_id": "8dvaEE-p2DM",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "경기남부 개발자 모임의 2026년 결산은 에이전트·RAG·온톨로지가 특정 도구가 아니라 팀의 기본기로 자리 잡았음을 보여준다.",
+      "sources": [
+        {
+          "video_id": "gzPBa-DpOVY",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "2sS9XS-Fw90",
+      "title": "Why everyone is talking about graphs in AI (and when to skip them)",
+      "channel": "Google Cloud Tech",
+      "useful_for": "워크플로 그래프와 데이터(지식) 그래프를 구분하고 언제 그래프를 건너뛸지 판단 기준."
+    },
+    {
+      "video_id": "40EmWY5nBYo",
+      "title": "The evolution of GraphRAG",
+      "channel": "Microsoft Research",
+      "useful_for": "GraphRAG의 등장 배경과 지식 그래프로 주제·관계를 찾는 방식의 진화(Microsoft Research)."
+    },
+    {
+      "video_id": "xcyEIYpgHJ0",
+      "title": "Memory Is Not Evidence - Nyah Macklin, Neo4j",
+      "channel": "The Linux Foundation",
+      "useful_for": "메모리의 출처 링크와 사용 흔적만으로는 주장의 진실이나 행동 이유를 증명하지 못한다는 경고."
+    },
+    {
+      "video_id": "24-667atJ1A",
+      "title": "Your agent doesn't know your company. Mastra Knowledge does.",
+      "channel": "Mastra",
+      "useful_for": "손실 압축인 관찰 메모리와 손실 없는 지식 계층을 분리한 설계와 LongMemEval 결과."
+    },
+    {
+      "video_id": "6Q6OO10mJ-8",
+      "title": "근로기준법 GraphRAG 만들기 - Hybrid 그래프(Lexical + Semantic) 구현",
+      "channel": "판다스 스튜디오",
+      "useful_for": "근로기준법 조문 214개·질문 38개 실측: 핵심 조문 81% vs 71%, 넓혀 찾기 35%→59%, 벌칙 14%→70%."
+    },
+    {
+      "video_id": "-dD-9kXs2dk",
+      "title": "Build explainable agents with ontologies in Neptune & AWS Context",
+      "channel": "AWS Events",
+      "useful_for": "온톨로지로 엔티티와 관계의 의미를 정의해 설명 가능한 에이전트를 만드는 법(Neptune)."
+    },
+    {
+      "video_id": "yCAsYW2Z0bs",
+      "title": "The RAG Development Playbook — Build Production-Ready AI Applications",
+      "channel": "IteraTrail",
+      "useful_for": "BM25·벡터·RRF 하이브리드와 리랭킹, Recall@k·MRR·nDCG 평가까지 RAG 개발 전 과정."
+    },
+    {
+      "video_id": "blWMjSM_nFI",
+      "title": "Production RAG on AWS for Under $30/Month: Isolation, Crash Recovery and Verified Citations",
+      "channel": "Chetan Chandane",
+      "useful_for": "월 30달러 미만으로 S3·SQS·Lambda·pgvector RLS·리랭크·인용 검증을 조합한 RAG 백엔드."
+    },
+    {
+      "video_id": "gzPBa-DpOVY",
+      "title": "2026 GYEONGGI Winter MeetUp : 경기남부개발자 AI 에이전트 스터디 모임 2026년 결산 : AI 에이전트, RAG, 온톨로지",
+      "channel": "경기 남부 개발자 모임",
+      "useful_for": "한국 개발자 모임이 정리한 2026년 에이전트·RAG·온톨로지 스터디 결산."
+    },
+    {
+      "video_id": "8dvaEE-p2DM",
+      "title": "Module 3 Recap — Production RAG Pipelines",
+      "channel": "Hypermind Network",
+      "useful_for": "결정론적 청크 ID·톰스톤·재작성 범위 고정으로 120ms 예산 안에 검증까지 넣는 프로덕션 RAG 설계."
+    }
+  ]
+}
