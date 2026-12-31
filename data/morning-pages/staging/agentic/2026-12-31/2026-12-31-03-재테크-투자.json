@@ -1,0 +1,140 @@
+{
+  "domain": "재테크/투자",
+  "seen_date": "2026-12-31",
+  "headline": "단일 벡터 DB의 한계와 '왜(Why)'를 담는 컨텍스트 그래프의 부상",
+  "core": [
+    {
+      "text": "장기 메모리 벤치마크(arXiv:2606.24775) 12개 시스템 비교 결과는 충격적이다.",
+      "sources": [
+        {
+          "video_id": "4lnCwTrAutU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Zep은 LongMemEval에서, MemOS는 LoCoMo에서, Letta는 DB-Bench에서 각각 1위를 차지했고 LoCoMo에서 Letta는 0점을 기록했다.",
+      "sources": [
+        {
+          "video_id": "4lnCwTrAutU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "즉, 모든 워크로드를 이기는 '만능 메모리'는 없다.",
+      "sources": [
+        {
+          "video_id": "qKj1XbzBlxU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Neo4j와 Stephen Chin의 CrabRAG, FalkorDB+Graphiti 사례는 벡터 유사도가 놓치는 다중 홉(multi-hop) 관계와 의사결정의 근거('missing why')를 그래프에 담아 토큰 낭비와 환각을 줄이는 방법을 보여준다.",
+      "sources": [
+        {
+          "video_id": "Q0VkgCyNVUg",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "결국 컨텍스트 엔지니어링의 핵심은 더 긴 창에 무조건 우겨 넣는 것이 아니라 시간성(temporal)과 관계 구조를 갖춘 메모리 계층을 워크로드 병목에 맞춰 고르는 일이다.",
+      "sources": [
+        {
+          "video_id": "9Au5iPhOUBA",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Microsoft Reactor의 「Python + Agents: Adding context and memory to agents」 영상은 SQLite/PostgreSQL 기반 RAG와 Redis·Mem0 단기/장기 메모리 결합 실습에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "BMzI9cEaGBM",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Neo4j의 「Building Context Graphs for AI Agents, Will Lyon, Neo4j」 영상은 사실뿐 아니라 의사결정의 이유·정책·선례를 연결해 감사 가능성을 확보하는 컨텍스트 그래프에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "qMV64p-4Deo",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "Q0VkgCyNVUg",
+      "title": "CrabRAG: Why Automated Assistants Need Graph Memory, Not More Tokens — Stephen Chin, Neo4j",
+      "channel": "AI Engineer",
+      "useful_for": "마크다운 10만 토큰 낭비와 벡터의 다중 홉 실패를 그래프로 해결해 실제 보안 구멍까지 찾은 데모."
+    },
+    {
+      "video_id": "qKj1XbzBlxU",
+      "title": "NODES AI 2026 - MemMachine: Agents That Learn, Memory That Lasts",
+      "channel": "Neo4j",
+      "useful_for": "모델 제공자를 바꿔도 과거 세션 선호와 학습 내용을 유지하는 오픈소스 메모리 레이어."
+    },
+    {
+      "video_id": "BMzI9cEaGBM",
+      "title": "Python + Agents: Adding context and memory to agents",
+      "channel": "Microsoft Reactor",
+      "useful_for": "SQLite/PostgreSQL 기반 RAG와 Redis·Mem0 단기/장기 메모리 결합 실습."
+    },
+    {
+      "video_id": "4lnCwTrAutU",
+      "title": "Agent Memory: Why No Architecture Wins (12 Systems Tested)",
+      "channel": "Mosaic Reactions",
+      "useful_for": "12개 메모리 시스템 실측 비교: Zep·MemOS·Letta가 각각 다른 벤치에서 1위·0점을 오가는 이유."
+    },
+    {
+      "video_id": "9Au5iPhOUBA",
+      "title": "AI Agent Memory Systems Explained (2026) — Vector, Graph, RAG & Reflection Loops",
+      "channel": "AgenticEngineering",
+      "useful_for": "MemGPT/Letta·MemoryOS의 계층적 페이징과 그래프·리플렉션 루프 메모리 구조 해설."
+    },
+    {
+      "video_id": "qMV64p-4Deo",
+      "title": "Building Context Graphs for AI Agents, Will Lyon, Neo4j",
+      "channel": "Neo4j",
+      "useful_for": "사실뿐 아니라 의사결정의 이유·정책·선례를 연결해 감사 가능성을 확보하는 컨텍스트 그래프."
+    },
+    {
+      "video_id": "FvC1h9YTzYI",
+      "title": "Devnexus 2026 - Connecting the Dots with Context Graphs - Stephen Chin",
+      "channel": "devnexus",
+      "useful_for": "툴 호출·제약·결과를 시간축으로 기록해 엔터프라이즈 추적성을 확보하는 컨텍스트 파이프라인."
+    },
+    {
+      "video_id": "ZNqGFsTyhvg",
+      "title": "Stop Using RAG as Memory",
+      "channel": "Zep AI",
+      "useful_for": "정적 벡터스토어가 에이전트 기억으로 실패하는 이유와 시간 인지형 Graphiti 해법."
+    },
+    {
+      "video_id": "F4hwuLlISP4",
+      "title": "How to Build a Knowledge Graph [Ft. Graphiti]",
+      "channel": "FalkorDB",
+      "useful_for": "비정형·정형 데이터를 실시간 프로덕션 지식그래프로 구축하는 FalkorDB×Zep 워크숍."
+    },
+    {
+      "video_id": "5YRfNhn3luI",
+      "title": "How to Build a Real-time Graph-RAG Agent for Super-Fast Knowledge Search and Updates",
+      "channel": "Yeyu Lab",
+      "useful_for": "희소 행렬 기반 FalkorDB와 Graphiti로 저지연 실시간 GraphRAG 에이전트 구현."
+    }
+  ]
+}

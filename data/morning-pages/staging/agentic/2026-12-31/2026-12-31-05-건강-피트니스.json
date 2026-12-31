@@ -1,0 +1,130 @@
+{
+  "domain": "건강/피트니스",
+  "seen_date": "2026-12-31",
+  "headline": "오염된 리더보드에서 벗어나 내 코드베이스의 실전 롤아웃을 검증하라",
+  "core": [
+    {
+      "text": "정적 공개 벤치마크의 신뢰도가 무너지면서 평가(Eval) 생태계는 '시간 분할·실전 샌드박스·CI 게이트'로 재편되고 있다.",
+      "sources": [
+        {
+          "video_id": "1yAQxMACq0k",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Nebius의 SWE-rebench는 git 히스토리와 웹 검색까지 뒤져 답을 찾아내는 에이전트 치팅 사례를 공개하며 매달 새 이슈로 평가하는 시간 분할의 필연성을 입증했고, Arize·Harbor·Terminal-Bench 진영은 도커 샌드박스와 오라클 검증기를 결합해 회귀를 잡는 실전 롤아웃을 표준화하고 있다.",
+      "sources": [
+        {
+          "video_id": "wcUJWP6WpGM",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "한편 오픈소스 도구 비교에서는 Promptfoo(MIT)와 DeepEval(Apache-2.0)이 레드티밍·RAG 메트릭·로컬 CI 연동 6/6 만점으로 공동 1위를 차지했다.",
+      "sources": [
+        {
+          "video_id": "GI7cWtKmb4o",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "이제 평가는 '느낌(vibes)'이 아니라 프로덕션 트레이스를 회귀 테스트셋으로 되돌리는 CI/CD 파이프라인 그 자체다.",
+      "sources": [
+        {
+          "video_id": "GI7cWtKmb4o",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Promptfoo의 「Exploring Promptfoo's Red Teaming Capabilities」 영상은 60개 이상 타깃에 대한 HTTP/JS/Python 기반 자동 취약점·인젝션 레드티밍 워크스루에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "lqhKIjWoeuM",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Promptfoo의 「Red Team an AI App with Promptfoo」 영상은 RBAC·PII 유출·멀티턴 크레센도 공격 정책을 커스터마이즈해 오탐을 줄이는 기법에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "e7MlDhfN22s",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "wcUJWP6WpGM",
+      "title": "SWE-rebench: Lessons from Evaluating Coding Agents — Ibragim Badertdinov, Nebius",
+      "channel": "AI Engineer",
+      "useful_for": "에이전트가 git 기록과 curl로 답을 훔치는 실사례와 매월 신규 이슈로 오염을 막는 방법."
+    },
+    {
+      "video_id": "1yAQxMACq0k",
+      "title": "How to Evaluate Coding Agents",
+      "channel": "Hamel Husain",
+      "useful_for": "공개 벤치가 내 코드베이스를 대변 못 하는 이유와 네트워크 의존 툴 격리의 현실적 한계."
+    },
+    {
+      "video_id": "GI7cWtKmb4o",
+      "title": "Promptfoo vs DeepEval vs Ragas: Best LLM Evaluation Tool (Open Source)",
+      "channel": "StackWhiz",
+      "useful_for": "라이선스·로컬 실행·CI/CD·RAG·레드티밍 6개 기준으로 비교(Promptfoo·DeepEval 공동 6/6)."
+    },
+    {
+      "video_id": "lqhKIjWoeuM",
+      "title": "Exploring Promptfoo's Red Teaming Capabilities",
+      "channel": "Promptfoo",
+      "useful_for": "60개 이상 타깃에 대한 HTTP/JS/Python 기반 자동 취약점·인젝션 레드티밍 워크스루."
+    },
+    {
+      "video_id": "e7MlDhfN22s",
+      "title": "Red Team an AI App with Promptfoo",
+      "channel": "Promptfoo",
+      "useful_for": "RBAC·PII 유출·멀티턴 크레센도 공격 정책을 커스터마이즈해 오탐을 줄이는 기법."
+    },
+    {
+      "video_id": "aZxACxWJ26c",
+      "title": "How to TEST AI APPS with LLM EVALS",
+      "channel": "Juampi Hernandez",
+      "useful_for": "골든 10개부터 코드/판정기 메트릭·트레이스로 '통과한 오답'을 잡아내는 DeepEval 실습."
+    },
+    {
+      "video_id": "mUQoVz7THu0",
+      "title": "Why Building an Eval Platform Is Harder Than It Looks — Braintrust",
+      "channel": "AI Engineer",
+      "useful_for": "스프레드시트에서 트레이스 플라이휠로 갈 때 중첩 JSON 쿼리가 깨지는 이유와 BTQL 해법."
+    },
+    {
+      "video_id": "kRJjSOYqW0I",
+      "title": "How to Test Your Agents on Real Tasks With Harbor - Xander Song, Arize AI",
+      "channel": "AI Engineer",
+      "useful_for": "Daytona·Phoenix 위에서 오라클 검증과 ATIF 궤적으로 실제 태스크를 대규모 평가하는 Harbor."
+    },
+    {
+      "video_id": "k72eLcYpVys",
+      "title": "1,000 Agent Tasks in a Sandbox: What Breaks When LLMs Run Code — Kevin Orellana, AWS",
+      "channel": "AI Engineer",
+      "useful_for": "밤새 1,000개 테스트를 돌리며 드러난 인터페이스 버그 vs seccomp/메모리 샌드박스 한계."
+    },
+    {
+      "video_id": "jRCpXUjz4CI",
+      "title": "Everything Is a Rollout — Alex Shaw + Ryan Marten, Terminal-Bench, Harbor, Laude Institute",
+      "channel": "AI Engineer",
+      "useful_for": "샌드박스·검증기·보상을 표준화해 평가와 RL 학습 환경을 하나로 묶는 Harbor 롤아웃 모델."
+    }
+  ]
+}

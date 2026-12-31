@@ -1,0 +1,130 @@
+{
+  "domain": "기술/개발",
+  "seen_date": "2026-12-31",
+  "headline": "프롬프트 대신 그래프와 내구성 실행(Durable Execution)으로 제어권을 되찾다",
+  "core": [
+    {
+      "text": "올해 멀티에이전트 아키텍처의 가장 뚜렷한 흐름은 '거대한 시스템 프롬프트에 기도하기'에서 벗어나 명시적 그래프(ADK 2.0, LangGraph, CrewAI Flows)와 장애 복구 가능한 실행 엔진(Temporal)으로 옮겨 간 점이다.",
+      "sources": [
+        {
+          "video_id": "jCHWup7-m8o",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Google Cloud Tech의 ADK 그래프 엔지니어링 사례는 팬아웃·조인·결정론적 라우터를 결합해 단 1회의 LLM 호출로 다중 분기를 처리하면서도 비용과 드리프트를 동시에 잡았다.",
+      "sources": [
+        {
+          "video_id": "Mzr7byMFy_4",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "여기에 Temporal의 LangGraph 연동·Replay 2026 발표와 LangChain의 ADLC(Agent Development Lifecycle)는 워커 재시작·API 타임아웃·며칠간 이어지는 사람 승인 대기를 코드 수준에서 견디는 구조를 표준으로 끌어올렸다.",
+      "sources": [
+        {
+          "video_id": "IZP61P_3U54",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "이제 아키텍트의 역할은 에이전트 수를 늘리는 것이 아니라 결정론적 단계와 확률론적 추론의 경계를 긋고 중단 지점부터 안전하게 이어 달리는 런타임을 설계하는 데 있다.",
+      "sources": [
+        {
+          "video_id": "pg6TOXyiIuo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Google for Developers의 「Building agents with real-world reasoning」 영상은 장소·경로·날씨 검증 서브에이전트를 병렬 실행해 현실 제약을 맞추는 ADK 오케스트레이터에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "e7gFaim6vLs",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "AICamp의 「AI Deep Dive with Google (Ep 2) - Orchestrating Agents with ADK 2.0」 영상은 그래프 워크플로·협업 에이전트·동적 워크플로 3가지 패턴과 선택 의사결정 트리에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "j9cIlX1bWE4",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "pg6TOXyiIuo",
+      "title": "Google’s new AI agent stack from I/O 2026",
+      "channel": "Google Cloud Tech",
+      "useful_for": "GA된 그래프 기반 SDK 2.0으로 결정론적 단계와 창의적 추론의 비중을 조절하는 법."
+    },
+    {
+      "video_id": "e7gFaim6vLs",
+      "title": "Building agents with real-world reasoning",
+      "channel": "Google for Developers",
+      "useful_for": "장소·경로·날씨 검증 서브에이전트를 병렬 실행해 현실 제약을 맞추는 ADK 오케스트레이터."
+    },
+    {
+      "video_id": "j9cIlX1bWE4",
+      "title": "AI Deep Dive with Google (Ep 2) - Orchestrating Agents with ADK 2.0",
+      "channel": "AICamp",
+      "useful_for": "그래프 워크플로·협업 에이전트·동적 워크플로 3가지 패턴과 선택 의사결정 트리."
+    },
+    {
+      "video_id": "Mzr7byMFy_4",
+      "title": "Graph Engineering with ADK",
+      "channel": "Google Cloud Tech",
+      "useful_for": "팬아웃·조인·결정론적 라우터로 단 1회 LLM 호출만으로 다중 분기를 처리하는 실전 패턴."
+    },
+    {
+      "video_id": "wGOfKbjZiF0",
+      "title": "I Built the Same AI Agent 3 Times: LangGraph vs OpenAI Agents SDK vs Google ADK",
+      "channel": "Raj Kapadia",
+      "useful_for": "동일한 태스크 매니저를 3개 프레임워크로 구현해 제어 흐름·DX 차이를 나란히 비교."
+    },
+    {
+      "video_id": "IZP61P_3U54",
+      "title": "Announcing New AI Capabilities @ Replay 2026",
+      "channel": "Temporal",
+      "useful_for": "장기 실행·워커 크래시·사람 승인 대기를 상태와 컨텍스트 그대로 복구하는 내구성 실행."
+    },
+    {
+      "video_id": "3sez6YA_g2Y",
+      "title": "20 End-to-End AI Agents Fundamentals in 2026: Full Stack + GitHub",
+      "channel": "Dr. Maryam Miradi",
+      "useful_for": "코어 루프부터 메모리·샌드박스·멀티에이전트·관측성까지 프로덕션 20대 핵심 개념 총정리."
+    },
+    {
+      "video_id": "7U6GX6zMVc8",
+      "title": "Reliable AI Agents in Production: CrewAI Flows, Guardrails and Observability",
+      "channel": "Databricks Events",
+      "useful_for": "모델을 바꾸지 않고 하네스만 바꿔 Terminal Bench 20%→65%로 끌어올린 Flows 설계법."
+    },
+    {
+      "video_id": "jCHWup7-m8o",
+      "title": "Building Distributed Agents with LangGraph + Temporal",
+      "channel": "Temporal",
+      "useful_for": "API 장애와 워커 강제 종료 상황에서 이미 지불한 LLM 호출을 재실행하지 않고 복구하는 데모."
+    },
+    {
+      "video_id": "ZUjijNrg5sQ",
+      "title": "The Agent Development Lifecycle 101 by Harrison Chase",
+      "channel": "LangChain",
+      "useful_for": "트레이스→평가→실험→배포→모니터링이 맞물리는 반복형 에이전트 개발 생명주기(ADLC)."
+    }
+  ]
+}
