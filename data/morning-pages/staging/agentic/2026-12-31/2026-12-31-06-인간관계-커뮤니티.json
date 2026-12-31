@@ -1,0 +1,120 @@
+{
+  "domain": "인간관계/커뮤니티",
+  "seen_date": "2026-12-31",
+  "headline": "하네스와 추론 엔진 튜닝이 모델 크기를 이기는 로컬 에이전트 시대",
+  "core": [
+    {
+      "text": "로컬 오픈웨이트 코딩의 무게중심이 '더 큰 파라미터'에서 '추론 엔진·양자화·하네스 조합'으로 이동했다.",
+      "sources": [
+        {
+          "video_id": "JOqlnE5jHUo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Lukasz Gawenda와 Sam Witteveen의 실측은 같은 Qwen 3.8 계열이라도 SGLang 공식 이미지·NVFP4·호스트 RAM 임베딩 핀·DSpark 투기적 디코딩만으로 프리필 56% 향상 및 170~200 tok/s를 끌어낼 수 있음을 증명한다.",
+      "sources": [
+        {
+          "video_id": "PTuGGdDuyPI",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "또한 동일 Qwen 3.8 27B를 세 하네스(DeepSeek Harness, Pi, Hermes)에 올려 전혀 다른 결과가 나온 비교와 Modal의 비동기 GRPO RL 레시피, Apple WWDC26 MLX-LM 서버 공개는 '내 하드웨어와 트레이스'가 곧 가장 단단한 경쟁력이 되고 있음을 잘 보여준다.",
+      "sources": [
+        {
+          "video_id": "sSySOPGNdjw",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Tyrel Barstow의 「SGLang + Claude Code + Qwen 3.8 Flash-Next: A 9-Hour Agentic Session on One DGX Spark」 영상은 API 기준 약 $700어치(입력 1.25억 토큰) 9시간 에이전트 세션을 단일 DGX Spark에서 무료 완주에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "10_FMsq24w4",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "0xSero의 「Omarchy SF Event: Local AI is here now」 영상은 90일간 집 서버에서 375억 토큰을 굴린 경험담과 Opus 작성→DeepSeek 재생 스킬 루프에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "Zj8Ktm-nuwc",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "JOqlnE5jHUo",
+      "title": "Official SGLang Beat My Qwen3.8 Flash Next Build by 56%, Then I Ran Real Tests!",
+      "channel": "Lukasz Gawenda",
+      "useful_for": "RTX PRO 6000에서 임베딩 테이블 RAM 고정만으로 262K 프리필·TTFT를 개선한 7종 실측."
+    },
+    {
+      "video_id": "PTuGGdDuyPI",
+      "title": "Qwen3.8-27B & How to Serve it Fast",
+      "channel": "Sam Witteveen",
+      "useful_for": "SGLang NVFP4 + DSpark 투기적 디코딩으로 262K 창에서 170~200 tok/s 달성한 설정법."
+    },
+    {
+      "video_id": "10_FMsq24w4",
+      "title": "SGLang + Claude Code + Qwen 3.8 Flash-Next: A 9-Hour Agentic Session on One DGX Spark",
+      "channel": "Tyrel Barstow",
+      "useful_for": "API 기준 약 $700어치(입력 1.25억 토큰) 9시간 에이전트 세션을 단일 DGX Spark에서 무료 완주."
+    },
+    {
+      "video_id": "Zj8Ktm-nuwc",
+      "title": "Omarchy SF Event: Local AI is here now",
+      "channel": "0xSero",
+      "useful_for": "90일간 집 서버에서 375억 토큰을 굴린 경험담과 Opus 작성→DeepSeek 재생 스킬 루프."
+    },
+    {
+      "video_id": "poaxCDCmxbs",
+      "title": "Best Local AI Models RIGHT NOW! (1× RTX 3090, 4× RTX 3090, 1× DGX Spark & 4× DGX Spark)",
+      "channel": "Tech2WiLD",
+      "useful_for": "VRAM·장비별 실전 로컬 모델 스윗스폿(Qwen 3.8 27B/Flash Next·GLM 5.3 Flash) 정리."
+    },
+    {
+      "video_id": "f4ydLCqowV4",
+      "title": "Qwen 3.8 27B: Is Claude in Trouble?",
+      "channel": "The Cef Experience",
+      "useful_for": "Apache 라이선스 27B 모델을 SGLang OpenAI 호환 엔드포인트로 띄워 OpenCode에 연결하는 실습."
+    },
+    {
+      "video_id": "UK2xbBmxywg",
+      "title": "Qwen 3.8-27B in Deepseek Harness: This Is the Open-Source AI Stack to Beat",
+      "channel": "Prompt Engineering",
+      "useful_for": "플러그인 기반 DeepSeek Harness와 Qwen 3.8 27B(MLX/vLLM/SGLang) 결합 구성 가이드."
+    },
+    {
+      "video_id": "sSySOPGNdjw",
+      "title": "Qwen3.8 27B: Same Model, Three Harnesses, One Clear Winner",
+      "channel": "James Layne",
+      "useful_for": "동일 모델·RTX 5090 조건에서 DeepSeek Harness vs Pi vs Hermes 코딩 품질 정면 비교."
+    },
+    {
+      "video_id": "wykPErJ8M-8",
+      "title": "WWDC26: Run local agentic AI on the Mac using MLX | Apple",
+      "channel": "Apple Developer",
+      "useful_for": "구조화 툴 콜링과 추론 모델을 지원하는 OpenAI 호환 MLX-LM Server 공식 소개."
+    },
+    {
+      "video_id": "3nDMYV-QHLs",
+      "title": "Training Your Own Agent Models With RL Is Now Practical - Jason Mancuso, Modal",
+      "channel": "AI Engineer",
+      "useful_for": "SFT의 분기 취약점을 넘어 GRPO+마스크드 중요도 샘플링+스코어 센터링으로 안정적 RL 학습."
+    }
+  ]
+}

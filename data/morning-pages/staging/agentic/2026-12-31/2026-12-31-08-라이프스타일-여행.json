@@ -1,0 +1,120 @@
+{
+  "domain": "라이프스타일/여행",
+  "seen_date": "2026-12-31",
+  "headline": "‘소프트웨어 팩토리’의 진짜 병목은 코드 생성이 아니라 검증과 리뷰다",
+  "core": [
+    {
+      "text": "Stripe의 Minions(주 1,300 PR), Tessl(주 1,200 PR·75% 자동 머지), CodeRabbit(월 5,000+ PR·AI 비용 월 $25만), Snowflake(2,500명 엔지니어 생산량 2배), Booking.com(4,000명)이 한목소리로 내놓은 결론은 같다.",
+      "sources": [
+        {
+          "video_id": "v-0JZTX7Kzg",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "모델은 이미 충분하며, 무너지는 곳은 테스트·CI/CD·리뷰·관측성이다.",
+      "sources": [
+        {
+          "video_id": "v-0JZTX7Kzg",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Boris Cherny가 모델 성능 향상에 맞춰 Claude Code 시스템 프롬프트의 80%를 과감히 지웠듯, 이제 팀은 에이전트에게 거추장스러운 규칙을 덧붙이기보다 실행 횟수·비용 상한(run/spend cap)과 독립된 테스트 진실 원천(source of truth)을 깔아 주는 '팩토리 설계'에 집중하고 있다.",
+      "sources": [
+        {
+          "video_id": "qyPCVqFUyDo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "The Pragmatic Engineer의 「Software factories and code reviews with Harjot Gill」 영상은 월 $25만 AI 비용으로 5,000+ PR을 병합하며 인간 코드 리뷰 종말을 논하는 CodeRabbit CEO 인터뷰에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "4Cjb7691GJ8",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "AI Dev Craft의 「S1E5 | Are Software Factories the Future of AI Development? | Juri Strumpflohner」 영상은 코드 생성이 더 이상 병목이 아닐 때 검증·피드백 루프와 인간의 판단력을 남기는 워크플로 설계에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "kwLlMLQ4TMw",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "4Cjb7691GJ8",
+      "title": "Software factories and code reviews with Harjot Gill",
+      "channel": "The Pragmatic Engineer",
+      "useful_for": "월 $25만 AI 비용으로 5,000+ PR을 병합하며 인간 코드 리뷰 종말을 논하는 CodeRabbit CEO 인터뷰."
+    },
+    {
+      "video_id": "kwLlMLQ4TMw",
+      "title": "S1E5 | Are Software Factories the Future of AI Development? | Juri Strumpflohner",
+      "channel": "AI Dev Craft",
+      "useful_for": "코드 생성이 더 이상 병목이 아닐 때 검증·피드백 루프와 인간의 판단력을 남기는 워크플로 설계."
+    },
+    {
+      "video_id": "v-0JZTX7Kzg",
+      "title": "Simon Maple: Lessons From Running Tessl's Software Factory",
+      "channel": "AI Native Dev",
+      "useful_for": "주 1,200 PR·75% 무인 머지의 비결: 런/비용 상한, 독립 테스트, 39% 비용으로 Opus 맞먹는 리뷰."
+    },
+    {
+      "video_id": "dx9WXeDSg7I",
+      "title": "Inside Snowflake's 2,500-Engineer AI Software Factory | Vivek Raghunathan",
+      "channel": "Peter Yang",
+      "useful_for": "코드 생산량이 2배가 되자 기존 테스트 시스템이 붕괴한 현실과 'UI보다 스킬 먼저' 원칙."
+    },
+    {
+      "video_id": "OnM7sWLnAfw",
+      "title": "What AI Engineering Looks Like at Meta, Coinbase, ServiceTitan and ThoughtWorks",
+      "channel": "AI Native Dev",
+      "useful_for": "Meta 주간 80% 도입, ThoughtWorks RIPPER-5, Coinbase 서브에이전트 등 빅테크 4사 실전 교훈."
+    },
+    {
+      "video_id": "ZOELVoy5hmc",
+      "title": "Models Aren't the Bottleneck Anymore | Valerio Panzica, Booking.com",
+      "channel": "AI Native Dev",
+      "useful_for": "4,000명 규모 에이전틱 SDLC 전환: 골든 패스·리뷰 피로 해소·1,300개 커뮤니티 스킬과 신뢰 측정."
+    },
+    {
+      "video_id": "o5Mi5SYSDnY",
+      "title": "Stripe's \"Minions\": How AI agents write 1,300 PRs weekly with 0 human coding",
+      "channel": "How I AI",
+      "useful_for": "Slack 이모지 하나로 클라우드 개발 환경에서 병렬 PR을 여는 Stripe 내부 에이전트 구조."
+    },
+    {
+      "video_id": "B246K_G7mHU",
+      "title": "Inside YC's AI Playbook",
+      "channel": "Y Combinator",
+      "useful_for": "통합 DB·350개 툴 레지스트리·밤사이 자가 개선 드림 사이클로 조직 OS를 만든 Pete Koomen."
+    },
+    {
+      "video_id": "57lDpTwiW6g",
+      "title": "Tokenmaxxing: How Top Builders Use AI To Do The Work Of 400 Engineers",
+      "channel": "Y Combinator",
+      "useful_for": "'Thin Harness, Fat Skills' 철학과 1인 빌더가 토큰으로 시간을 되사는 실전 패턴."
+    },
+    {
+      "video_id": "qyPCVqFUyDo",
+      "title": "Boris Cherny: We Cut 80% of Claude Code’s Prompt",
+      "channel": "Y Combinator",
+      "useful_for": "모델이 좋아질수록 프롬프트를 지워야(Delete) 하는 이유와 수천 개 병렬 에이전트 운영 관점."
+    }
+  ]
+}

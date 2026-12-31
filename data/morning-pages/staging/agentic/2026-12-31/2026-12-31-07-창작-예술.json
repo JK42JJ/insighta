@@ -1,0 +1,120 @@
+{
+  "domain": "창작/예술",
+  "seen_date": "2026-12-31",
+  "headline": "캐시 적중률이 10배 비용 차이를 가른다: 게이트웨이와 OTel의 정착",
+  "core": [
+    {
+      "text": "에이전트 비용의 주범이 출력 토큰에서 '다중 턴 누적 입력 토큰 × 캐시 미스'로 바뀌었다.",
+      "sources": [
+        {
+          "video_id": "zd3Y5IzSWRU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Artificial Analysis의 George Cameron은 동일 작업이 프롬프트 캐싱 유무만으로 $21 vs $200 이상(10배) 벌어진다고 짚었고, Coinbase 사례는 오픈웨이트 기본 라우팅·태스크 기반 모델 분기·캐시 적중률 5%→60% 상향으로 사용량은 늘고 청구액은 줄인 레버 3가지를 제시했다.",
+      "sources": [
+        {
+          "video_id": "prGP0huECPo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "여기에 OpenTelemetry GenAI 규약을 채택한 SigNoz·Dynatrace·LangSmith가 에이전트 스텝·툴 호출·백그라운드 서브에이전트 토큰 낭비를 벤더 중립적으로 추적하는 표준 스택으로 자리 잡았다.",
+      "sources": [
+        {
+          "video_id": "46chzMkMhF8",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "SigNoz - Open Source Observability Platform의 「Monitor AI Agent Traces, Tokens & LLM Signals | SigNoz AI Observability」 영상은 OpenTelemetry GenAI 규약 기반 스레드 뷰·TTFT·비용 대시보드 통합 시연에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "fgsnkj8eyes",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "LangChain의 「How to Debug, Evaluate, and Ship Reliable AI Agents with LangSmith」 영상은 비결정론적 에이전트 실패를 트레이스·실험·도메인 전문가 주석으로 재현하고 개선하는 기본기에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "oSjAbx67f0k",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "prGP0huECPo",
+      "title": "Without Caching, Your AI Agent Costs 10x More - George Cameron, Artificial Analysis",
+      "channel": "AI Engineer",
+      "useful_for": "165스텝 작업에서 프롬프트 캐시 적중률이 태스크 단가를 $21 vs $200+로 가르는 구조 해설."
+    },
+    {
+      "video_id": "zd3Y5IzSWRU",
+      "title": "Monitor end-to-end agentic AI and LLMs | Dynatrace App Spotlights",
+      "channel": "Dynatrace",
+      "useful_for": "OpenTelemetry+OpenLLMetry 기반으로 멀티 프로바이더 토큰·비용·캐시 서비스를 통합 감시."
+    },
+    {
+      "video_id": "46chzMkMhF8",
+      "title": "Qwen Code Monitoring with OpenTelemetry",
+      "channel": "SigNoz - Open Source Observability Platform",
+      "useful_for": "별도 SDK 없이 내장 OTel 익스포터로 캐시 효율·서브에이전트 토큰 비중·폴백 오류 추적."
+    },
+    {
+      "video_id": "fgsnkj8eyes",
+      "title": "Monitor AI Agent Traces, Tokens & LLM Signals | SigNoz AI Observability",
+      "channel": "SigNoz - Open Source Observability Platform",
+      "useful_for": "OpenTelemetry GenAI 규약 기반 스레드 뷰·TTFT·비용 대시보드 통합 시연."
+    },
+    {
+      "video_id": "oSjAbx67f0k",
+      "title": "How to Debug, Evaluate, and Ship Reliable AI Agents with LangSmith",
+      "channel": "LangChain",
+      "useful_for": "비결정론적 에이전트 실패를 트레이스·실험·도메인 전문가 주석으로 재현하고 개선하는 기본기."
+    },
+    {
+      "video_id": "IocRDxaNr3s",
+      "title": "LangSmith: Agent observability, evaluation, and deployment",
+      "channel": "LangChain",
+      "useful_for": "OpenTelemetry로 스택 변경 없이 LangGraph·OpenAI·Anthropic·CrewAI 트레이스 수집."
+    },
+    {
+      "video_id": "o7SA6qD55DQ",
+      "title": "Building Governed Agents: A Framework for Cost, Control and Compliance",
+      "channel": "LangChain",
+      "useful_for": "엔터프라이즈 규모에서 예산·접근권한·컴플라이언스를 동시에 통제하는 거버넌스 프레임워크."
+    },
+    {
+      "video_id": "NNw_VdIL18o",
+      "title": "Code with Cosmos: Operating AI Agents in Production",
+      "channel": "Microsoft Developer",
+      "useful_for": "인덱싱·검색·메모리 압축·프롬프트 4개 계층을 통합 최적화해 지연과 RU·토큰을 함께 절감."
+    },
+    {
+      "video_id": "Wzjz_B0Tnzg",
+      "title": "How to Reduce AI Token Usage in 2026 || Top 10 Cost Saving Techniques",
+      "channel": "Program Strategy HQ | AI Native Engineering",
+      "useful_for": "Helicone·Langfuse·LiteLLM으로 사용자/기능별 단가를 귀속하고 킬스위치로 폭주를 막는 법."
+    },
+    {
+      "video_id": "6rvk2w3y7K0",
+      "title": "LLM Model Routing: Cut AI API Costs by 80 Percent",
+      "channel": "Webronaq",
+      "useful_for": "Coinbase가 오픈웨이트 기본값·태스크 라우팅·캐시 5%→60%로 비용을 줄인 3대 레버."
+    }
+  ]
+}
