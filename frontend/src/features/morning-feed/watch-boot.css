@@ -1,0 +1,258 @@
+/* First open of the watch screen (design 수정 4 §8). Tokens defined here only. */
+.mf-boot {
+  --boot-paper: #f7f5f0;
+  --boot-navy: #16273f;
+  --boot-steel: #3a6ea5;
+  --boot-line: #e2dfd6;
+  --boot-white: #ffffff;
+  /* the skeleton's shapes and the light passing over them (design v9 10c) */
+  --boot-skel: #e6e2d8;
+  --boot-light: rgba(247, 245, 240, 0.72);
+  --boot-light-clear: rgba(247, 245, 240, 0);
+  --boot-shimmer-ms: 1.8s;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--boot-paper);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', Arial, sans-serif;
+}
+/* before the reader's own screens (index.html marks the address): their paper, light or dark by
+   the device's setting, so the colour does not change when they are drawn */
+html.ed-route .mf-boot {
+  --boot-paper: #f6f4ef;
+}
+@media (prefers-color-scheme: dark) {
+  html.ed-route .mf-boot {
+    --boot-paper: #17181b;
+    --boot-navy: #d8d5cd;
+    --boot-steel: #93a8d6;
+    --boot-line: #2a2c31;
+    --boot-skel: #26282c;
+  }
+}
+@keyframes mf-boot-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+.mf-boot-logo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.mf-boot-char {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px 36px 36px 11px;
+  background: var(--boot-steel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.mf-boot-eye {
+  width: 9px;
+  height: 13px;
+  border-radius: 5px;
+  background: var(--boot-white);
+}
+.mf-boot-name {
+  font:
+    800 22px Arial,
+    sans-serif;
+  color: var(--boot-navy);
+  letter-spacing: 0.02em;
+}
+/* the line's place is kept empty until the line stage */
+.mf-boot-line {
+  width: 120px;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.mf-boot-line[data-on] {
+  background: var(--boot-line);
+}
+.mf-boot-run {
+  height: 100%;
+  width: 40%;
+  background: var(--boot-steel);
+  animation: mf-boot-slide 1s linear infinite;
+}
+/* the home's shape while it is on its way (design v9 10c, 2026-12-04 version 7): plain shapes,
+   a pale light passing over them */
+@keyframes mf-boot-shimmer {
+  0% {
+    transform: translateX(-140%);
+  }
+  70%,
+  100% {
+    transform: translateX(240%);
+  }
+}
+.mf-boot-s {
+  display: block;
+  flex: none;
+  background: var(--boot-skel);
+}
+/* the home's own measures (home-layout-model), so nothing moves when the home takes its place */
+.mf-boot-skel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--boot-safe-top, env(safe-area-inset-top, 0px)) + 4px) 22px
+    var(--boot-safe-bottom, env(safe-area-inset-bottom, 0px));
+}
+.mf-boot-head {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+/* the running line under the head: it takes no room */
+.mf-boot-wide-line {
+  height: 3px;
+  flex: none;
+  margin: 0 -22px -3px;
+  background: var(--boot-line);
+  overflow: hidden;
+}
+/* design v12 12c: the chips' pills, the page (headline, buttons, thumbnail), the app menu */
+.mf-boot-pills {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mf-boot-pill {
+  height: 32px;
+  border-radius: 16px;
+}
+.mf-boot-page {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mf-boot-headline {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.mf-boot-h {
+  height: 28px;
+  border-radius: 8px;
+}
+.mf-boot-cta {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.mf-boot-btn {
+  width: 126px;
+  height: 44px;
+  border-radius: 22px;
+}
+.mf-boot-save {
+  margin-left: auto;
+  margin-right: 2px;
+  width: 22px;
+  height: 28px;
+  border-radius: 6px;
+}
+.mf-boot-gap {
+  flex: 1 1 0;
+  min-height: 8px;
+}
+.mf-boot-fig {
+  flex: none;
+}
+.mf-boot-thumb-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mf-boot-thumb {
+  margin-top: 4px;
+  border-radius: 10px;
+}
+.mf-boot-cap {
+  margin-top: 9px;
+  width: 120px;
+  height: 10px;
+  border-radius: 5px;
+}
+.mf-boot-count {
+  height: 26px;
+  display: flex;
+  align-items: center;
+}
+.mf-boot-count-l {
+  width: 84px;
+  height: 10px;
+  border-radius: 5px;
+}
+.mf-boot-count-r {
+  margin-left: auto;
+  width: 34px;
+  height: 10px;
+  border-radius: 5px;
+}
+.mf-boot-nav {
+  flex: none;
+  height: 52px;
+  margin: 0 -22px;
+  padding: 0 10px;
+  border-top: 1px solid var(--boot-line);
+  display: flex;
+  align-items: stretch;
+}
+.mf-boot-nav-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-boot-nav-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.mf-boot-shimmer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    var(--boot-light-clear) 0%,
+    var(--boot-light) 50%,
+    var(--boot-light-clear) 100%
+  );
+  animation: mf-boot-shimmer var(--boot-shimmer-ms) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-boot-run {
+    animation: none;
+  }
+  .mf-boot-shimmer {
+    display: none;
+  }
+}

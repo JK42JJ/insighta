@@ -1,0 +1,152 @@
+{
+  "domain": "학습/교육",
+  "seen_date": "2027-01-02",
+  "headline": "스킬이 많아질수록 문제는 라우팅과 신뢰다 — MCP는 도구를 표준화하고, 보안은 메타데이터에서 무너진다",
+  "core": [
+    {
+      "text": "도구를 잘 쓰게 만드는 일은 MCP로 표준화됐지만, 스킬이 수백 개로 늘면 문제는 '언제 어떤 스킬을 고르게 하나'로 바뀐다 — Wix는 월 30만 대화 시스템에서 스킬을 정의하고 라우팅하는 수명주기를 공유한다.",
+      "sources": [
+        {
+          "video_id": "XBRtzejGeZA",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "monday.com은 MCP 도구 선언과 아웃컴, 마이크로 프런트엔드, 평가를 공통 플랫폼으로 묶어 세 제품 팀의 에이전트를 한 달에 출시했고, 모델을 Sonnet 4.6에서 5.5로 바꿔 평가가 깨진 뒤 프롬프트와 스킬을 고쳐 호출 지연 40%·월 2,000달러를 줄였다.",
+      "sources": [
+        {
+          "video_id": "tUAFRcoC2cU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "스킬과 서브에이전트는 역할이 다르다 — 스킬은 점진적 공개로 재사용 지침을 불러오고, 서브에이전트는 탐색·테스트·검증을 별도 컨텍스트 창에 위임한다.",
+      "sources": [
+        {
+          "video_id": "Ui3NfHhkhZI",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "브라우저 자동화는 규제 업무에서 결정론적 코드와 샌드박스, 평가 루프를 붙인 멀티스텝 시스템이 되고, 컴퓨터 유즈(Skydive)는 화면만 보고 백도어를 찾는 실험처럼 맥 앱을 직접 조작한다.",
+      "sources": [
+        {
+          "video_id": "t4AF2psRJT0",
+          "t": 0
+        },
+        {
+          "video_id": "VU9dWroAix4",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "표준화의 대가는 공급망이다 — MCP 도구 설명과 레지스트리가 공격면이 되면서 tool poisoning, 메타데이터 하이재킹, 악성 업데이트가 실제 사례로 나왔고, SBOM과 서버 출처 검증이 필요해졌다.",
+      "sources": [
+        {
+          "video_id": "gs6rmxBfKK8",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "프로토콜 자체는 M×N 커넥터를 m+n으로 줄인다 — MCP 호스트·클라이언트·서버와 세 가지 기본 요소, 네이티브 도구 호출의 채팅 템플릿, 그리고 증명 인용 같은 스킬을 조합하는 실습이 이어진다.",
+      "sources": [
+        {
+          "video_id": "nv_2AK-tB78",
+          "t": 0
+        },
+        {
+          "video_id": "2h5r-c4ux4o",
+          "t": 0
+        },
+        {
+          "video_id": "603SqIG3ahw",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "에이전트 팩토리가 커지면 MCP 서버·스킬·모델·워크플로를 버전 관리되는 공급망으로 보고 컨트롤 플레인을 둬야 한다.",
+      "sources": [
+        {
+          "video_id": "0z05R5-U2Ns",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "XBRtzejGeZA",
+      "title": "Ortal Ashkenazi @ AIDevTLV '26 | From a Single Skill to a Sea of Skills: LLM Agents in Production",
+      "channel": "AIDevTLV",
+      "useful_for": "Wix가 월 30만 대화에서 겪은 스킬 수명주기: 무엇을 스킬로 만들지, 수백 개 도구 중 라우팅, 흔한 실패 지점."
+    },
+    {
+      "video_id": "0z05R5-U2Ns",
+      "title": "Oren Melamed @ AIDevTLV '26 | The AI Control Plane: The Supply Chain Behind Dark Agent Factories",
+      "channel": "AIDevTLV",
+      "useful_for": "MCP 서버·스킬·모델·워크플로를 공급망으로 보고 AI 컨트롤 플레인을 설계하는 법."
+    },
+    {
+      "video_id": "tUAFRcoC2cU",
+      "title": "One Agent Is a Feature. Three Agents Are a Platform. | Irad Cohen (monday.com)",
+      "channel": "Forward Conference",
+      "useful_for": "monday.com이 MCP 도구 계층·아웃컴·마이크로 프런트엔드·평가로 세 팀 에이전트를 한 달에 출시한 플랫폼."
+    },
+    {
+      "video_id": "t4AF2psRJT0",
+      "title": "Building Reliable Browser Agents in Healthcare",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "규제 의료 업무의 자가 복구 브라우저 에이전트: 메모리·평가·샌드박스·결정론적 코드 분담과 포스트트레이닝 판단."
+    },
+    {
+      "video_id": "VU9dWroAix4",
+      "title": "Can OpenAI’s new Skydive Computer  Use Agent Find a Backdoor Just by Looking at My Screen?",
+      "channel": "Agents with Adam",
+      "useful_for": "OpenAI Skydive가 맥 화면만 보고 YOLO·GPT-OSS 백도어를 찾아낼 수 있는지 실험."
+    },
+    {
+      "video_id": "gs6rmxBfKK8",
+      "title": "Episode 5: MCP Supply Chain Attacks & Tool Poisoning — AI Agent Security | UniSchool",
+      "channel": "UniSchool",
+      "useful_for": "MCP 공급망 공격과 도구 독살: tool poisoning, 메타데이터 하이재킹, postmark-mcp·Smithery·CVE 사례와 SBOM 방어."
+    },
+    {
+      "video_id": "603SqIG3ahw",
+      "title": "MCP and A2A Explained: Tool Calling, MCP Servers and Tool Security for AI Agents",
+      "channel": "TokenStack",
+      "useful_for": "도구 호출 설계, MCP 서버, 프롬프트 인젝션, 엔터프라이즈 ID·감사, A2A, 스킬까지 한 번에 정리."
+    },
+    {
+      "video_id": "nv_2AK-tB78",
+      "title": "MCP & Agent Skills: Model Context Protocol, SKILL.md & Secure Interfaces | Masterclass EP19",
+      "channel": "Curated Skills",
+      "useful_for": "M×N 커넥터를 m+n으로 줄이는 MCP와 SKILL.md·점진적 공개, 최소 권한·샌드박스 실습."
+    },
+    {
+      "video_id": "2h5r-c4ux4o",
+      "title": "AI Agents Guide, Ch 5 Part 4: Native Tool Calling, MCP, Skills",
+      "channel": "Backend Deep Dives",
+      "useful_for": "네이티브 도구 호출과 채팅 템플릿, MCP 호스트·클라이언트·서버 흐름, 스킬의 점진적 공개."
+    },
+    {
+      "video_id": "Ui3NfHhkhZI",
+      "title": "Skills vs. Subagents: How AI Coding Agents Divide Work",
+      "channel": "IBM Technology",
+      "useful_for": "IBM이 설명하는 스킬과 서브에이전트의 역할 분담: 재사용 지침 vs 별도 컨텍스트 창의 위임."
+    }
+  ]
+}

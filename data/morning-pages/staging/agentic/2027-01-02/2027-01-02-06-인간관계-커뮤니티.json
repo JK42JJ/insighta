@@ -1,0 +1,152 @@
+{
+  "domain": "인간관계/커뮤니티",
+  "seen_date": "2027-01-02",
+  "headline": "로컬 모델의 실전 성능은 양자화·하네스·사고 예산과 포스트트레이닝 파이프라인이 가른다",
+  "core": [
+    {
+      "text": "로컬 오픈 모델의 실전 성능은 모델 이름보다 양자화·하네스·사고 예산에 따라 크게 달라진다 — Qwen4 35B로 다섯 하네스를 비교한 결과 순위 차이의 28~31%는 같은 조건 재실행에서도 뒤집히는 노이즈였지만, RTX 3060에서 30스텝 작업 시간은 46분에서 9분으로 줄었다.",
+      "sources": [
+        {
+          "video_id": "KIadIqLawJs",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "과잉 사고도 조정 대상이다 — Qwen4가 한 버그에 'Actually, wait'를 98번, 3만 4천 단어를 쓰며 51분 동안 아무것도 고치지 못한 사례에서 세 가지 방법을 시험해, 가장 나은 설정이 같은 12회 시도를 8.8시간에서 5.7시간으로 줄였다.",
+      "sources": [
+        {
+          "video_id": "o3u25c7SRx4",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "작은 GPU 선택은 Hugging Face 로컬 리더보드로 가늠한다 — DeepSWE 113개와 Terminal-Bench 2.1 88개를 같은 Pi 하네스로 재고, Muse Glimmer 1.5의 33GB 77.1점에서 15.6GB 69.0점까지 양자화 사다리를 비교한다.",
+      "sources": [
+        {
+          "video_id": "_EIWgL9evvk",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "서빙 최적화의 이득은 공짜가 아니다 — MoE에서는 블록 검증이 토큰마다 다른 전문가 합집합을 불러야 해 추측 디코딩 이득이 사라질 수 있고, 3비트 드래프트는 런타임 오류 보상으로 수락 길이 하락(5.37→2.07)을 메우려 한다.",
+      "sources": [
+        {
+          "video_id": "dvTLhx96Msw",
+          "t": 0
+        },
+        {
+          "video_id": "TJKH-oFS6J4",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "파인튜닝은 다시 비용 대비 현실적인 선택이 되고 있다 — 8×H100 한 노드에서 500달러 미만 LoRA-SFT로 Nemotron 3.5 Super VL을 프런티어 모델 대비 30분의 1 비용에 비슷한 결과까지 올리고 GEPA로 스킬을 최적화했다.",
+      "sources": [
+        {
+          "video_id": "F-BRNCn24l8",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "포스트트레이닝은 규모보다 파이프라인이 어렵다 — 3조 파라미터 모델 팀은 비동기 RL 아키텍처, 트레이너와 추론 엔진의 불일치, 침묵 버그, 프리픽스 캐싱 사례를 공유하고, GRPO 이후 세대(Dr. GRPO·DAPO·CISPO·GSPO·REINFORCE++)가 각각 다른 실패 모드를 고친다.",
+      "sources": [
+        {
+          "video_id": "_1JLzqNiBaY",
+          "t": 0
+        },
+        {
+          "video_id": "Ns_Z-nii1UA",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "소형 모델은 저비용 RL 파이프라인으로도 키울 수 있고, 호스팅 추론 용량은 Little's Law와 루프라인 모델로 QPS·지연 목표에서 동시성과 prefill/decode 병목을 계산해 정한다.",
+      "sources": [
+        {
+          "video_id": "_g-wmZpAOdU",
+          "t": 0
+        },
+        {
+          "video_id": "qGYWePHSo3g",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "KIadIqLawJs",
+      "title": "I Tested 5 Coding Harnesses for Qwen 4 35B So You Don't Have To",
+      "channel": "Kai",
+      "useful_for": "Qwen4 35B로 5개 하네스 비교: 점수 차이 28~31%는 런 노이즈지만, RTX 3060에서 30스텝 작업이 46분→9분으로 줄어드는 시간 차는 실제."
+    },
+    {
+      "video_id": "o3u25c7SRx4",
+      "title": "We Fixed Qwen 4's Overthinking. Fix Yours Too",
+      "channel": "The Dark Factory",
+      "useful_for": "Qwen4가 한 버그에 'Actually, wait' 98번·3만 4천 단어를 쓰는 과잉 사고를 세 가지 방법으로 줄여 12회 시도를 8.8시간→5.7시간으로."
+    },
+    {
+      "video_id": "_EIWgL9evvk",
+      "title": "Local LLM Leaderboard: Best Model for 16GB GPUs (Muse vs Qwen4)",
+      "channel": "AgenticEngineering",
+      "useful_for": "Hugging Face 로컬 리더보드: DeepSWE 113개+Terminal-Bench 2.1 88개, 16GB GPU에서 Muse Glimmer 1.5와 Qwen4 양자화 비교."
+    },
+    {
+      "video_id": "dvTLhx96Msw",
+      "title": "Speculative Decoding on MoE: Where Qwen3.6's Speedup Disappears",
+      "channel": "TalkTensors: AI Podcast Covering ML Papers",
+      "useful_for": "MoE에서 추측 디코딩 이득이 사라지는 조건: 블록 검증이 불러야 하는 전문가 합집합과 토큰별 라우팅."
+    },
+    {
+      "video_id": "TJKH-oFS6J4",
+      "title": "3-Bit Beats 4-Bit: Runtime Error Fixes for MoE Speculative Decoding",
+      "channel": "TalkTensors: AI Podcast Covering ML Papers",
+      "useful_for": "3비트 드래프트 모델이 런타임 오류 보상으로 4비트에 근접: Granite MoE에서 수락 길이 5.37→2.07 하락을 메우는 실험."
+    },
+    {
+      "video_id": "Ns_Z-nii1UA",
+      "title": "14 | Beyond GRPO: Dr. GRPO, DAPO, CISPO, GSPO & REINFORCE++",
+      "channel": "Some Random Dude",
+      "useful_for": "GRPO 이후 세대: Dr. GRPO·DAPO·CISPO·GSPO·REINFORCE++가 각각 어떤 GRPO 실패 모드를 고치는지."
+    },
+    {
+      "video_id": "_g-wmZpAOdU",
+      "title": "Let's Build a Nutrition Agent with Unsloth: RL Fine-Tuning a Small Model｜John Lu｜PyCon Taiwan 2026",
+      "channel": "PyCon Taiwan",
+      "useful_for": "Gemma 4 멀티모달 에이전트를 Unsloth로 SFT→GRPO, vLLM으로 서빙해 무료 Colab/Kaggle에서 영양 코치 만들기."
+    },
+    {
+      "video_id": "_1JLzqNiBaY",
+      "title": "Lessons from Post-Training 3 Trillion Parameter Models | Paulius Rauba | LLMday London 2026 Q4",
+      "channel": "LLMday",
+      "useful_for": "3조 파라미터 모델 포스트트레이닝 교훈: 오프라인/온라인 RL, 비동기 RL 아키텍처, 트레이너-추론 불일치, 침묵 버그."
+    },
+    {
+      "video_id": "qGYWePHSo3g",
+      "title": "Little's Law Meets the Roofline Model: A Decision Framework for Sizing Hosted LLM Inference",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Little's Law와 루프라인 모델로 QPS·지연 목표에서 동시성·배치·prefill/decode 병목을 계산하는 추론 용량 프레임."
+    },
+    {
+      "video_id": "F-BRNCn24l8",
+      "title": "Benjamin Gruenbaum @ AIDevTLV '26 | Fine-Tuning Is Back!",
+      "channel": "AIDevTLV",
+      "useful_for": "8×H100 한 노드·500달러 미만 LoRA-SFT로 Nemotron 3.5 Super VL을 프런티어 대비 30분의 1 비용에 근접시키고 GEPA로 스킬 최적화."
+    }
+  ]
+}

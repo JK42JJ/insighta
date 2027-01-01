@@ -1,0 +1,152 @@
+{
+  "domain": "창작/예술",
+  "seen_date": "2027-01-02",
+  "headline": "에이전트 비용은 컨텍스트 관리·캐시·텔레메트리·라우팅에서 나오는 절약분이 좌우한다",
+  "core": [
+    {
+      "text": "에이전트 비용 절감의 단위는 모델 교체가 아니라 컨텍스트 관리와 캐시 설계다 — 4만 토큰의 규칙·도구·정책을 매 질문에 다시 보내는 봇에서 50턴 대화 비용은 7.15달러에서 프롬프트 캐싱 후 1.89달러로 내려갔다.",
+      "sources": [
+        {
+          "video_id": "TC0VkLmb6qY",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "AWS Strands Agents는 컨텍스트 매니저를 기본 탑재해 ContextBench에서 비용을 50% 줄이고 정확도를 68%에서 98%로 올렸다.",
+      "sources": [
+        {
+          "video_id": "KMcD_Ij622w",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "시맨틱 캐시는 가드 없이 쓰면 위험하다 — 900개 쿼리 로컬 벤치마크에서 가드 없는 시맨틱 캐시는 엔터프라이즈 트래픽의 42%를 오답으로 물들였고, 가드된 시맨틱 캐시와 순서 잘 맞춘 프롬프트 캐시의 조합은 FAQ에서 85.4% 순절감과 오탐 0%를 냈다.",
+      "sources": [
+        {
+          "video_id": "JYAP3-MLf3Y",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "관측성은 모델을 바꾸기 전에 무엇이 비용을 쓰는지 보는 도구다 — Langfuse로 트레이스·세션·알림·평가를 묶고, Claude Code는 OpenTelemetry 환경변수로 토큰·비용 메트릭을 OTLP 수집기로 내보낸다.",
+      "sources": [
+        {
+          "video_id": "hdmTleydsus",
+          "t": 0
+        },
+        {
+          "video_id": "QGj7yRZk86M",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "라우팅도 비용 설계다 — AI 게이트웨이에서 요청 의미로 워크플로를 고르는 시맨틱 라우팅과 작업에 맞는 모델을 고르는 LLM 라우팅, 로드밸런싱·폴백을 나눠 두면 같은 작업이 100달러에서 28달러가 되는 예시가 나온다.",
+      "sources": [
+        {
+          "video_id": "qzHrxkDN-ho",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "운영에서는 청구서와 신뢰성을 함께 잰다 — JPMorgan 분석 에이전트 사례는 토큰 추적을 넘어 비용 엔지니어링을 다루고, Wisedocs는 모델 지표가 아니라 시스템 행동으로 비결정적 AI의 신뢰성을 측정하자고 말한다.",
+      "sources": [
+        {
+          "video_id": "P0r9k-4zBxI",
+          "t": 0
+        },
+        {
+          "video_id": "r_YxWdhuYg4",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "온콜과 SDLC도 바뀐다 — UVeye는 월 300만대를 검사하는 설비에서 기존 탐지기를 도구로 준 에이전트가 2AM에 원인을 조사하고 알리게 했고, DraftKings는 코드가 빨라진 뒤의 진짜 병목을 짚는다.",
+      "sources": [
+        {
+          "video_id": "CKP9A31zzDg",
+          "t": 0
+        },
+        {
+          "video_id": "w8osh7qAZ_w",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "QGj7yRZk86M",
+      "title": "Claude Code OpenTelemetry, Track Tokens and Cost in Your Dashboard",
+      "channel": "AI Engineering",
+      "useful_for": "Claude Code의 OpenTelemetry를 켜서 토큰·비용 메트릭을 OTLP 수집기로 보내 대시보드에서 읽는 설정."
+    },
+    {
+      "video_id": "KMcD_Ij622w",
+      "title": "Solving Context Management in Agents",
+      "channel": "AWS Developers",
+      "useful_for": "AWS Strands Agents 컨텍스트 매니저: ContextBench에서 비용 50% 감소·정확도 68%→98%, 이제 기본 탑재."
+    },
+    {
+      "video_id": "JYAP3-MLf3Y",
+      "title": "Semantic & Prompt Caching: Cutting LLM Cost Safely (Hands-On)",
+      "channel": "Data for AI",
+      "useful_for": "900개 쿼리 로컬 벤치마크: 시맨틱+프롬프트 캐시 계층이 FAQ에서 85.4% 절감·오탐 0%, 가드 없는 시맨틱 캐시는 42% 오답 중독."
+    },
+    {
+      "video_id": "hdmTleydsus",
+      "title": "Trace AI Agents in Production",
+      "channel": "learnwithparam - AI Engineering Society",
+      "useful_for": "Langfuse로 프로덕션 에이전트 추적·세션 그룹화·태그·알림·평가 — 비용이 튈 때 모델 교체 전에 트레이스를 읽는 법."
+    },
+    {
+      "video_id": "r_YxWdhuYg4",
+      "title": "From Model Metrics to System Behaviour: Measuring Reliability in Non-Deterministic AI",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Wisedocs가 제안하는 비결정적 AI 시스템 신뢰성 측정 프레임: 모델 지표에서 시스템 행동으로."
+    },
+    {
+      "video_id": "P0r9k-4zBxI",
+      "title": "When the Bill Arrives: Cost Engineering for Production AI Agents in Enterprise Analytics",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "JPMorgan의 프로덕션 분석 에이전트 비용 엔지니어링: 토큰 추적을 넘어 청구서가 왔을 때 무엇을 재는가."
+    },
+    {
+      "video_id": "w8osh7qAZ_w",
+      "title": "When code got fast: the real bottlenecks in the AI-assisted SDLC",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "DraftKings의 AI 지원 SDLC 병목 분석: 코드가 빨라진 뒤 진짜 병목은 어디인가."
+    },
+    {
+      "video_id": "CKP9A31zzDg",
+      "title": "Shira Navot @ AIDevTLV '26 | Who’s On-Call at 2 A.M.? Putting Autonomous AI Agents in Production Ops",
+      "channel": "AIDevTLV",
+      "useful_for": "UVeye가 월 300만대 검사장에서 에이전트를 2AM 온콜에 투입한 구조: 기존 탐지기를 도구로 쓰는 자율 조사."
+    },
+    {
+      "video_id": "TC0VkLmb6qY",
+      "title": "Cut AI Agent Costs: Caching and Harnesses | Context Engineering Part 2",
+      "channel": "The Debugging Mind",
+      "useful_for": "50턴 대화 $7.15→프롬프트 캐싱 $1.89: 도구 결과 폭주 막기, 캐시 잘 맞게 프롬프트 배열, 하네스와 모델 문제 구분."
+    },
+    {
+      "video_id": "qzHrxkDN-ho",
+      "title": "AI Gateways & LLM Routing Explained | Semantic Routing, Model Selection and AI Cost",
+      "channel": "Altive-Swiss AI",
+      "useful_for": "AI 게이트웨이·시맨틱 라우팅·LLM 라우팅·로드밸런싱·폴백, 비용·품질·보안을 함께 보는 라우팅 설명."
+    }
+  ]
+}

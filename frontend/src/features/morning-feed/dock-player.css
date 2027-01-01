@@ -1,0 +1,107 @@
+/*
+ * The article's top player (design v12 기사, 2026-12-05): the video at the screen's width, one row
+ * under it (values from the design).
+ */
+.mf-dock {
+  --dock-ground: #000000;
+  --dock-bg: #f7f5f0;
+  --dock-fg: #141a24;
+  --dock-at: #3a6ea5;
+  --dock-sub: #5b6472;
+  --dock-line: #e2dfd6;
+  --dock-press: #ece8df;
+  --dock-row-h: 48px;
+  flex: none;
+  background: var(--dock-bg);
+  border-bottom: 1px solid var(--dock-line);
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+.mf-dock-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* YouTube: the player is at least 200 px high */
+  min-height: 200px;
+  overflow: hidden;
+  background: var(--dock-ground);
+}
+.mf-dock-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mf-dock-row {
+  height: var(--dock-row-h);
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+.mf-dock-line {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 22px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  color: var(--dock-fg);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-dock-line:active {
+  background: var(--dock-press);
+}
+.mf-dock-at {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dock-at);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mf-dock-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-dock-chev {
+  flex: none;
+  fill: none;
+  stroke: var(--dock-sub);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mf-dock-icon {
+  width: 40px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dock-sub);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-dock-icon svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

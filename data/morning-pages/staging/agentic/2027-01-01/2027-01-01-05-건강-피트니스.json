@@ -1,0 +1,152 @@
+{
+  "domain": "건강/피트니스",
+  "seen_date": "2027-01-01",
+  "headline": "리더보드 숫자 대신 내 코드베이스의 '병합 가능성'을 측정하라",
+  "core": [
+    {
+      "text": "평가의 첫 질문은 '점수가 몇 점이냐'가 아니라 '그 점수가 내 코드베이스에서 병합 가능한 변경을 뜻하냐'다 — Soheil Feizi의 Merge-Ready Bench는 20개 저장소·50개 과제에서 해결률이 가장 높은 에이전트(67%)의 병합 가능 변경이 19%에 그쳤고, 승자는 코드베이스마다 달라졌다고 보여준다.",
+      "sources": [
+        {
+          "video_id": "j1PdWw-bVoI",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "외부 점수도 액면가로 믿기 어렵다 — Kaggle 강연은 OpenAI의 SWE-bench Verified 감사에서 138개 어려운 과제 중 59%에 테스트·스펙 결함이 있었고 54%는 사실상 통과 불가능했다는 수치를 들며 평가 점수를 검증할 6가지 확인을 제시한다.",
+      "sources": [
+        {
+          "video_id": "8bgbQ_GiT-Y",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Ofir Press는 Terminal-Bench에 제출되는 과제 대부분이 모델에 너무 쉬워 거절되는 상황을 짚으며, 코딩 벤치마크의 확장성 자체가 한계에 이르렀다고 말한다.",
+      "sources": [
+        {
+          "video_id": "uCYXOgzEwo4",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "그래서 팀은 자체 과제를 직접 만든다 — Vishwastam Shukla의 Harbor 튜토리얼은 Instruction.md·Task.toml·테스트를 Docker 컨테이너에서 격리 실행하는 최소 과제 형식을 실습한다.",
+      "sources": [
+        {
+          "video_id": "WtnCNekgF_A",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "평가의 운영은 오프라인 실험에서 온라인 감시로 이어진다 — LangChain의 LangSmith 강의는 데이터셋·코드 평가자·LLM 심판·페어와이즈 비교를 설명하며 하나의 좁은 질문·이진 판정·사람 라벨과의 정렬을 강조하고, 다음 편에서 온라인 평가와 어노테이션 큐 자동화를 다룬다.",
+      "sources": [
+        {
+          "video_id": "TyxwaLr89V4",
+          "t": 0
+        },
+        {
+          "video_id": "Y6Gi_gYnOAo",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "가드레일은 모델 밖에서 강제해야 한다 — NVIDIA OpenShell은 서브에이전트가 부모의 권한 부분집합만 받도록 샌드박스와 형식 검증으로 제한하고, Will Velida는 OWASP 에이전틱 Top 10에서 로그·관측성을 핵심 습관으로 꼽는다.",
+      "sources": [
+        {
+          "video_id": "XzRPsWW4ROQ",
+          "t": 0
+        },
+        {
+          "video_id": "M3TkKSKzYoQ",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "공격은 이미 공식 워크플로를 뚫는다 — DEF CON 강연은 간접 프롬프트 인젝션으로 결제까지 이어지는 체인을, Black Hat 강연은 신뢰받는 무인 워크플로의 내부 승인 단계를 노리는 공격을 보여준다.",
+      "sources": [
+        {
+          "video_id": "OXMU1EGiRD0",
+          "t": 0
+        },
+        {
+          "video_id": "T2nC96cVpwQ",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "j1PdWw-bVoI",
+      "title": "Tests Pass ≠ Merge-Ready: How to Evaluate & Improve Coding Agents on Your Codebase",
+      "channel": "Soheil Feizi",
+      "useful_for": "20개 저장소 50개 과제 Merge-Ready Bench: 해결률 1위(67%) 에이전트의 병합 가능 변경은 19%뿐."
+    },
+    {
+      "video_id": "8bgbQ_GiT-Y",
+      "title": "Six Checks for Trusting an AI Eval Score — Sergio Bruccoleri, Appen",
+      "channel": "Kaggle",
+      "useful_for": "SWE-bench Verified 감사에서 59% 결함·54% 통과 불가능 과제, 평가 점수를 검증할 6가지 확인."
+    },
+    {
+      "video_id": "uCYXOgzEwo4",
+      "title": "The Definitive State of Coding Benchmarks ft. Ofir Press",
+      "channel": "OneWithData",
+      "useful_for": "Terminal-Bench 제출 과제 대부분이 거절될 만큼 쉬워진 현황과 벤치마크 확장성 문제."
+    },
+    {
+      "video_id": "WtnCNekgF_A",
+      "title": "Build Your First AI Agent Task with Harbor (Hands-On Tutorial)",
+      "channel": "Vishwastam Shukla",
+      "useful_for": "Docker로 격리된 Instruction.md·Task.toml·테스트를 담은 Harbor 과제를 처음 만드는 실습."
+    },
+    {
+      "video_id": "TyxwaLr89V4",
+      "title": "Datasets and Offline Evaluations | Introduction to LangSmith (4/12)",
+      "channel": "LangChain",
+      "useful_for": "코드 기반·LLM 심판·페어와이즈 평가자와 평가자 설계의 흔한 실수 3가지."
+    },
+    {
+      "video_id": "Y6Gi_gYnOAo",
+      "title": "Online Evals and Automations | Introduction to LangSmith (7/12)",
+      "channel": "LangChain",
+      "useful_for": "실트래픽에 온라인 평가자를 붙이고 어노테이션 큐로 보내는 운영 루프."
+    },
+    {
+      "video_id": "OXMU1EGiRD0",
+      "title": "DEF CON SG1 - PSV - Prompt Injection to Full Compromise - Gal Zror",
+      "channel": "DEFCONConference",
+      "useful_for": "간접 프롬프트 인젝션에서 결제까지 이어지는 공격 체인 시연(DEF CON)."
+    },
+    {
+      "video_id": "T2nC96cVpwQ",
+      "title": "Black Hat USA 2026 | Trusted Enough to Run: Breaking AI Agents in Official Workflows",
+      "channel": "Black Hat",
+      "useful_for": "공식 워크플로로 신뢰받는 무인 에이전트의 내부 승인 단계를 노리는 공격(Black Hat)."
+    },
+    {
+      "video_id": "XzRPsWW4ROQ",
+      "title": "How to Secure AI Agents with OpenShell | Nemotron Labs",
+      "channel": "NVIDIA Developer",
+      "useful_for": "서브에이전트 권한을 부모의 부분집합으로 강제하는 샌드박스와 형식 검증."
+    },
+    {
+      "video_id": "M3TkKSKzYoQ",
+      "title": "Securing AI Agents: The OWASP Agentic Top 10 Explained",
+      "channel": "Will Velida",
+      "useful_for": "OWASP 에이전틱 Top 10과 로그·관측성을 통한 사고 추적."
+    }
+  ]
+}

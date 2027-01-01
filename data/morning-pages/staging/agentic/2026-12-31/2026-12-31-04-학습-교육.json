@@ -1,0 +1,120 @@
+{
+  "domain": "학습/교육",
+  "seen_date": "2026-12-31",
+  "headline": "스크린샷 클릭을 끝내는 WebMCP와 샌드박스형 브라우저 인프라",
+  "core": [
+    {
+      "text": "에이전트가 웹을 다루는 방식이 픽셀 기반 컴퓨터 유즈(Computer Use)에서 구조화된 브라우저 도구로 빠르게 갈아타고 있다.",
+      "sources": [
+        {
+          "video_id": "8p2EmLiQL9c",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "W3C·Chrome for Developers·Google Cloud Tech가 일제히 다룬 WebMCP는 웹페이지 자체가 HTML 폼 어노테이션(선언적)이나 JS API(명령형)로 에이전트용 도구를 직접 노출하게 해 별도 MCP 서버 없이도 토큰과 지연 시간을 극적으로 줄인다.",
+      "sources": [
+        {
+          "video_id": "8p2EmLiQL9c",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "반면 API도 WebMCP도 없는 롱테일 레거시 사이트에서는 Browserbase·KERNEL·Stagehand v4처럼 접근성 스냅샷(snapshot)과 코드 실행(run), 사람 핸드오프(handoff)를 묶은 샌드박스형 브라우저 인프라가 표준 해법으로 자리 잡고 있다.",
+      "sources": [
+        {
+          "video_id": "O0hkpChFBkM",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Chrome for Developers의 「How to build and debug WebMCP tools for browser agents」 영상은 modelContext.registerTool과 선언적 HTML 폼, DevTools WebMCP 디버깅 실습에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "5lJ0a6tdj-4",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "W3C의 「WebMCP explained」 영상은 별도 백엔드 서버 없이 브라우저 자체가 MCP 서버 역할을 하는 W3C 표준 제안 해설에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "GbfZSjJBQQ0",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "8p2EmLiQL9c",
+      "title": "Computer use vs. WebMCP: How AI agents use the web",
+      "channel": "Google Cloud Tech",
+      "useful_for": "스크린샷 클릭의 비효율과 페이지 내 구조화 API(WebMCP)가 여는 에이전트 친화 웹의 차이."
+    },
+    {
+      "video_id": "5lJ0a6tdj-4",
+      "title": "How to build and debug WebMCP tools for browser agents",
+      "channel": "Chrome for Developers",
+      "useful_for": "modelContext.registerTool과 선언적 HTML 폼, DevTools WebMCP 디버깅 실습."
+    },
+    {
+      "video_id": "GbfZSjJBQQ0",
+      "title": "WebMCP explained",
+      "channel": "W3C",
+      "useful_for": "별도 백엔드 서버 없이 브라우저 자체가 MCP 서버 역할을 하는 W3C 표준 제안 해설."
+    },
+    {
+      "video_id": "8ogEp4htoks",
+      "title": "Why AI Agents Need Their Own Browsers | Jue and Garcia, KERNEL",
+      "channel": "Lightspeed",
+      "useful_for": "API 없는 롱테일 웹 작업을 위한 온디맨드 서버리스 에이전트 브라우저 컴퓨팅."
+    },
+    {
+      "video_id": "FARxSG_EY98",
+      "title": "Make your website agent ready with WebMCP",
+      "channel": "Google Cloud Tech",
+      "useful_for": "React 앱에 컨텍스트별 WebMCP 도구를 붙여 극소량의 토큰으로 데이터셋을 점검하는 데모."
+    },
+    {
+      "video_id": "pcGdOVlGn2g",
+      "title": "FDE Claude Computer Use and Browser Use: Claude Decides, Your Sandbox Acts",
+      "channel": "ambariCloud",
+      "useful_for": "Docker 격리·도메인 화이트리스트·화면 프롬프트 인젝션 방어 4원칙을 짚는 실전 가이드."
+    },
+    {
+      "video_id": "SnkNmrW0cdE",
+      "title": "Practical steps to make your website agent-ready (I/O Connect ‘26)",
+      "channel": "Chrome for Developers",
+      "useful_for": "Chrome DevTools와 Lighthouse 감사로 사이트의 에이전트 준비도를 점검·개선하는 방법."
+    },
+    {
+      "video_id": "GqoNrUz8hEU",
+      "title": "Bringing agents onto the world wide web — Paul Klein IV, Browserbase",
+      "channel": "AI Engineer",
+      "useful_for": "폼 제출 등 실제 웹 상호작용을 컨텍스트 효율적으로 처리하는 웹 에이전트 설계."
+    },
+    {
+      "video_id": "O0hkpChFBkM",
+      "title": "Create an agent that can browse the web with Managed Deep Agents and Browserbase's Stagehand",
+      "channel": "LangChain",
+      "useful_for": "Stagehand v4의 snapshot·run·screenshot 3개 도구만으로 안정적인 웹 탐색 구현."
+    },
+    {
+      "video_id": "r1iJzoxFBtg",
+      "title": "Browser Use with Managed Deep Agents",
+      "channel": "LangChain",
+      "useful_for": "스레드 격리 vs 유저 쿠키 공유 스코프, 사람 핸드오프까지 2줄 코드로 붙이는 패턴."
+    }
+  ]
+}

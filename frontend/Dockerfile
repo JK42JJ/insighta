@@ -29,6 +29,12 @@ ARG VITE_SUPABASE_PUBLISHABLE_KEY=
 ARG VITE_APP_NAME=Insighta
 ARG VITE_APP_VERSION=2.0.0
 ARG VITE_POSTHOG_KEY=
+# '1' = session replay for signed-in people (needs VITE_POSTHOG_KEY); empty = off
+ARG VITE_POSTHOG_REPLAY=
+# last day of recording (KST, YYYY-MM-DD); empty = never
+ARG VITE_POSTHOG_REPLAY_UNTIL=
+# user ids never recorded (comma list)
+ARG VITE_POSTHOG_REPLAY_EXCLUDE=
 ARG VITE_CHATBOT_PROVIDER=
 
 ENV VITE_API_URL=${VITE_API_URL}
@@ -37,6 +43,9 @@ ENV VITE_SUPABASE_PUBLISHABLE_KEY=${VITE_SUPABASE_PUBLISHABLE_KEY}
 ENV VITE_APP_NAME=${VITE_APP_NAME}
 ENV VITE_APP_VERSION=${VITE_APP_VERSION}
 ENV VITE_POSTHOG_KEY=${VITE_POSTHOG_KEY}
+ENV VITE_POSTHOG_REPLAY=${VITE_POSTHOG_REPLAY}
+ENV VITE_POSTHOG_REPLAY_UNTIL=${VITE_POSTHOG_REPLAY_UNTIL}
+ENV VITE_POSTHOG_REPLAY_EXCLUDE=${VITE_POSTHOG_REPLAY_EXCLUDE}
 ENV VITE_CHATBOT_PROVIDER=${VITE_CHATBOT_PROVIDER}
 
 # CP449 — Vite's import.meta.env replacement reads from .env files reliably
@@ -48,9 +57,16 @@ ENV VITE_CHATBOT_PROVIDER=${VITE_CHATBOT_PROVIDER}
 RUN if [ -n "$VITE_CHATBOT_PROVIDER" ]; then \
       echo "VITE_CHATBOT_PROVIDER=$VITE_CHATBOT_PROVIDER" >> .env.production.local; \
     fi
+RUN if [ -n "$VITE_POSTHOG_REPLAY" ]; then \
+      echo "VITE_POSTHOG_REPLAY=$VITE_POSTHOG_REPLAY" >> .env.production.local; \
+      echo "VITE_POSTHOG_REPLAY_UNTIL=$VITE_POSTHOG_REPLAY_UNTIL" >> .env.production.local; \
+      echo "VITE_POSTHOG_REPLAY_EXCLUDE=$VITE_POSTHOG_REPLAY_EXCLUDE" >> .env.production.local; \
+    fi
 
 # Build the application
-RUN npm run build
+# 14.5k modules reach node's default heap of about 2 GB (run 45545089524 died there; locally 2048
+# fails and 4096 builds, peak RSS 3.4 GB, 2026-11-25). The CI runner has 16 GB.
+RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 # =============================================================================
 # Stage 2: Production with Nginx
