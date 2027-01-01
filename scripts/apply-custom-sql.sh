@@ -100,6 +100,8 @@ APPLY_FILES=(
   "prisma/migrations/morning-feed/008_usage_events.sql"
   # Morning feed: comments sent from the app (append-only, RLS on, no policy). IF NOT EXISTS -- idempotent.
   "prisma/migrations/morning-feed/009_app_feedback.sql"
+  # Morning feed: withdrawn briefs -- hidden_at / hidden_reason on morning_pages. ADD COLUMN IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/009_pages_hidden.sql"
   # anon/authenticated lose every access to the morning tables (no policy; the API is the owner)
   "prisma/migrations/morning-feed/010_rls.sql"
   # Brief behaviour events (nullable columns) and sentence concepts (D1). Additive, idempotent.
