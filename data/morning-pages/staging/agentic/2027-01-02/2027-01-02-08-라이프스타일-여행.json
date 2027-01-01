@@ -1,0 +1,152 @@
+{
+  "domain": "라이프스타일/여행",
+  "seen_date": "2027-01-02",
+  "headline": "소프트웨어 팩토리는 도구가 아니라 규율이다 — 병목은 리뷰와 신뢰, 그리고 엔지니어의 판단이다",
+  "core": [
+    {
+      "text": "소프트웨어 팩토리는 사는 제품이 아니라 규율이다 — AWS Kiro 팀은 AI 코딩 에이전트를 개인 노트북에서 꺼내 공유·자동화·측정 가능한 워크플로로 옮기는 일이 핵심이며, 지출의 80/20 법칙과 '신뢰는 테스트가 아니라 의도에서 시작한다'는 원칙을 말한다.",
+      "sources": [
+        {
+          "video_id": "wiK2SV3gkCo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Sonar의 안전한 팩토리는 PR 검사, 배포 후 검증, 지속 유지보수, 공유 지식의 네 루프로 구성되고, 위험한 변경·장애·아키텍처·제품 의도는 여전히 사람이 책임진다.",
+      "sources": [
+        {
+          "video_id": "c3Zw3I_aowU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "작은 팀도 규율로 처리량을 낸다 — T3 Code는 Effect Language Service·테스트·Effect Workflows로 유지보수를 자동화해 월 약 7,000개 PR을 머지하면서, 기존 코드베이스가 코딩 에이전트의 가장 좋은 기억이 될 수 있다고 말한다.",
+      "sources": [
+        {
+          "video_id": "fJNLcpE52qg",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "AI가 문법을 다 써도 엔지니어의 일은 사라지지 않는다 — 무엇을 만들 가치가 있는지 정하고 경계를 긋고 실제 부하에서 검증하고 릴리스를 책임지는 쪽으로 올라가며, Factory Engineer라는 새 역할이 생긴다.",
+      "sources": [
+        {
+          "video_id": "rjboy-l18mI",
+          "t": 0
+        },
+        {
+          "video_id": "k2rZbQI7zMk",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "개인 생산성 향상은 팀 생산성과 같지 않다 — Conviva는 중복 작업과 토큰 소비 급증 같은 숨은 비용을 지적하고, 실무 도입 담론은 코딩 에이전트를 일상에 넣을 때의 품질 유지 장치를 공유한다.",
+      "sources": [
+        {
+          "video_id": "8EP1xlT6MSE",
+          "t": 0
+        },
+        {
+          "video_id": "Tiimm5BHPSc",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "제품의 모양도 변한다 — Latent Space는 음성 에이전트의 인터럽트와 통화 테스트에서 출발해 '앱 다음의 5가지 프리미티브'를 논하고, Y Combinator는 텍스트·스킬 파일과 스케줄로 소수 인원이 회사를 키우는 규칙을 말한다.",
+      "sources": [
+        {
+          "video_id": "Qsw8ZwEOick",
+          "t": 0
+        },
+        {
+          "video_id": "7act2C9Vwm0",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "커리어도 설계 대상이다 — swyx는 금융업 10년 뒤 30세에 개발자가 된 경험에서 '운을 설계하는 네 가지 방법'을 정리한다.",
+      "sources": [
+        {
+          "video_id": "iz4N7v1awbY",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "wiK2SV3gkCo",
+      "title": "Software Factories Are a Discipline, Not a Technology | Massimo Re Ferre, AWS",
+      "channel": "AI Native Dev",
+      "useful_for": "AWS Kiro 팀의 Massimo Re Ferre: 소프트웨어 팩토리는 제품이 아니라 규율, AI 코딩 지출의 80/20 법칙과 신뢰는 테스트가 아니라 의도에서 시작."
+    },
+    {
+      "video_id": "c3Zw3I_aowU",
+      "title": "Building a Safe Software Factory — Andrew Finch, Sonar",
+      "channel": "AI Engineer",
+      "useful_for": "Sonar의 안전한 소프트웨어 팩토리 네 루프: PR 검사, 배포 후 검증, 지속 유지보수, 공유 지식과 위험 기반 머지 게이트."
+    },
+    {
+      "video_id": "Tiimm5BHPSc",
+      "title": "Coding Agents in Practice: Lessons from the Trenches",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "실무에서 코딩 에이전트를 일상 워크플로에 넣은 경험과 품질 유지 장치, 일하는 방식의 변화."
+    },
+    {
+      "video_id": "iz4N7v1awbY",
+      "title": "Creating your own luck in the tech industry with swyx",
+      "channel": "The Pragmatic Engineer",
+      "useful_for": "The Pragmatic Engineer와 swyx: 금융업 10년 뒤 30세에 개발자가 된 경험과 커리어 운을 설계하는 네 가지 방법."
+    },
+    {
+      "video_id": "Qsw8ZwEOick",
+      "title": "What Comes After Apps? The 5 Primitives of AI-Native Software — Deepgram’s Kwindla Kramer",
+      "channel": "Latent Space",
+      "useful_for": "Deepgram Kwindla Kramer와 Latent Space: 앱 다음의 5가지 프리미티브, 음성 에이전트 인터럽트와 통화 테스트."
+    },
+    {
+      "video_id": "fJNLcpE52qg",
+      "title": "Code Is Cheap, Attention Isn't | Julius Marminge (Effect Days 2026)",
+      "channel": "Effect | TypeScript for the AI Era",
+      "useful_for": "Effect Days: T3 Code가 작은 팀으로 월 약 7,000개 PR을 머지하며 AI 에이전트 자동화에서 무엇이 잘못됐고 어떻게 재설계했는지."
+    },
+    {
+      "video_id": "8EP1xlT6MSE",
+      "title": "AI Coding Agents Are Making Developers Faster. But Are Teams Getting More Productive?",
+      "channel": "Conviva",
+      "useful_for": "Conviva 리더들의 토론: 개인 생산성 향상이 팀 생산성으로 이어지지 않는 이유, 중복 작업과 토큰 소비."
+    },
+    {
+      "video_id": "rjboy-l18mI",
+      "title": "When AI Writes 100% of Code, Here's What Engineers Actually Do",
+      "channel": "Software Factory Show",
+      "useful_for": "AI가 코드 100%를 써도 사라지지 않는 일: 문제 규정, 시스템 검증, 릴리스 책임."
+    },
+    {
+      "video_id": "k2rZbQI7zMk",
+      "title": "The 'Factory Engineer' Is Replacing Senior Devs",
+      "channel": "Software Factory Show",
+      "useful_for": "토요타 린에서 빌려온 'Factory Engineer' 역할과 AI 보안 사고를 지나가는 법."
+    },
+    {
+      "video_id": "7act2C9Vwm0",
+      "title": "Y Combinator CEO Explains: The New Rules of Building a Company",
+      "channel": "Nate Herk | AI Automation",
+      "useful_for": "Y Combinator CEO Garry Tan의 새 회사 규칙: 텍스트 파일과 스킬 파일, 스케줄로 소수 인원이 회사를 키우는 법."
+    }
+  ]
+}
