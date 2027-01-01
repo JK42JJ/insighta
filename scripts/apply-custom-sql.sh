@@ -59,6 +59,9 @@ APPLY_FILES=(
   "prisma/migrations/ontology/016_mentions_similar_to_relation_types.sql"
   "prisma/migrations/ontology/017_fix_sync_mandala_seqscan.sql"
   "prisma/migrations/ontology/020_ontology_conversations.sql"
+  # User context: object types user_context/format/channel + relations WANTS/AVOIDS/JUDGED.
+  # Dictionary INSERT ... ON CONFLICT (code) DO NOTHING -- idempotent.
+  "prisma/migrations/ontology/021_user_context_types.sql"
   "prisma/migrations/youtube/001_youtube_cache_epochs.sql"
   "prisma/migrations/error-events/001_create_error_events.sql"
   "prisma/migrations/mandala-timings/001_create_table.sql"
@@ -79,6 +82,42 @@ APPLY_FILES=(
   "prisma/migrations/billing/002_billing_events.sql"
   "prisma/migrations/system-settings/001_system_settings.sql"
   "prisma/migrations/video_pool/002_add_ivfflat_index.sql"
+  # Mobile morning cards (PRD #1788): one row per swipe judgment. CREATE ... IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-cards/001_morning_card_judgments.sql"
+  # Morning feed (오늘의 픽): annotation table + 3 judgment columns. IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/001_morning_feed.sql"
+  # Morning feed: third verdict "pass". DROP/ADD CONSTRAINT -- idempotent.
+  "prisma/migrations/morning-feed/002_pass_verdict.sql"
+  # Morning feed: card info items + watch progress. IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/003_card_info_watch.sql"
+  # Morning feed: watch-screen daily batches + judgment surface column. IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/004_watch_batches.sql"
+  # Morning feed: read-only pages per (user, cell, date); imported by script only. IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/005_pages.sql"
+  "prisma/migrations/morning-feed/006_virtual_day.sql"
+  # Morning feed: brief feedback per (viewer, cell, date) + append-only usage events. IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/007_brief_feedback.sql"
+  "prisma/migrations/morning-feed/008_usage_events.sql"
+  # Morning feed: comments sent from the app (append-only, RLS on, no policy). IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/009_app_feedback.sql"
+  # Morning feed: withdrawn briefs -- hidden_at / hidden_reason on morning_pages. ADD COLUMN IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/009_pages_hidden.sql"
+  # anon/authenticated lose every access to the morning tables (no policy; the API is the owner)
+  "prisma/migrations/morning-feed/010_rls.sql"
+  # Brief behaviour events (nullable columns) and sentence concepts (D1). Additive, idempotent.
+  "prisma/migrations/morning-feed/011_brief_events.sql"
+  # Brief persona per reader (no row = general; RLS on, no policy). IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/012_brief_persona.sql"
+  # The runner's counts per brief (nullable jsonb, home number picture). IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/013_pages_funnel.sql"
+  # Headlines a reader saved from the home (one row per reader, cell, date; RLS on, no policy). Idempotent.
+  "prisma/migrations/morning-feed/014_headline_saves.sql"
+  # Brief persona ids are data: the persona check takes any config-shaped id except 'general'. Idempotent.
+  "prisma/migrations/morning-feed/015_brief_persona_any.sql"
+  # Personas a reader adds for themselves (new table; RLS on, no policy). IF NOT EXISTS -- idempotent.
+  "prisma/migrations/morning-feed/016_brief_user_personas.sql"
+  # Per-mandala learner context column (nullable jsonb, no reader/writer yet). IF NOT EXISTS -- idempotent.
+  "prisma/migrations/mandala-context/001_context.sql"
   "prisma/migrations/mandala_embeddings/001_add_ivfflat_index.sql"
   # CP462+ Issue #649 — Card preference signal (heart/archive/delete) +
   # mandala_relevance_pct 0-100 single fit score. Both files use
@@ -213,6 +252,10 @@ APPLY_FILES=(
   # curation-watched (2026-07-21): watched_at derived-only column for lineup row
   # meta (M/N listened / weekly complete). ADD COLUMN IF NOT EXISTS = idempotent.
   "prisma/migrations/curation-watched/001_watched_at.sql"
+  # Measurement record (shadow mode) — candidate_features per-candidate feature
+  # log, 30d TTL. CREATE TABLE/INDEX IF NOT EXISTS + NOTIFY pgrst — idempotent.
+  # Inert until MEASUREMENT_RECORD_ENABLED flips on.
+  "prisma/migrations/measurement-record/001_create_candidate_features.sql"
 )
 
 SKIP_FILES=" ${SKIP_SQL_FILES:-} "

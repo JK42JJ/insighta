@@ -1,0 +1,130 @@
+{
+  "domain": "비즈니스/커리어",
+  "seen_date": "2026-12-31",
+  "headline": "단일 IDE를 넘어 git worktree 병렬 실행과 터미널↔클라우드 핸드오프로",
+  "core": [
+    {
+      "text": "코딩 에이전트 워크플로는 더 이상 '가장 똑똑한 도구 하나 고르기' 게임이 아니다.",
+      "sources": [
+        {
+          "video_id": "phtIqZcVLQE",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Orca ADE와 Traycer 같은 멀티 에이전트 환경은 git worktree를 격리해 Claude Code·Codex·OpenCode·Cursor를 같은 저장소에서 동시에 돌리고 결과를 비교·병합한다.",
+      "sources": [
+        {
+          "video_id": "RNuNVbLdwVw",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "GitHub Copilot CLI의 /plan → /delegate → /review 루프와 Devin CLI의 로컬→클라우드 handoff 명령은 계획·구현·리뷰의 경계를 명령어 단위로 표준화한다.",
+      "sources": [
+        {
+          "video_id": "v8dr7QcIiLU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "실무에서는 추론·복잡한 변경은 Claude Code, 병렬 클라우드 위임은 Codex, 토큰 한도 우회와 가벼운 수정은 OpenCode/로컬 모델로 역할을 나누는 '조합형 하네스'가 대세로 자리 잡았다.",
+      "sources": [
+        {
+          "video_id": "phtIqZcVLQE",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Jan Marshal의 「My Ultimate AI Coding System (Cursor + OpenCode)」 영상은 계획·리뷰(Codex), 실행(Opus), 빠른 수정(Composer)으로 역할을 분리한 멀티 모델 코딩 시스템에 대해 다룬다.",
+      "sources": [
+        {
+          "video_id": "DytjbIi2gnU",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "AICodeKing의 「This Opensource GUI for Agents is CRAZY GOOD!」 영상은 Claude Code·Codex·OpenCode·Cursor를 한 워크스페이스와 모바일 앱에서 다루는 오픈소스 Traycer에 관한 내용을 담았다.",
+      "sources": [
+        {
+          "video_id": "Ij49xfO1iuo",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "RNuNVbLdwVw",
+      "title": "Orca ADE: Run Claude Code, Codex, OpenCode and Cursor on One Repo at the Same Time (Free)",
+      "channel": "AI Stack Engineer",
+      "useful_for": "격리된 git worktree에 여러 에이전트를 병렬 배치해 동일 프롬프트를 경쟁·병합하는 오픈소스 ADE."
+    },
+    {
+      "video_id": "DytjbIi2gnU",
+      "title": "My Ultimate AI Coding System (Cursor + OpenCode)",
+      "channel": "Jan Marshal",
+      "useful_for": "계획·리뷰(Codex), 실행(Opus), 빠른 수정(Composer)으로 역할을 분리한 멀티 모델 코딩 시스템."
+    },
+    {
+      "video_id": "phtIqZcVLQE",
+      "title": "Claude Code VS Codex VS OpenCode",
+      "channel": "NeuralNine",
+      "useful_for": "토큰 한도·비용·실제 코딩 생산성 관점에서 세 터미널 에이전트를 정직하게 비교."
+    },
+    {
+      "video_id": "Ij49xfO1iuo",
+      "title": "This Opensource GUI for Agents is CRAZY GOOD!",
+      "channel": "AICodeKing",
+      "useful_for": "Claude Code·Codex·OpenCode·Cursor를 한 워크스페이스와 모바일 앱에서 다루는 오픈소스 Traycer."
+    },
+    {
+      "video_id": "in10q2pTVMo",
+      "title": "Claude Code vs Codex vs OpenCode vs Pi: Which Coding Agent Should You Use in 2026?",
+      "channel": "Full Stack",
+      "useful_for": "비용·가드레일·커스터마이징·벤치마크 기준으로 4대 터미널 코딩 에이전트 총평."
+    },
+    {
+      "video_id": "drefNax1iUM",
+      "title": "Claude Code vs. Codex vs. Cursor vs. Local Models: What's the BEST Coding Tool? (2026)",
+      "channel": "Marina Wyss - AI & Machine Learning",
+      "useful_for": "어려운 추론(Claude Code)과 병렬 위임·클라우드 전환(Codex)의 실전 선택 기준."
+    },
+    {
+      "video_id": "xNVJr6hydr8",
+      "title": "Introduction to Devin - Devin CLI",
+      "channel": "Cognition",
+      "useful_for": "로컬 터미널 작업 중 장기 태스크를 handoff 한 줄로 클라우드 VM에 넘기는 공식 가이드."
+    },
+    {
+      "video_id": "UicOrEO1-7Q",
+      "title": "Fast Focus: Dream a Little Dream: Dev with the CLI",
+      "channel": "Microsoft Developer",
+      "useful_for": "슬래시 커맨드와 파일 참조로 Copilot CLI 출력을 안정적으로 통제하는 라이브 데모."
+    },
+    {
+      "video_id": "GeH0PWdl_Hc",
+      "title": "Getting started with the GitHub Copilot CLI, custom agents, MCP servers, and more",
+      "channel": "Microsoft Developer",
+      "useful_for": "GitHub Copilot CLI의 커스텀 에이전트·MCP 서버 연동 핵심 구조 요약."
+    },
+    {
+      "video_id": "v8dr7QcIiLU",
+      "title": "Copilot CLI for beginners: Plan, delegate, and review",
+      "channel": "GitHub",
+      "useful_for": "/plan→/delegate→/review 3단계로 터미널에서 드래프트 PR과 교차 모델 리뷰까지 완주."
+    }
+  ]
+}

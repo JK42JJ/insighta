@@ -3,12 +3,88 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- home screen and tab icons (design "app-icon", James 2026-12-04): public/app-icon/ -->
+    <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+    <script>
+      /* The reader's address, signed in: the home's briefs, the day's other briefs and the first
+         stills are asked for now, while the app's code is still arriving (measured 2026-12-20 on
+         a 4x slower CPU and 4G: that code takes 2.9 s, and nothing was asked before it). The app
+         takes the answers once (src/features/morning-cards/early-read.ts). Anything missing or
+         failing here: nothing is kept and the app reads as it always did. It is the first thing
+         in the head: a script further down waits for the stylesheets (measured: 1.8 s). */
+      (function () {
+        try {
+          if (location.pathname !== '/morning-cards') return;
+          if (/[?&](view=(classic|deck)|fixture=1)(&|$)/.test(location.search)) return;
+          var api = '%VITE_API_URL%';
+          if (api.charAt(0) === '%') return;
+          var base = (/\/api$/.test(api) ? api.slice(0, -4) : api) + '/api/v1/morning-feed';
+          var token = null;
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (!/^sb-.+-auth-token$/.test(k)) continue;
+            var s = JSON.parse(localStorage.getItem(k));
+            // a sign-in about to end is left to the app, which renews it
+            if (s && s.access_token && s.expires_at * 1000 > Date.now() + 60000) token = s.access_token;
+          }
+          if (!token) return;
+          var read = function (path) {
+            return fetch(base + path, { headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (j) { return j && j.status === 'ok' ? j : null; })
+              .catch(function () { return null; });
+          };
+          // the code of the reader's screens arrives with the app's code, not after it has run
+          var chunks = /*__READER_CHUNKS__*/[];
+          chunks.forEach(function (href) {
+            var l = document.createElement('link');
+            var css = /\.css$/.test(href);
+            l.rel = css ? 'preload' : 'modulepreload';
+            if (css) l.as = 'style';
+            l.href = href;
+            document.head.appendChild(l);
+          });
+          // the persona faces are small (about 10 KB each) and wait behind the app's code
+          var faces = /*__READER_FACES__*/[];
+          faces.forEach(function (href) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.setAttribute('fetchpriority', 'low');
+            l.href = href;
+            document.head.appendChild(l);
+          });
+          // only the stills of the brief the home opens with: the others would take the line
+          // from the app's code (measured: 24 stills asked here made that code 1 s later)
+          var still = function (page) {
+            if (!page || !page.videos) return;
+            page.videos.slice(0, 3).forEach(function (v) {
+              new Image().src = 'https://i.ytimg.com/vi/' + v.video_id + '/mqdefault.jpg';
+            });
+          };
+          var early = { token: token, home: null, pages: {} };
+          early.home = read('/pages/home').then(function (j) {
+            var home = j && j.data;
+            if (!home || !home.current || home.experiment !== false) return j;
+            still(home.current);
+            (home.others || []).forEach(function (o) {
+              early.pages[o.domain + '|' + o.seen_date] = read(
+                '/pages?cell=' + encodeURIComponent(o.domain) + '&date=' + encodeURIComponent(o.seen_date)
+              );
+            });
+            return j;
+          });
+          window.__edEarly = early;
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/app-icon/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icon/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/app-icon/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="insighta" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="유튜브를 당신의 커리큘럼으로. 알고리즘이 아니라 나의 학습 목표가 유튜브를 큐레이션하는 학습 도구, Insighta. 클로즈드 베타 신청 중." />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#F7F5F0" />
     <title>Insighta — 유튜브를 당신의 커리큘럼으로</title>
 
     <!-- Open Graph / social share preview (KakaoTalk, Slack, Facebook, X).
@@ -69,6 +145,11 @@
       html:not(.dark) .boot-shell-brand {
         color: hsl(220, 16%, 20%);
       }
+      .boot-shell-brand svg { display: inline-block; vertical-align: -6px; margin-right: 7px; }
+      .boot-shell-brand .bsk { fill: currentColor; }
+      /* brand dot (src/shared/ui/brand-logo/brand-logo.css), before any stylesheet */
+      .boot-shell-brand .bsd { fill: #93a8d6; }
+      html:not(.dark) .boot-shell-brand .bsd { fill: #4d68a8; }
       .boot-shell-pulse {
         width: 48px;
         height: 3px;
@@ -83,6 +164,25 @@
         0%, 100% { opacity: 0.25; transform: scaleX(0.4); }
         50%      { opacity: 1;    transform: scaleX(1); }
       }
+      /* The reader's address (/morning-cards): the boot is drawn in the reader's own colours by
+         the device's light or dark setting, so the screen does not change colour twice while it
+         starts (measured 2026-12-20: dark, then white, then the reader's paper). */
+      html.ed-route,
+      html.ed-route body,
+      html.ed-route #boot-shell,
+      html.ed-route #root:empty { background: #f6f4ef; }
+      html.ed-route .boot-shell-brand { color: #1f2329; }
+      html.ed-route .boot-shell-brand .bsd { fill: #4d68a8; }
+      html.ed-route .boot-shell-pulse { background: #cfcabf; }
+      @media (prefers-color-scheme: dark) {
+        html.ed-route,
+        html.ed-route body,
+        html.ed-route #boot-shell,
+        html.ed-route #root:empty { background: #17181b; }
+        html.ed-route .boot-shell-brand { color: #e8e6e1; }
+        html.ed-route .boot-shell-brand .bsd { fill: #93a8d6; }
+        html.ed-route .boot-shell-pulse { background: #3a3d43; }
+      }
       /* Hide the shell as soon as React renders anything into #root.
          Chrome 105+, Safari 15.4+, Firefox 121+. JS fallback below. */
       body:has(#root:not(:empty)) #boot-shell {
@@ -95,13 +195,18 @@
           document.documentElement.classList.add('dark');
         }
       } catch(e) {}
+      try {
+        if (location.pathname === '/morning-cards' && !/[?&]view=(classic|deck)(&|$)/.test(location.search)) {
+          document.documentElement.classList.add('ed-route');
+        }
+      } catch(e) {}
     </script>
   </head>
   <body>
     <div id="root"></div>
 
     <div id="boot-shell" role="presentation" aria-hidden="true">
-      <div class="boot-shell-brand">Insighta</div>
+      <div class="boot-shell-brand"><svg width="34" height="34" viewBox="0 0 48 48"><rect class="bsk" x="12" y="20" width="11" height="22" rx="5.5" /><circle class="bsd" cx="30" cy="12" r="6.5" /></svg>insighta</div>
       <div class="boot-shell-pulse"></div>
     </div>
     <script>

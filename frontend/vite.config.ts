@@ -1,8 +1,56 @@
-import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react-swc";
-import { visualizer } from "rollup-plugin-visualizer";
-import { VitePWA } from "vite-plugin-pwa";
-import path from "path";
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import { visualizer } from 'rollup-plugin-visualizer';
+import { VitePWA } from 'vite-plugin-pwa';
+import path from 'path';
+
+/** The code of the reader's screens (/morning-cards, signed in), asked for by a route's own import. */
+/** The faces of the personas every server may have (edition-model PERSONA_FACES, first four). */
+const READER_FACES = /^assets\/(general|independent|company|agentic)-[\w-]+\.webp$/;
+const READER_CHUNKS = /^assets\/(MorningFeedRoute|MorningWatchLive|EditionApp)-[\w-]+\.(js|css)$/;
+
+/**
+ * Tells index.html which files hold the reader's screens, so its early script can ask for them
+ * together with the app's code instead of after it has run (measured 2026-12-20 on a 4x slower
+ * CPU and 4G: 0.6 s later). Other addresses do not ask for them.
+ */
+function readerChunks(): Plugin {
+  return {
+    name: 'insighta-reader-chunks',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle ?? {};
+        // what the page already asks for itself (the app's code and what it is built from)
+        const inPage = (f: string): boolean => html.includes('/' + f);
+        const want = new Set<string>();
+        // a screen's file cannot run before the files it imports are here: they are asked for
+        // with it (the browser does not follow a preloaded file's imports by itself)
+        const add = (f: string): void => {
+          if (want.has(f) || inPage(f)) return;
+          const c = bundle[f];
+          if (!c) return;
+          want.add(f);
+          if (c.type !== 'chunk') return;
+          for (const dep of c.imports) add(dep);
+          for (const css of c.viteMetadata?.importedCss ?? []) add(css);
+        };
+        for (const f of Object.keys(bundle)) if (READER_CHUNKS.test(f)) add(f);
+        const files = [...want].map((f) => '/' + f).sort();
+        // the faces of the personas every reader is offered: asked for with the page, so the
+        // one in the top row and the ones in the list are here when they are first drawn
+        const faces = Object.keys(bundle)
+          .filter((f) => READER_FACES.test(f))
+          .map((f) => '/' + f)
+          .sort();
+        return html
+          .replace('/*__READER_CHUNKS__*/[]', JSON.stringify(files))
+          .replace('/*__READER_FACES__*/[]', JSON.stringify(faces));
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -24,7 +72,7 @@ export default defineConfig(({ mode }) => {
     base: '/',
     define: explicitDefines,
     server: {
-      host: "::",
+      host: '::',
       port: 8081,
       proxy: {
         '/api': {
@@ -39,6 +87,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
+      readerChunks(),
       react(),
       VitePWA({
         // 2026-04-22 (Phase 2 re-scoped): switched from 'prompt' to
@@ -57,17 +106,29 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['vite.svg'],
         manifest: {
           name: 'Insighta',
-          short_name: 'Insighta',
+          // home screen name and colours (design "app-icon" manifest, James 2026-12-04)
+          short_name: 'insighta',
           description: 'Organize, annotate, and gain insights from your saved content',
-          theme_color: '#09090b',
-          background_color: '#09090b',
+          theme_color: '#F7F5F0',
+          background_color: '#F7F5F0',
           display: 'standalone',
           start_url: '/',
           scope: '/',
           icons: [
-            { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+            { src: '/app-icon/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/app-icon/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            {
+              src: '/app-icon/icon-maskable-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
+              src: '/app-icon/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
           ],
         },
         workbox: {
@@ -99,6 +160,10 @@ export default defineConfig(({ mode }) => {
             /^\/mobile(\/|$)/,
             /^\/dial(\/|$)/,
             /^\/learning\//,
+            // /morning-cards (stg watch screen, player lab): a device that visited before was
+            // served the precached index.html of an older bundle without the new route and showed
+            // the app's 404 (iPhone, 2026-11-13). Hard navigations fetch the current index.html.
+            /^\/morning-cards(\/|$)/,
             /\.[^/]+$/,
           ],
           // 2026-04-22 (Phase 2 re-scoped): removed the `/api/*`
@@ -126,22 +191,23 @@ export default defineConfig(({ mode }) => {
           enabled: false,
         },
       }),
-      mode === 'analyze' && visualizer({
-        open: true,
-        filename: 'dist/stats.html',
-        gzipSize: true,
-        brotliSize: true,
-      }),
+      mode === 'analyze' &&
+        visualizer({
+          open: true,
+          filename: 'dist/stats.html',
+          gzipSize: true,
+          brotliSize: true,
+        }),
     ].filter(Boolean),
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "./src"),
-        "@app": path.resolve(__dirname, "./src/app"),
-        "@pages": path.resolve(__dirname, "./src/pages"),
-        "@widgets": path.resolve(__dirname, "./src/widgets"),
-        "@features": path.resolve(__dirname, "./src/features"),
-        "@entities": path.resolve(__dirname, "./src/entities"),
-        "@shared": path.resolve(__dirname, "./src/shared"),
+        '@': path.resolve(__dirname, './src'),
+        '@app': path.resolve(__dirname, './src/app'),
+        '@pages': path.resolve(__dirname, './src/pages'),
+        '@widgets': path.resolve(__dirname, './src/widgets'),
+        '@features': path.resolve(__dirname, './src/features'),
+        '@entities': path.resolve(__dirname, './src/entities'),
+        '@shared': path.resolve(__dirname, './src/shared'),
       },
     },
     optimizeDeps: {
@@ -175,7 +241,13 @@ export default defineConfig(({ mode }) => {
             'i18n-vendor': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
             'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
             'motion-vendor': ['framer-motion'],
-            'utils-vendor': ['date-fns', 'class-variance-authority', 'clsx', 'tailwind-merge', 'zod'],
+            'utils-vendor': [
+              'date-fns',
+              'class-variance-authority',
+              'clsx',
+              'tailwind-merge',
+              'zod',
+            ],
           },
         },
       },

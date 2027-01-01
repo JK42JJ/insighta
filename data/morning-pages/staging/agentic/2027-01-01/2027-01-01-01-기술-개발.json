@@ -1,0 +1,152 @@
+{
+  "domain": "기술/개발",
+  "seen_date": "2027-01-01",
+  "headline": "에이전트 아키텍처의 승부는 모델 밖 하네스와 내구성 실행에서 갈린다",
+  "core": [
+    {
+      "text": "올해 말 에이전트 설계의 무게중심은 프롬프트가 아니라 모델을 둘러싼 하네스로 옮겨갔다 — Google Cloud Tech는 프로덕션 하네스를 생성·영속 메모리·모듈형 스킬·비평 분리의 4계층으로 나눠 설계한다.",
+      "sources": [
+        {
+          "video_id": "kI1x_oHUCWk",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "같은 맥락에서 Krish Naik은 작업 상태 기록과 수용 기준의 증거 요구 등 하네스의 8요소를 정리하고, Ayo Builds Agents는 라우터·루프 상한·휴먼 게이트로 에이전트가 중간에 길을 잃는 문제를 막는 배선을 제안한다.",
+      "sources": [
+        {
+          "video_id": "rAKtSB3c1AQ",
+          "t": 0
+        },
+        {
+          "video_id": "-RNCR_qfcA0",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "위임의 단위도 커졌다 — Factory의 Work Stream은 오케스트레이터가 PR 분해와 서브에이전트 위임을 맡고 사람은 방향과 승인만 주는 구조를 보여주며, Mastra는 슈퍼바이저·스웜·시그널 패턴을 과제의 개방성에 따라 골라 쓰라고 말한다.",
+      "sources": [
+        {
+          "video_id": "OU0iA4Xo3Xw",
+          "t": 0
+        },
+        {
+          "video_id": "K3nNT8gQmgg",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "다만 Betagento가 인용한 Anthropic 실험처럼 멀티에이전트는 같은 과제에 토큰을 3~10배 더 쓰므로, 컨텍스트 오염·병렬화·전문화 중 해당 사유가 있을 때만 늘려야 한다.",
+      "sources": [
+        {
+          "video_id": "v7XSiuJcr70",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "오케스트레이션의 신뢰성은 내구성 실행에서 나온다 — Temporal의 하이브리드 워크플로는 에이전트가 탐색을 맡되 KYC처럼 규제가 정한 단계는 코드가 순서대로 보장하고, 워커가 죽어도 이벤트 히스토리로 이어 달린다.",
+      "sources": [
+        {
+          "video_id": "i5wNymYcm5A",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Uber의 Cadence 사례는 에이전트가 실패해도 완료된 결과를 재사용해 복구하는 모습을, AWS는 Lambda Durable Functions처럼 최대 365일 이어지는 상태 보존을 컴퓨트·보안·비용과 함께 제시한다.",
+      "sources": [
+        {
+          "video_id": "n8t6AblQUMY",
+          "t": 0
+        },
+        {
+          "video_id": "jZG1c8tHN98",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "LangGraph 에이전트를 Bedrock AgentCore Runtime에 올린 라이브 배포는 세션마다 격리된 microVM과 15분 유휴 종료라는 구체적 제약을 드러낸다 — 아키텍처 선택은 결국 실행 환경의 격리·수명·비용 위에서 결정된다.",
+      "sources": [
+        {
+          "video_id": "aqkRp9AgBEQ",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "kI1x_oHUCWk",
+      "title": "AI agent harness architecture: 4 layers for production",
+      "channel": "Google Cloud Tech",
+      "useful_for": "생성·영속 메모리·모듈형 스킬·비평 분리 4계층으로 프로덕션 하네스를 설계하는 구조."
+    },
+    {
+      "video_id": "OU0iA4Xo3Xw",
+      "title": "Stop Prompting, Start Delegating — Ross Cefalu & Dex Horthy, Factory",
+      "channel": "AI Engineer",
+      "useful_for": "Work Stream: 오케스트레이터가 PR 분해와 서브에이전트 위임을 맡고 사람은 방향만 주는 위임형 워크플로."
+    },
+    {
+      "video_id": "i5wNymYcm5A",
+      "title": "Temporal & AI Series: Hybrid Workflows",
+      "channel": "Temporal",
+      "useful_for": "에이전트가 탐색을 맡고 KYC 같은 규제 단계는 코드가 순서대로 보장하는 하이브리드 워크플로와 워커 장애 복구 데모."
+    },
+    {
+      "video_id": "n8t6AblQUMY",
+      "title": "Agents Fail. Workflows Recover. Durable Agent Orchestration... Diana Zawadzki & Shijie Sheng, Uber",
+      "channel": "CNCF [Cloud Native Computing Foundation]",
+      "useful_for": "워커가 죽어도 완료된 LLM 호출을 재사용해 이어 달리는 Cadence 기반 내구성 오케스트레이션(Uber)."
+    },
+    {
+      "video_id": "K3nNT8gQmgg",
+      "title": "Build Multi-Agent Systems with Supervisors, Swarms, and Signals",
+      "channel": "Mastra",
+      "useful_for": "슈퍼바이저·스웜·시그널 패턴의 적용 조건과 한계를 코드로 비교."
+    },
+    {
+      "video_id": "rAKtSB3c1AQ",
+      "title": "What is Harness Engineering? The 8 Components Behind Every Reliable AI Agent",
+      "channel": "Krish Naik",
+      "useful_for": "신뢰 가능한 에이전트를 만드는 하네스 8요소와 수용 기준 증거 요구."
+    },
+    {
+      "video_id": "-RNCR_qfcA0",
+      "title": "Why AI Agents Get Lost Halfway (and How to Wire Them)",
+      "channel": "Ayo Builds Agents",
+      "useful_for": "라우터·루프 상한·그래프·가드레일·휴먼 게이트로 에이전트가 중간에 길 잃는 문제를 막는 배선법."
+    },
+    {
+      "video_id": "aqkRp9AgBEQ",
+      "title": "From Laptop to Production: Deploying a LangGraph AI Agent on AWS Bedrock AgentCore (Live)",
+      "channel": "Rakia Ben Sassi | The Engineering Wisdom",
+      "useful_for": "세션마다 microVM을 주는 Bedrock AgentCore Runtime에 LangGraph 에이전트를 올린 라이브 배포와 15분 유휴 종료 제약."
+    },
+    {
+      "video_id": "v7XSiuJcr70",
+      "title": "CCDV-P 1.1 - Multi-Agent Orchestration: the Lesson, 8 Cases and the Exam Traps",
+      "channel": "Betagento - Think small, do simple!",
+      "useful_for": "컨텍스트 오염·병렬화·전문화 3조건과 멀티에이전트가 토큰을 3~10배 쓰는 비용 근거."
+    },
+    {
+      "video_id": "jZG1c8tHN98",
+      "title": "Building production AI agents on AWS: compute, security, state, and cost",
+      "channel": "AWS Events",
+      "useful_for": "컴퓨트·보안·상태·비용 네 축으로 보는 프로덕션 에이전트 설계와 Lambda Durable Functions."
+    }
+  ]
+}

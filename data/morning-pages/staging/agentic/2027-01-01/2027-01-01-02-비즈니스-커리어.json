@@ -1,0 +1,156 @@
+{
+  "domain": "비즈니스/커리어",
+  "seen_date": "2027-01-01",
+  "headline": "스킬·훅·워크트리로 조립하는 반복 가능한 코딩 에이전트 워크플로",
+  "core": [
+    {
+      "text": "코딩 에이전트 실전의 핵심은 더 좋은 프롬프트 한 줄이 아니라 스킬·훅·워크트리를 조립한 반복 가능한 루틴이다.",
+      "sources": [
+        {
+          "video_id": "VcVIut6R5nc",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Shortcut은 스킬 하나로 스토리 픽업부터 브랜치·PR 링크까지 한 명령에 묶고, 훅으로 PR 링크 코멘트를 빠뜨리지 못하게 하며, 워크트리 3개로 세 에이전트를 동시에 돌렸다.",
+      "sources": [
+        {
+          "video_id": "VcVIut6R5nc",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "큰 작업일수록 스펙과 티켓 분해가 품질을 가른다 — Matt Pocock은 스펙을 티켓으로 쪼개 워크트리별 서브에이전트에 맡겨 21,000줄 기능을 배송했고, mapell-dev는 5개 저장소에 걸친 기능을 계약 우선 6개 태스크와 E2E 게이트로 마무리했다.",
+      "sources": [
+        {
+          "video_id": "jVBlkOF8sHk",
+          "t": 0
+        },
+        {
+          "video_id": "-CNEtodmBIo",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "다만 Levr가 Spec Kit·Kiro·OpenSpec을 비교하며 짚은 대로 스펙은 조언일 뿐 규칙이 아니어서, 요구사항을 에이전트 손 밖의 검사와 CI로 묶어야 한다.",
+      "sources": [
+        {
+          "video_id": "6sNsr3dxIMA",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "도구 선택은 취향이 아니라 요금제·한도·통제 방식의 문제다 — ZCODER는 같은 3개 과제로 Claude Code·Codex·Antigravity의 5시간 한도 소모를 재봤고, Qualixar는 Codex config.toml의 샌드박스·승인 정책과 훅으로 보호 파일을 물리적으로 막는 설정을 정리한다.",
+      "sources": [
+        {
+          "video_id": "N9Bg_bIWpK8",
+          "t": 0
+        },
+        {
+          "video_id": "EKXlqFo0rvY",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "멀티모델 협업도 선택지가 됐다 — Latent Signal은 Claude·Codex·Gemini를 워크트리와 로컬 게시판으로 연결해 설계 쟁점을 토론하게 하고 구현을 나눠 맡겼으며, Denis Volkhonskiy는 한 Claude Code 세션이 계획·구현·테스트 서브에이전트를 지휘하는 모습을 보여준다.",
+      "sources": [
+        {
+          "video_id": "Irdj-YwshTM",
+          "t": 0
+        },
+        {
+          "video_id": "oLxZlDUMsNs",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "배송 루틴의 끝에는 늘 리뷰와 게이트가 있다 — ZazenCodes는 별도 코드 리뷰 서브에이전트를 낮은 추론으로 붙이고, Tony Trejo는 iOS 앱에서 인셉션 문서 승인과 워크트리 병렬 컨스트럭션을 사람 승인 지점으로 삼는다.",
+      "sources": [
+        {
+          "video_id": "_q0y7oxFuxY",
+          "t": 0
+        },
+        {
+          "video_id": "RwpqDzLs_BI",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "jVBlkOF8sHk",
+      "title": "Watch me ship a 21,000-line feature with mattpocock/skills",
+      "channel": "Matt Pocock",
+      "useful_for": "스펙→티켓→워크트리별 서브에이전트 구현→리뷰로 21,000줄 기능을 배송한 mattpocock/skills 실전 기록."
+    },
+    {
+      "video_id": "-CNEtodmBIo",
+      "title": "How to build one feature across several services with Claude Code",
+      "channel": "mapell-dev",
+      "useful_for": "5개 저장소에 걸친 기능을 계약 우선 6개 태스크와 E2E 테스트 게이트로 마무리한 Claude Code 사례."
+    },
+    {
+      "video_id": "VcVIut6R5nc",
+      "title": "Claude Code Skills, Hooks & Worktrees for Shortcut (Ep 2, 3/4)",
+      "channel": "Shortcut",
+      "useful_for": "스킬 1개·훅 1개·워크트리 3개로 스토리 픽업부터 PR 링크 코멘트까지 자동화."
+    },
+    {
+      "video_id": "_q0y7oxFuxY",
+      "title": "How I Ship Software with Claude Code",
+      "channel": "ZazenCodes",
+      "useful_for": "별도 코드 리뷰 서브에이전트를 낮은 추론으로 붙여 배송 루틴을 만든 워크플로."
+    },
+    {
+      "video_id": "RwpqDzLs_BI",
+      "title": "Stop Vibe Coding: Build Production iOS Apps with Codex and AWS AI-DLC",
+      "channel": "Tony Trejo - iOS & AI",
+      "useful_for": "AWS AI-DLC 인셉션·컨스트럭션 게이트를 Codex와 git worktree 병렬 실행에 적용한 iOS 앱 사례."
+    },
+    {
+      "video_id": "EKXlqFo0rvY",
+      "title": "Stop Wasting GPT-6.3 Astra & Codex (5 Setup Fixes)",
+      "channel": "Qualixar",
+      "useful_for": "AGENTS.md 80줄 제한, 훅으로 보호 파일 차단·테스트 강제 등 Codex 5가지 설정."
+    },
+    {
+      "video_id": "oLxZlDUMsNs",
+      "title": "Claude Code ran 3 subagents to build my app",
+      "channel": "Denis Volkhonskiy",
+      "useful_for": "계획·구현·브라우저 테스트를 3개 서브에이전트로 나눠 맡긴 실행."
+    },
+    {
+      "video_id": "6sNsr3dxIMA",
+      "title": "What Is Spec-Driven Development?",
+      "channel": "Levr",
+      "useful_for": "Spec Kit·Kiro·OpenSpec 비교와 '스펙은 조언일 뿐'이라는 한계, 요구사항별 외부 검증의 필요성."
+    },
+    {
+      "video_id": "Irdj-YwshTM",
+      "title": "Multi-Agent Coding with Claude, Codex and Gemini Using Git Worktrees",
+      "channel": "Latent Signal",
+      "useful_for": "워크트리와 로컬 메시지보드로 Claude·Codex·Gemini가 설계 논쟁 후 변경을 나눠 맡은 협업 사례."
+    },
+    {
+      "video_id": "N9Bg_bIWpK8",
+      "title": "Claude Code vs Codex vs Antigravity: Usage Limits Tested",
+      "channel": "ZCODER",
+      "useful_for": "같은 3개 과제로 Claude Code·Codex·Antigravity의 5시간 한도 소모를 측정한 비교."
+    }
+  ]
+}

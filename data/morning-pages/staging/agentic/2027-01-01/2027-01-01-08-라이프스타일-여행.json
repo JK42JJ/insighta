@@ -1,0 +1,148 @@
+{
+  "domain": "라이프스타일/여행",
+  "seen_date": "2027-01-01",
+  "headline": "에이전트가 코드를 쏟아내는 시대, 병목은 리뷰와 신뢰다",
+  "core": [
+    {
+      "text": "에이전트가 코드를 쓰는 속도가 사람을 앞지르자 병목은 작성에서 리뷰와 신뢰로 옮겨갔다 — 전 GitHub CEO Thomas Dohmke는 같은 팀이 5~10배 많은 코드를 쓰는데 리뷰 체계는 그대로라고 말한다.",
+      "sources": [
+        {
+          "video_id": "ITocIVoc5LM",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Macroscope의 Kayvon Beykpour는 샌드박스에서 스스로 작업을 증명하는 클라우드 에이전트를 내세우며 '소프트웨어 팩토리에서는 모든 사람의 개입이 곧 버그'라고 정의한다.",
+      "sources": [
+        {
+          "video_id": "tXpg0hE48zM",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "Uber의 소프트웨어 팩토리는 월 PR의 15%를 처리하지만 리뷰 큐가 두 배로 늘고 대형 저장소 머지가 분에서 시간 단위로 길어졌고, 팀은 세션 내 자동 수정·에이전틱 코드 리뷰·위험 기반 그린 레인·머지 큐 분리로 대응했다.",
+      "sources": [
+        {
+          "video_id": "EBh4TtQi7Qs",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "GitHub의 실제 사례는 규율 있는 자동화의 효과를 보여준다 — CI 개선 에이전트가 하루 반 만에 CI 시간을 40% 줄였고, 24개 PR을 사람 전문가가 검토해 전부 병합했다.",
+      "sources": [
+        {
+          "video_id": "2Pz5PIuADAU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "제품 쪽에서는 바이브 코딩이 규모의 산업이 됐다 — Lovable은 7,000만 프로젝트와 월 10억 방문을 기록했고, Orca 공동창업자 Jinjing Liang은 GitHub 스타 20만을 넘긴 도구로 개발자들이 3~5개 에이전트를 동시에 굴리는 현실을 말한다.",
+      "sources": [
+        {
+          "video_id": "Xdw5RnSSOdk",
+          "t": 0
+        },
+        {
+          "video_id": "2ZFKJWBWt4o",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Codegen의 Jay Hack은 코딩 에이전트가 데모에서 실제 엔지니어링으로 넘어온 과정을 정리한다.",
+      "sources": [
+        {
+          "video_id": "aAOBPpK-QU0",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "그러나 Bryan Finster는 소프트웨어 팩토리도 결국 지속적 배포의 원칙 위에 서야 하고, RWX의 Dan Manges는 에이전트가 늘수록 빌드 대기와 리베이스 경쟁 같은 CI 문제가 오히려 심해진다고 지적한다.",
+      "sources": [
+        {
+          "video_id": "QZ0YH0QQjV8",
+          "t": 0
+        },
+        {
+          "video_id": "d-6-cblSUGo",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "ITocIVoc5LM",
+      "title": "Inside the New Agent-First Startup, with Thomas Dohmke, Founder of Entire",
+      "channel": "Canva",
+      "useful_for": "전 GitHub CEO Thomas Dohmke가 말하는 에이전트가 5~10배 코드를 쓰는 시대의 리뷰 공백."
+    },
+    {
+      "video_id": "tXpg0hE48zM",
+      "title": "Inside the Software Factory Replacing Code Review | Kayvon Beykpour",
+      "channel": "Lightspeed",
+      "useful_for": "샌드박스에서 스스로 증명하는 클라우드 에이전트와 코드 리뷰 병목(Macroscope)."
+    },
+    {
+      "video_id": "EBh4TtQi7Qs",
+      "title": "The Infinite Improbability of Factory Engineering at Uber | Adam Huda and Ty Smith at PortCon",
+      "channel": "Port",
+      "useful_for": "Uber 소프트웨어 팩토리가 월 PR의 15%를 처리하며 겪은 리뷰 큐 2배·머지 지연과 그 해법."
+    },
+    {
+      "video_id": "2Pz5PIuADAU",
+      "title": "The real-world software factories at GitHub | GitHub Copilot Day",
+      "channel": "GitHub",
+      "useful_for": "CI 개선 에이전트가 하루 반 만에 CI 시간 40% 단축, 24개 PR을 사람이 검토해 전부 병합."
+    },
+    {
+      "video_id": "BSh9_j5MtOA",
+      "title": "Inside Lovable: Engineering the $13B Vibe Coding Machine",
+      "channel": "Latent Space",
+      "useful_for": "Lovable 엔지니어링 심층: $13B 바이브 코딩 기계의 내부."
+    },
+    {
+      "video_id": "Xdw5RnSSOdk",
+      "title": "The $13B Vibe Coding Startup That’s ‘Way Past Vibes’ | Lovable’s Anton Osika",
+      "channel": "Upstarts Media",
+      "useful_for": "Lovable이 7,000만 프로젝트·월 10억 방문을 기록한 바이브 코딩 산업의 규모."
+    },
+    {
+      "video_id": "2ZFKJWBWt4o",
+      "title": "The Future of Coding: Why AI Agents Are Changing Everything",
+      "channel": "Etisha Garg",
+      "useful_for": "Orca 공동창업자 Jinjing Liang: GitHub 스타 20만, 개발자들이 3~5개 에이전트를 동시에 운영."
+    },
+    {
+      "video_id": "aAOBPpK-QU0",
+      "title": "The AI Coding Agent Wars, Explained | Jay Hack, Codegen",
+      "channel": "Basil Chatha",
+      "useful_for": "Codegen의 Jay Hack이 정리한 코딩 에이전트의 데모→실전 엔지니어링 경로."
+    },
+    {
+      "video_id": "QZ0YH0QQjV8",
+      "title": "Your Software Factory Is Continuous Delivery | Bryan Finster, ACI Worldwide",
+      "channel": "AI Native Dev",
+      "useful_for": "소프트웨어 팩토리도 결국 지속적 배포의 원칙 위에 서야 한다는 관점."
+    },
+    {
+      "video_id": "d-6-cblSUGo",
+      "title": "\"Never really liked waiting\" with Dan Manges",
+      "channel": "thoughtbot",
+      "useful_for": "RWX CEO Dan Manges: 에이전트가 늘수록 빌드 대기와 CI 병목이 심해진다."
+    }
+  ]
+}

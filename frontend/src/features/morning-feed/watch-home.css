@@ -1,0 +1,1167 @@
+/*
+ * Daily home, design handoff "design_handoff_insighta_home" (README §화면 값), light background
+ * only. Colours are tokens defined here; values are the README's.
+ */
+.mf-home {
+  --h-bg: #f7f5f0;
+  --h-fg: #141a24;
+  --h-sub: #5b6472;
+  --h-accent: #3a6ea5;
+  --h-solid: #16273f;
+  --h-on-solid: #ffffff;
+  --h-chip-line: #e2dfd6;
+  --h-chip-on-bg: #eaf0f7;
+  /* the pressed ground of the head's text buttons (the landing header's) */
+  --h-press: rgba(20, 26, 36, 0.1);
+  /* the sentence whose source is shown */
+  --h-lit: rgba(58, 110, 165, 0.14);
+  --h-clear: transparent;
+  /* the source picture (design 2026-12-01): pale and middle dots, the evidence dot, the video card */
+  --h-dot-pale: #c9c4b6;
+  --h-dot-mid: #8c93a0;
+  --h-dot-dark: #4d68a8;
+  --h-card: #ffffff;
+  --h-card-shadow: rgba(20, 26, 36, 0.4);
+  --h-thumb: #ece8df;
+  /* the number picture (design v9 10a, 2026-12-04 version 7): the ground's inks, their edge and
+     shadow; the brief's videos as blue tiles */
+  --h-fig-ink-1: #44577a;
+  --h-fig-ink-2: #5f7399;
+  --h-fig-ink-3: #2e3d57;
+  --h-fig-ink-4: #7a8494;
+  --h-fig-ink-edge: #1f2b40;
+  --h-fig-shadow: #5f7399;
+  --h-fig-ev-light: #6f88c6;
+  --h-fig-ev-dark: #3f5a9b;
+  --h-fig-ev-edge: #2b3f73;
+  /* the line under the chosen domain (version 7) */
+  --h-chip-mark: #a9aeb6;
+  --h-fig-thumb: #e2dfd6;
+  --h-hero-shadow: rgba(20, 26, 36, 0.6);
+  --h-hero-shade: rgba(20, 26, 36, 0.62);
+  --h-line: #e2dfd6;
+  --h-menu-shadow: rgba(20, 26, 36, 0.5);
+  --h-menu-on: #f7f5f0;
+  /* the ground's colour per domain (design 2026-11-25) */
+  --h-tint-tech: #a9b8da;
+  --h-tint-biz: #a7c2c9;
+  --h-tint-fin: #b9cdb0;
+  --h-tint-learn: #e2cf9e;
+  --h-tint-health: #b4d3bf;
+  --h-tint-rel: #e3bdb4;
+  --h-tint-art: #c7b9de;
+  --h-tint-life: #e6c9a6;
+  background: var(--h-bg);
+  color: var(--h-fg);
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-synthesis: none;
+}
+/* under everything: full at the bottom, gone at 64 % of the height; 'soft' strength (.5) of the design */
+.mf-home-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-color: var(--h-bg);
+  transition: background-color 1s ease;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.6) 26%, transparent 64%);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.6) 26%, transparent 64%);
+}
+.mf-home-tint[data-tint='tech'] {
+  background-color: var(--h-tint-tech);
+}
+.mf-home-tint[data-tint='biz'] {
+  background-color: var(--h-tint-biz);
+}
+.mf-home-tint[data-tint='fin'] {
+  background-color: var(--h-tint-fin);
+}
+.mf-home-tint[data-tint='learn'] {
+  background-color: var(--h-tint-learn);
+}
+.mf-home-tint[data-tint='health'] {
+  background-color: var(--h-tint-health);
+}
+.mf-home-tint[data-tint='rel'] {
+  background-color: var(--h-tint-rel);
+}
+.mf-home-tint[data-tint='art'] {
+  background-color: var(--h-tint-art);
+}
+.mf-home-tint[data-tint='life'] {
+  background-color: var(--h-tint-life);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-tint {
+    transition: none;
+  }
+}
+.mf-home-col {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--w3-safe-top, 0px) + 4px) 22px calc(var(--w3-safe-bottom, 0px) + 12px);
+  overflow: hidden;
+}
+.mf-home-top {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* the head's text buttons: the text stays on the content edge, the pressed ground goes past it */
+.mf-home-brand,
+.mf-home-date {
+  flex: none;
+  height: 44px;
+  margin-left: -12px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--h-clear);
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  white-space: nowrap;
+}
+button.mf-home-brand,
+button.mf-home-date {
+  cursor: pointer;
+}
+.mf-home-top .mf-w3-acct-btn {
+  margin-left: auto;
+}
+.mf-home-date-row {
+  height: 44px;
+  flex: none;
+  /* the two rows read as one head */
+  margin-top: -6px;
+}
+.mf-home-date {
+  gap: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--h-sub);
+}
+.mf-home-today {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--h-sub);
+}
+/* the goal in the date's place (same type), one line with an ellipsis */
+.mf-home-goal {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-home-gap-top {
+  flex: 5 1 0;
+  min-height: 0;
+}
+.mf-home-block {
+  flex: none;
+}
+/* the empty home keeps the earlier gaps */
+.mf-home-gap-bottom {
+  flex: 6 1 0;
+  min-height: 20px;
+}
+.mf-home-meta-d {
+  font-weight: 500;
+  color: var(--h-sub);
+}
+.mf-home-block-in {
+  display: flex;
+  flex-direction: column;
+  min-height: inherit;
+}
+/* the domain row (design v9 2026-12-03): persona menu, domain name, the date at the right end */
+.mf-home-meta {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 4;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.mf-home-meta-k {
+  font-weight: 600;
+  color: var(--h-accent);
+}
+.mf-home-day {
+  margin-left: auto;
+  margin-right: -10px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--h-sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-day:disabled {
+  cursor: default;
+}
+.mf-home-pd {
+  position: relative;
+  flex: none;
+}
+.mf-home-pd-btn {
+  height: 44px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  background: var(--h-clear);
+  color: var(--h-sub);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-pd-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--h-card);
+  box-shadow: 0 0 0 1px var(--h-line);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-pd-av .mf-persona-fig,
+.mf-home-pd-item-av .mf-persona-fig {
+  width: 100%;
+  height: 100%;
+}
+.mf-home-pd-chev {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+.mf-home-pd-chev[data-open] {
+  transform: rotate(180deg);
+}
+.mf-home-pd-menu {
+  position: absolute;
+  left: -10px;
+  top: 42px;
+  /* the design's 172 px; the app's longer persona names widen it */
+  min-width: 172px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--h-card);
+  box-shadow:
+    0 0 0 1px var(--h-line),
+    0 18px 34px -16px var(--h-menu-shadow);
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-pd-menu[data-open] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.mf-home-pd-item {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--h-clear);
+  font-family: inherit;
+  color: var(--h-fg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.mf-home-pd-item[data-on] {
+  background: var(--h-menu-on);
+}
+.mf-home-pd-item-av {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 17px;
+  background: var(--h-bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-pd-item-t {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-pd-item[data-on] .mf-home-pd-item-t {
+  font-weight: 700;
+}
+.mf-home-pd-item-ck {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--h-solid);
+}
+/* over the home while the persona menu is open: a touch elsewhere closes it */
+.mf-home-pd-away {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+/* the domain row, headline and buttons: a sideways swipe changes the domain (design v9 version 7) */
+.mf-home-swipe {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+}
+/* the headline: from under the domain row to the end of its block, the whole width; the text at
+   the block's foot (design version 7) */
+.mf-home-roll {
+  flex: 1 1 auto;
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  cursor: pointer;
+  /* up and down moves are the headline's own (a swipe changes the domain): no scroll or
+     pull-to-refresh takes them */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* a word is one piece: it appears as a whole and the lines break between words only */
+.mf-home-roll .mf-home-headline > span {
+  display: inline-block;
+}
+.mf-home-headline {
+  margin: 0;
+  font-family: 'Noto Serif KR', serif;
+  font-weight: 500;
+  color: var(--h-fg);
+  word-break: keep-all;
+  overflow-wrap: normal;
+  /* lines of even length (design v9; James 2026-12-04 back from the per-headline fit) */
+  text-wrap: balance;
+  font-variant-numeric: lining-nums;
+  font-synthesis: none;
+}
+/* the button row (design v9 version 7: no lines above or under) */
+.mf-home-cta {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.mf-home-btn {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 0;
+  border: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--h-fg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-arrow {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 17px;
+  background: var(--h-solid);
+  color: var(--h-on-solid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 500;
+}
+.mf-home-cta-sep {
+  width: 1px;
+  height: 24px;
+  flex: none;
+  background: var(--h-line);
+}
+.mf-home-kakao {
+  height: 100%;
+  flex: none;
+  padding: 0 10px;
+  border: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--h-fg);
+  white-space: nowrap;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-kakao svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+}
+/* the bookmark (design v9): filled while the headline is saved, a small spring when it changes */
+.mf-home-kakao:last-child {
+  margin-right: -10px;
+}
+.mf-home-save {
+  width: 48px;
+  height: 100%;
+  margin-right: -11px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-save svg {
+  display: block;
+  transition: transform 0.3s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+.mf-home-save path {
+  fill: var(--h-clear);
+  stroke: var(--h-fg);
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
+}
+.mf-home-save[data-on] svg {
+  transform: scale(1.1);
+}
+.mf-home-save[data-on] path {
+  fill: var(--h-solid);
+  stroke: var(--h-solid);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-save svg,
+  .mf-home-save path {
+    transition: none;
+  }
+}
+.mf-home-gap {
+  flex: 1 1 0;
+  min-height: 8px;
+}
+/* the domains (design v9 2026-12-03): words with a line under the chosen one, four to a row; on a
+   short screen one row of four and an arrow to the other four */
+/* the past list's domain chips (as before 2026-12-03) */
+.mf-home-chips {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mf-home-chip {
+  height: 36px;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid var(--h-chip-line);
+  background: var(--h-clear);
+  color: var(--h-sub);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.mf-home[data-narrow] .mf-home-chip {
+  font-size: 12.5px;
+}
+.mf-home-chip[data-on] {
+  background: var(--h-chip-on-bg);
+  border-color: var(--h-accent);
+  color: var(--h-accent);
+  font-weight: 700;
+}
+/* the home's domains (design v9 2026-12-03): words with a line under the chosen one, four to a
+   row; on a short screen one row of four and an arrow to the other four */
+.mf-home-chips[data-rows] {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.mf-home-chips-view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.mf-home-chips-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-chips[data-rows='1'] .mf-home-chips-track {
+  width: 200%;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.mf-home-chips[data-rows] .mf-home-chip,
+.mf-home[data-narrow] .mf-home-chips[data-rows] .mf-home-chip {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--h-clear);
+  font-family: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-chips[data-rows] .mf-home-chip > span {
+  display: inline-block;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--h-clear);
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--h-sub);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.mf-home-chips[data-rows] .mf-home-chip[data-on] > span {
+  font-weight: 700;
+  color: var(--h-fg);
+  border-bottom-color: var(--h-chip-mark);
+}
+/* the domains fade while the number's large picture is open over them (design v9 version 7) */
+.mf-home-chips[data-rows] {
+  transition: opacity 0.2s ease;
+}
+.mf-home-chips[data-away] {
+  opacity: 0;
+  pointer-events: none;
+}
+.mf-home-chips-more {
+  flex: none;
+  width: 32px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  color: var(--h-fg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-chips-more svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-chips-more[data-turned] svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-pd-menu,
+  .mf-home-pd-chev,
+  .mf-home-chips-track,
+  .mf-home-chips-more svg {
+    transition: none;
+  }
+}
+
+/*
+ * The source picture (design "Insighta Home Concept v5", 2026-12-01): it begins under the button
+ * and runs to the bottom of the screen, the full width, with the chips on top of it. Its box is
+ * the gap under the button (the home's layout is as it was).
+ */
+.mf-home-disc {
+  position: relative;
+  flex: 6 1 0;
+  min-height: 20px;
+}
+/* past the column's side margins and down past the chips; the height is set to what is seen */
+.mf-home-disc-layer {
+  position: absolute;
+  top: 0;
+  left: -22px;
+  right: -22px;
+}
+.mf-home-disc-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+.mf-home-disc ~ .mf-home-chips {
+  position: relative;
+  z-index: 1;
+}
+.mf-home-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* over the whole home while a video is shown: a touch there puts the video away */
+.mf-home-evidence-away {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+}
+.mf-home-evidence {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--h-card);
+  box-shadow:
+    0 0 0 1px var(--h-chip-line),
+    0 16px 36px -18px var(--h-card-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: mf-home-evidence-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes mf-home-evidence-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-evidence {
+    animation: none;
+  }
+}
+.mf-home-evidence-thumb {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  border-radius: 8px;
+  background: var(--h-thumb);
+  object-fit: cover;
+  display: block;
+}
+.mf-home-evidence-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mf-home-evidence-title {
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-evidence-sub {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--h-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-evidence-go {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--h-solid);
+  color: var(--h-on-solid);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* The number picture (design "Insighta Home Concept v9" 10a, 2026-12-03 version): under the
+   button row, the screen's full width, its height from home-layout-model, the thumbnail row under
+   it */
+.mf-home-fig {
+  flex: none;
+  margin: 0 -22px;
+  position: relative;
+  /* sideways moves are the picture's own (a swipe); up and down still scroll */
+  touch-action: pan-y;
+}
+.mf-home-fig-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+.mf-home-fig-canvas {
+  display: block;
+  width: 100%;
+}
+/* the large picture in the number's place (design v9 2026-12-03): it grows from the tapped
+   thumbnail; a tap on it opens the brief at that video's line */
+.mf-home-hero {
+  position: absolute;
+  z-index: 1;
+  transform: scale(0.92);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--h-fig-thumb);
+  box-shadow:
+    0 0 0 2px var(--h-bg),
+    0 12px 22px -14px var(--h-hero-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease 0.24s,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-hero[data-open] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 0.16s ease,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mf-home-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85);
+}
+.mf-home-hero-close {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-hero-close > span {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--h-hero-shade);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-home-hero-close svg {
+  fill: none;
+  stroke: var(--h-on-solid);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.mf-home-hero-cap {
+  position: absolute;
+  height: 18px;
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--h-fg);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.mf-home-hero-cap[data-open] {
+  opacity: 1;
+}
+/* "n / N" under the picture while the large picture is open */
+.mf-home-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--h-sub);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.mf-home-count[data-open] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-chips[data-rows],
+  .mf-home-count,
+  .mf-home-hero,
+  .mf-home-hero[data-open],
+  .mf-home-hero-cap {
+    transition: none;
+  }
+}
+
+/* ---- design v12 (2026-12-05), 12a: chips over the headline, one evidence thumbnail, the app menu
+   under the home; scoped to the v12 home so the past list and the brief keep their own rules ---- */
+.mf-home[data-v12] {
+  --h12-pill: #ece8df;
+  --h12-pill-on: #dad5c8;
+  --h12-chip-on: #ffffff;
+  --h12-sub: #5b6472;
+  --h12-wait: #d5ddec;
+  --h12-thumb: #e2dfd6;
+  --h12-thumb-ring: #f7f5f0;
+  --h12-thumb-shadow: rgba(20, 26, 36, 0.6);
+  /* the app menu's height (AppNav) */
+  --h12-nav: 52px;
+}
+.mf-home[data-v12] .mf-home-col {
+  padding-bottom: calc(var(--w3-safe-bottom, 0px) + var(--h12-nav));
+}
+.mf-home-top-date {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.mf-home-date-inline {
+  margin: 0 -12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* the domain row: a page arrow at each end, the chips scroll between with soft edges */
+.mf-home-dom {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+}
+.mf-home-dom-arrow {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: var(--h-clear);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-dom-prev {
+  margin-left: -15px;
+  opacity: 0.25;
+}
+.mf-home-dom-next {
+  margin-right: -15px;
+}
+.mf-home-dom-arrow svg {
+  display: block;
+  fill: none;
+  stroke: var(--h-fg);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mf-home-dom-row {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+}
+.mf-home-dom-row::-webkit-scrollbar {
+  display: none;
+}
+.mf-home[data-v12] .mf-home-dom-row .mf-home-chip {
+  flex: none;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--h-clear);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home[data-v12] .mf-home-dom-row .mf-home-chip > span {
+  display: block;
+  height: 32px;
+  line-height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--h12-sub);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.mf-home[data-v12] .mf-home-dom-row .mf-home-chip[data-on] > span {
+  font-weight: 700;
+  color: var(--h-accent);
+  background: var(--h12-chip-on);
+  box-shadow: 0 0 0 1px var(--h-line);
+}
+/* the page: headline, buttons and thumbnail move together up and down (the column's width plus
+   its sides, so the thumbnail's neighbour can peek at the screen's edge) */
+.mf-home-page {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  margin: 0 -22px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mf-home-track {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.mf-home-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100%;
+  padding: 0 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.mf-home-ghost {
+  pointer-events: none;
+}
+.mf-home-ghost[data-at='before'] {
+  top: -100%;
+}
+.mf-home-ghost[data-at='after'] {
+  top: 100%;
+}
+.mf-home[data-v12] .mf-home-block {
+  display: flex;
+  flex-direction: column;
+}
+.mf-home[data-v12] .mf-home-roll {
+  touch-action: none;
+}
+/* the button row: a pill, then 카톡 and the bookmark at the right */
+.mf-home[data-v12] .mf-home-btn {
+  flex: none;
+  height: 44px;
+  padding: 0 16px 0 18px;
+  border-radius: 22px;
+  background: var(--h12-pill);
+  gap: 8px;
+  transition: background 0.12s ease;
+}
+.mf-home[data-v12] button.mf-home-btn:active {
+  background: var(--h12-pill-on);
+}
+.mf-home-btn-arrow {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: var(--h-fg);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mf-home-cta-fill {
+  flex: 1;
+}
+.mf-home[data-v12] .mf-home-kakao {
+  color: var(--h12-sub);
+}
+.mf-home[data-v12] .mf-home-save path {
+  stroke: var(--h12-sub);
+}
+.mf-home[data-v12] .mf-home-save[data-on] path {
+  stroke: var(--h-solid);
+}
+.mf-home[data-v12] .mf-home-save svg,
+.mf-home[data-v12] .mf-home-save[data-on] svg {
+  transform: none;
+  transition: none;
+}
+/* the thumbnail strip: the screen's width; the thumbnail on the column's edge */
+.mf-home-thumbs-box,
+.mf-home-thumbs {
+  flex: none;
+}
+.mf-home-thumbs-strip {
+  position: relative;
+  margin: 0 -22px;
+}
+.mf-home-thumb {
+  position: absolute;
+  top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--h12-thumb);
+  box-shadow:
+    0 0 0 2px var(--h12-thumb-ring),
+    0 12px 22px -14px var(--h12-thumb-shadow);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mf-home-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85);
+}
+/* all the thumbnails on one rail; a swipe moves only the rail (no picture swapped on screen) */
+.mf-home-thumbs-rail {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.mf-home-thumb:not([data-testid]) {
+  cursor: default;
+}
+.mf-home-thumb-wait {
+  background: var(--h12-wait);
+  cursor: default;
+}
+.mf-home-thumb-cap {
+  position: absolute;
+  height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--h-fg);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.mf-home-gap-end {
+  flex: none;
+}
+.mf-home-thumbs-ch {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-home-thumbs-n {
+  flex: none;
+  padding-left: 12px;
+}
+.mf-home-thumbs-row {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--h12-sub);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-home-dom-arrow,
+  .mf-home[data-v12] .mf-home-dom-row .mf-home-chip > span,
+  .mf-home[data-v12] .mf-home-btn {
+    transition: none;
+  }
+}

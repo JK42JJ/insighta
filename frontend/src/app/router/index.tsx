@@ -4,6 +4,10 @@ import { PageLoader } from '@/shared/ui/PageLoader';
 import { ProtectedRoute } from './ProtectedRoute';
 import { AdminRoute } from './AdminRoute';
 import { MobileGateNotice } from './MobileGateNotice';
+import { MobileAuthReturn } from './MobileAuthReturn';
+import { briefReturnTarget, mobileReturnTarget, readAuthReturn } from './mobile-auth-return';
+import { WATCH_RETURN_PATH } from './watch-path';
+import { useAuthContext } from '@/features/auth/model/AuthContext';
 import {
   isMobileDevice,
   isPathAllowedOnMobile,
@@ -26,11 +30,17 @@ import { AdminBetaCampaign } from '@/pages/admin/ui/AdminBetaCampaign';
 import { AdminNewsletter } from '@/pages/admin/ui/AdminNewsletter';
 import { AdminNewsletterPreview } from '@/pages/admin/ui/AdminNewsletterPreview';
 import { AdminChannels } from '@/pages/admin/ui/AdminChannels';
+import { MorningCardsReviewRoute } from '@/features/morning-cards/MorningCardsReviewRoute';
+import { MorningCardsEntry } from './MorningCardsEntry';
+import { MorningCardsRoute } from '@/features/morning-cards/MorningCardsRoute';
 import BriefNotePage from '@/pages/brief/ui/BriefNotePage';
 import BriefCategoryPage from '@/pages/brief/ui/BriefCategoryPage';
 
 const IndexPage = lazy(() => import('@/pages/index'));
 const LoginPage = lazy(() => import('@/pages/login'));
+const PlayerLab = lazy(() =>
+  import('@/features/morning-feed/PlayerLab').then((m) => ({ default: m.PlayerLab }))
+);
 // MandalaSettingsPage moved to -legacy/ in Phase 5 — replaced by MandalaEditorPage
 const MandalaWizardPage = lazy(() => import('@/pages/mandala-wizard'));
 const MandalaDashboardPage = lazy(() => import('@/pages/mandala-dashboard'));
@@ -53,6 +63,21 @@ const NotFoundPage = lazy(() => import('@/pages/not-found'));
 const LandingPage = lazy(() => import('@/pages/landing'));
 const BetaApplyPage = lazy(() => import('@/pages/beta'));
 
+/**
+ * /login: signed-out visitors get the intro landing instead of the old login page (James 2026-11-24, landing spec:
+ * "지금 쓰는 웹 로그인 페이지는 이 랜딩으로 바꾼다"). A signed-in visitor keeps the login page's own redirect to
+ * returnTo. The old page (email, Kakao) stays reachable at /login/classic.
+ */
+export function LoginEntry() {
+  const { user, isLoading } = useAuthContext();
+  if (isLoading) return <PageLoader />;
+  // signed in on a phone: today's brief (the old login page would send a phone to the old /mobile app)
+  if (user && isMobileDevice()) return <Navigate to={WATCH_RETURN_PATH} replace />;
+  return user ? <LoginPage /> : <Navigate to={WATCH_RETURN_PATH} replace />;
+}
+
+const MOBILE_ENTRY_PATHS: ReadonlyArray<string> = ['/', '/login'];
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -67,13 +92,23 @@ export function AppRouter() {
   // Closed-beta mobile gate: app routes are desktop-only until the mobile
   // redesign — mobile devices land on the marketing pages instead.
   if (isMobileDevice() && !isPathAllowedOnMobile(pathname)) {
-    try {
-      sessionStorage.setItem(MOBILE_GATE_FLAG_KEY, '1');
-    } catch {
-      /* noop */
+    // back from Google sign-in on a phone: go where the person was going (e.g. the watch screen)
+    const back = mobileReturnTarget(pathname, readAuthReturn());
+    if (back) return <MobileAuthReturn target={back} />;
+    // the site root and /login are entry points to the intro landing, not desktop-only app routes: no notice for them
+    if (!MOBILE_ENTRY_PATHS.includes(pathname)) {
+      try {
+        sessionStorage.setItem(MOBILE_GATE_FLAG_KEY, '1');
+      } catch {
+        /* noop */
+      }
     }
-    return <Navigate to="/landing" replace />;
+    // signed-out visitors on a phone get the intro landing (James 2026-11-24: it replaces the web login)
+    return <Navigate to={WATCH_RETURN_PATH} replace />;
   }
+
+  const toBrief = briefReturnTarget(pathname, readAuthReturn());
+  if (toBrief) return <MobileAuthReturn target={toBrief} />;
 
   return (
     <Suspense fallback={<PageLoader />}>
@@ -81,7 +116,8 @@ export function AppRouter() {
       <MobileGateNotice />
       <Routes>
         <Route path="/" element={<IndexPage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<LoginEntry />} />
+        <Route path="/login/classic" element={<LoginPage />} />
         <Route path="/landing" element={<LandingPage />} />
         <Route path="/beta" element={<BetaApplyPage />} />
         <Route path="/pricing" element={<PricingPage />} />
@@ -150,6 +186,32 @@ export function AppRouter() {
           element={
             <ProtectedRoute>
               <BillingSuccessPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/morning-cards" element={<MorningCardsEntry />} />
+        <Route
+          path="/morning-cards/classic"
+          element={
+            <ProtectedRoute>
+              <MorningCardsRoute />
+            </ProtectedRoute>
+          }
+        />
+        {/* stg device test for the watch screen's player: no sign-in, no server calls */}
+        <Route
+          path="/morning-cards/player-lab"
+          element={
+            <Suspense fallback={null}>
+              <PlayerLab />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/morning-cards/review"
+          element={
+            <ProtectedRoute>
+              <MorningCardsReviewRoute />
             </ProtectedRoute>
           }
         />
