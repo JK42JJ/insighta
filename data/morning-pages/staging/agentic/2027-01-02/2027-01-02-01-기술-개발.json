@@ -1,0 +1,152 @@
+{
+  "domain": "기술/개발",
+  "seen_date": "2027-01-02",
+  "headline": "에이전트 신뢰성은 프롬프트가 아니라 저장소 구조·체크포인트·내구성 실행에서 나온다",
+  "core": [
+    {
+      "text": "연말 에이전트 설계 논의는 프롬프트를 넘어 '왜'와 상태를 저장하는 구조로 이동했다 — Wix Domains는 AGENTS.md와 스킬만으로는 결정의 이유가 남지 않는다며, 시간이 찍힌 Design Log와 pm/dev/qa/design-log 저장소 구조로 18개 프로젝트의 컨텍스트 감쇠를 막았다.",
+      "sources": [
+        {
+          "video_id": "RfKUlRHJp7s",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "LangGraph를 쓰더라도 인메모리 장기 그래프는 프로덕션에서 무너진다 — RBC는 AutoML 워크플로를 체크포인트·재개 구조로 바꿨고, 별도 강의는 체크포인트·사람 승인 대기·샌드박스 실행·단계와 비용 예산으로 서버가 재시작돼도 같은 질문을 기억하는 에이전트를 만든다.",
+      "sources": [
+        {
+          "video_id": "P-WSLHUzv7g",
+          "t": 0
+        },
+        {
+          "video_id": "EGREjycYkbY",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "프레임워크 비교의 기준은 다음 단계를 누가 고르는지, 상태가 어디에 있는지, 장애 뒤에 무엇이 남는지다 — LangGraph·Google ADK·CrewAI·Agno·OpenAI Agents SDK를 같은 작은 과제로 비교한다.",
+      "sources": [
+        {
+          "video_id": "6QU5i41kQvY",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "iOS처럼 빌드·시뮬레이터·Xcode 로그가 비싼 개발에서는 TOON 로그 축약과 환경 고정, AGENTS.md 모듈화, MCP 서버와 스킬로 컨텍스트 예산을 관리하는 오케스트레이션이 따로 필요하고, 엔터프라이즈 경험담은 모델 밖의 평범한 운영 문제가 결국 에이전트를 멈춘다고 말한다.",
+      "sources": [
+        {
+          "video_id": "Pvn3nu8HXe8",
+          "t": 0
+        },
+        {
+          "video_id": "x-tClZhznvM",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "무엇보다 오래 걸리는 작업의 신뢰성은 내구성 실행에서 나온다 — 카오스 벤치마크에서 일반 작업 큐는 중복 결제 28건을 포함해 1만 6,453달러를 새었지만, 이벤트 저널·결정적 재생·멱등 키를 쓰는 내구성 실행은 중복 결제 0건, 137개 단계 재생으로 버텼다.",
+      "sources": [
+        {
+          "video_id": "-suhgUE_jBs",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "Temporal은 워크플로·액티비티·이벤트 히스토리 재생과 유휴 시 램을 잡지 않는 구조로 수백만 상태 유지 에이전트를 받친다.",
+      "sources": [
+        {
+          "video_id": "is-1yzENGTI",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "위임 단위도 커졌다 — Orca ADE는 태스크마다 git worktree와 브랜치·브라우저를 분리해 같은 저장소에서 여러 코딩 에이전트를 충돌 없이 굴리고, GitHub Noodles는 마크다운 계획·HTML 프로토타입·아키텍처 결정을 Copilot·Claude Code·Codex가 MCP로 공유하는 작업 공간을 테크니컬 프리뷰로 열었다.",
+      "sources": [
+        {
+          "video_id": "CtpOLrKEFiM",
+          "t": 0
+        },
+        {
+          "video_id": "9fk-50GTFsk",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "Pvn3nu8HXe8",
+      "title": "Agentic workflow & orchestration in iOS development | Viktor Gordienko | LLMday London 2026 Q4",
+      "channel": "LLMday",
+      "useful_for": "iOS 빌드 로그를 TOON으로 줄이고 환경 고정, AGENTS.md 모듈화, MCP 서버와 스킬로 컨텍스트 예산을 관리하는 오케스트레이션."
+    },
+    {
+      "video_id": "RfKUlRHJp7s",
+      "title": "Or Rozenzweig @ AIDevTLV '26 | Why Our Agents Got Worse, and the Repo Structure That Fixed It",
+      "channel": "AIDevTLV",
+      "useful_for": "Wix Domains가 AGENTS.md·스킬의 빈틈을 Design Log와 pm/dev/qa/design-log 저장소 구조로 메워 18개 프로젝트의 컨텍스트 감쇠를 막은 사례."
+    },
+    {
+      "video_id": "P-WSLHUzv7g",
+      "title": "It Worked on My Laptop — Productionizing Real-Time LangGraph Agents",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "RBC의 AutoML LangGraph 에이전트를 장기 실행 인메모리 그래프에서 체크포인트·재개 구조로 바꿔 프로덕션화한 과정."
+    },
+    {
+      "video_id": "x-tClZhznvM",
+      "title": "The Boring Stuff Still Breaks Your Agents",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "모델·평가·가드레일 밖에서 실제로 터지는 평범한 운영 문제를 정리한 엔터프라이즈 경험담."
+    },
+    {
+      "video_id": "EGREjycYkbY",
+      "title": "Build AI Agents That Survive a Crash, With LangGraph | AI Agents Part 3",
+      "channel": "The Debugging Mind",
+      "useful_for": "LangGraph 체크포인트, 사람 승인 대기, 샌드박스 실행, 단계·시간·비용 예산으로 재시작에도 살아남는 에이전트 구성."
+    },
+    {
+      "video_id": "6QU5i41kQvY",
+      "title": "LangGraph vs CrewAI vs Google ADK: How to Choose | AI Agents Part 4",
+      "channel": "The Debugging Mind",
+      "useful_for": "LangGraph·Google ADK·CrewAI·Agno·OpenAI Agents SDK를 다음 단계 결정 주체·상태 저장·장애 후 거동 기준으로 비교."
+    },
+    {
+      "video_id": "-suhgUE_jBs",
+      "title": "Durable Execution for Long-Running AI Agents (Temporal, DBOS, Inngest)",
+      "channel": "Data for AI",
+      "useful_for": "Temporal·DBOS·Inngest 비교와 카오스 벤치마크: 일반 큐는 중복 결제 1만 6,453달러, 내구성 실행은 중복 0건."
+    },
+    {
+      "video_id": "is-1yzENGTI",
+      "title": "How Temporal Runs AI Agents in Production (Python + Architecture)",
+      "channel": "Rajan AIML",
+      "useful_for": "Temporal의 Workflow·Activity·Event History 재생과 유휴 시 램 0 구조로 수백만 상태 유지 에이전트를 받치는 아키텍처."
+    },
+    {
+      "video_id": "CtpOLrKEFiM",
+      "title": "Orca ADE Explained: Run a Fleet of Coding Agents Without Collisions",
+      "channel": "StackShade",
+      "useful_for": "Orca ADE가 태스크마다 git worktree·브랜치·브라우저를 따로 줘서 여러 코딩 에이전트의 충돌을 막는 방식과 한계."
+    },
+    {
+      "video_id": "9fk-50GTFsk",
+      "title": "Bring the whole team into what agents build | GitHub Copilot Day",
+      "channel": "GitHub",
+      "useful_for": "GitHub Noodles 테크니컬 프리뷰: 계획·HTML 프로토타입·ADR을 Copilot·Claude Code·Codex가 MCP로 함께 읽고 고치는 공유 공간."
+    }
+  ]
+}
