@@ -1,0 +1,146 @@
+{
+  "domain": "건강/피트니스",
+  "seen_date": "2027-01-02",
+  "headline": "벤치마크는 내 코드베이스에서 다시 재고, 실패는 대화가 길어진 뒤에 터진다",
+  "core": [
+    {
+      "text": "리더보드 점수는 내 코드베이스에서의 행동을 예측하지 못한다 — Uber는 자사에서 머지된 실제 PR로 코딩 에이전트를 채점하는 Uber SWE Benchmark를 만들었고, Jay Alammar는 코드 에이전트의 동작 원리와 평가법을 그림으로 풀며 같은 한계를 짚는다.",
+      "sources": [
+        {
+          "video_id": "EoGjErIxdqo",
+          "t": 0
+        },
+        {
+          "video_id": "gLDk99IStK4",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "벤치마크 자체도 낡는다 — SWE-bench·tau-bench·Terminal-Bench는 인간과의 큰 격차로 시작해 오염과 평가기 결함으로 신뢰가 깎였고, 평가는 실제 환경과 상태 확인 위에 세워야 한다.",
+      "sources": [
+        {
+          "video_id": "u5wjw_rtVbU",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "평가는 한 턴이 아니라 대화 전체를 봐야 한다 — 프로덕션 은행·의료·여행 에이전트의 실패 1,042건을 분석하니 치명적 실패의 92%가 첫 턴 이후, 중앙값 5턴에서 일어났고 11턴째에 없던 상담원을 만들어 2FA를 요구한 사례도 있었다.",
+      "sources": [
+        {
+          "video_id": "26otNGupvG0",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "그래서 평가 루프는 프로덕션 트레이스와 사람 피드백에서 실패 모드를 캐내 재현 가능한 데이터셋으로 만들고, 자동·사람 심사자를 보정하며 CI로 돌린다 — 비결정적 행동은 도구 호출·구조화 출력 단언과 판정 모델 계층으로 나눠 테스트한다.",
+      "sources": [
+        {
+          "video_id": "eMY8Os6E3L8",
+          "t": 0
+        },
+        {
+          "video_id": "o7ugzcDYl_M",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "보안은 별도 평가 축이다 — 검색·도구·메모리를 쓰는 멀티스텝 에이전트는 적대적 견고성 테스트가 필요하고, 간접 프롬프트 인젝션·PII 마스킹·계층 방어·레드팀·비용 상한을 파이프라인에 넣어야 한다.",
+      "sources": [
+        {
+          "video_id": "mBThAI1fxPY",
+          "t": 0
+        },
+        {
+          "video_id": "FPxACfRwCZ8",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "단위 테스트 너머의 평가로는 디지털 트윈으로 에이전트의 실제 동작을 재현해 비교하는 방식이 제안되고, 실패 평가는 잡히지 않는 재시도 루프를 먼저 찾아야 한다 — 1만 2천 번 재시도는 진전이 아니라 제자리걸음이다.",
+      "sources": [
+        {
+          "video_id": "y6oFF24SRRY",
+          "t": 0
+        },
+        {
+          "video_id": "Zsgi8LAMU_I",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "EoGjErIxdqo",
+      "title": "Uber SWE Benchmark: Scoring Coding Agents on Our Own Merged Pull Requests",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Uber가 자사 머지된 PR로 코딩 에이전트를 채점하는 Uber SWE Benchmark와 리뷰·flaky test 태스크 구성."
+    },
+    {
+      "video_id": "eMY8Os6E3L8",
+      "title": "Closing the Loop in the Agentic Software Development Lifecycle with Evals",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Braintrust가 말하는 프로덕션 트레이스→데이터셋→평가→개선 루프와 LLM 심사자 보정, 자동 평가가 무너지는 지점."
+    },
+    {
+      "video_id": "y6oFF24SRRY",
+      "title": "Beyond unit tests: a digital-twin approach to AI agent evaluation",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Optum의 디지털 트윈 방식 에이전트 평가: 단위 테스트를 넘어 실제 동작을 재현해 비교."
+    },
+    {
+      "video_id": "mBThAI1fxPY",
+      "title": "Evaluating the Adversarial Robustness of Production AI Agents",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Vanguard의 적대적 견고성 평가: 검색·도구·메모리·멀티스텝으로 커진 에이전트를 레드팀·평가로 시험."
+    },
+    {
+      "video_id": "26otNGupvG0",
+      "title": "Hilik Paz @ AIDevTLV '26 | Nobody Tests Turn 11",
+      "channel": "AIDevTLV",
+      "useful_for": "1,042건 프로덕션 실패 분석: 92%가 첫 턴 이후, 중앙값 5턴에서 발생 — 11턴 같은 누적 실패를 CI로 옮기는 법."
+    },
+    {
+      "video_id": "o7ugzcDYl_M",
+      "title": "Eval-Driven Development for GenAI Systems｜Kyle Naranjo｜PyCon Taiwan 2026",
+      "channel": "PyCon Taiwan",
+      "useful_for": "PyCon Taiwan: 비결정적 에이전트 행동을 Python 평가 프레임으로 테스트 — 도구 호출·구조화 출력 단언과 판정 모델 계층."
+    },
+    {
+      "video_id": "Zsgi8LAMU_I",
+      "title": "Our Coding Agent Failed 12,000 Times in a Row",
+      "channel": "Software Factory Show",
+      "useful_for": "코딩 에이전트가 같은 자리에서 1만 2천 번 재시도하는 무한 루프를 조기에 잡는 가드레일."
+    },
+    {
+      "video_id": "gLDk99IStK4",
+      "title": "The Illustrated Code Agent: How They Work and How to Know When They Don't",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Jay Alammar가 코드 에이전트의 동작을 그림으로 설명하고, 리더보드 점수가 내 코드베이스에서 통하지 않는 이유와 평가법을 다룸."
+    },
+    {
+      "video_id": "u5wjw_rtVbU",
+      "title": "AI agent benchmarks: SWE-bench, tau-bench and Terminal-Bench | Evaluating AI Systems",
+      "channel": "Majid Memari",
+      "useful_for": "SWE-bench·tau-bench·Terminal-Bench 등 6개 벤치마크가 무엇을 재고, 어디서 오염·평가기 결함으로 무너지는지."
+    },
+    {
+      "video_id": "FPxACfRwCZ8",
+      "title": "AI Agent Security: Prompt Injection, Guardrails, PII Masking and Red Teaming",
+      "channel": "TokenStack",
+      "useful_for": "지원 이메일 인젝션부터 PII 마스킹, 계층 방어, 레드팀, 비용 상한까지 AI 에이전트 보안 실습."
+    }
+  ]
+}
