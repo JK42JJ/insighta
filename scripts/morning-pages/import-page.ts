@@ -1,20 +1,25 @@
 /**
- * Import one morning page (JSON) into public.morning_pages. STAGING ONLY.
+ * Import one morning page (JSON) into public.morning_pages.
  *
  *   STG_DIRECT_URL=... STG_PROJECT_REF=... npx tsx scripts/morning-pages/import-page.ts \
  *     --file page.json --user-email someone@example.com [--write]
  *   STG_DIRECT_URL=... STG_PROJECT_REF=... npx tsx scripts/morning-pages/import-page.ts \
  *     --file page.json --user-id 00000000-0000-0000-0000-000000000000 [--write]
+ *   PROD_DIRECT_URL=... PROD_PROJECT_REF=... npx tsx scripts/morning-pages/import-page.ts \
+ *     --file page.json --user-id 00000000-0000-0000-0000-000000000000 [--write]
  *
  * The owner is named by exactly one of --user-email (looked up in auth.users) or --user-id (a
  * uuid written as given). --user-id is for owners that have no auth.users account: the brief
- * persona owners of the staging chart (morningCards.personaOwners), whose rows are read as that
+ * persona owners of the chart (morningCards.personaOwners), whose rows are read as that
  * persona's pages. A uuid is any 8-4-4-4-12 hex form; the version is not checked (auth users are
- * v4, the persona owners of the staging chart are v5).
+ * v4, the persona owners are v5).
  *
  * Default is a preview: nothing is written. --write upserts the row and reads it back.
- * The URL is refused unless it names the staging project (same check as deploy.yml). The URL and
- * password are never printed. With hide-page.ts / unhide-page.ts this is a writer of morning_pages;
+ * The target is chosen by the env pair: STG_DIRECT_URL + STG_PROJECT_REF (staging, unchanged) or
+ * PROD_DIRECT_URL + PROD_PROJECT_REF (production). The URL is refused unless it names its own
+ * project (postgres.<ref>:), and PROD_PROJECT_REF must differ from STG_PROJECT_REF when that is
+ * also set. Mixing the two pairs, or giving neither, is refused. The URL and password are never
+ * printed. With hide-page.ts / unhide-page.ts (staging only) this is a writer of morning_pages;
  * a re-import never clears hidden_at / hidden_reason (a withdrawn brief stays withdrawn).
  */
 import { readFileSync } from 'fs';
@@ -68,14 +73,52 @@ export function parseArgs(argv: string[]): Args {
   return { file, email, userId: userId.toLowerCase(), write };
 }
 
-function stagingUrl(): string {
-  const url = process.env['STG_DIRECT_URL'];
-  const ref = process.env['STG_PROJECT_REF'];
-  if (!url || !ref) throw new Error('STG_DIRECT_URL and STG_PROJECT_REF are required');
-  if (!url.includes(`postgres.${ref}:`)) {
-    throw new Error(`STG_DIRECT_URL does not name project ${ref}; refusing`);
+export interface Target {
+  name: 'staging' | 'production';
+  url: string;
+}
+
+/**
+ * Which database to write: staging (STG_DIRECT_URL + STG_PROJECT_REF, the original behaviour) or
+ * production (PROD_DIRECT_URL + PROD_PROJECT_REF). Either URL must name its own project, the two
+ * pairs never mix, and PROD_PROJECT_REF must differ from STG_PROJECT_REF when both refs are set.
+ */
+export function resolveTargetUrl(env: NodeJS.ProcessEnv = process.env): Target {
+  const stgUrl = env['STG_DIRECT_URL'];
+  const stgRef = env['STG_PROJECT_REF'];
+  const prodUrl = env['PROD_DIRECT_URL'];
+  const prodRef = env['PROD_PROJECT_REF'];
+
+  if (!prodUrl && !prodRef) {
+    if (!stgUrl && !stgRef) {
+      throw new Error(
+        'no target: set STG_DIRECT_URL and STG_PROJECT_REF (staging) or PROD_DIRECT_URL and PROD_PROJECT_REF (production)'
+      );
+    }
+    if (!stgUrl || !stgRef) throw new Error('STG_DIRECT_URL and STG_PROJECT_REF are required');
+    if (!stgUrl.includes(`postgres.${stgRef}:`)) {
+      throw new Error(`STG_DIRECT_URL does not name project ${stgRef}; refusing`);
+    }
+    return { name: 'staging', url: stgUrl };
   }
-  return url;
+
+  if (stgUrl) {
+    throw new Error(
+      'STG_DIRECT_URL and PROD_* are exclusive: set either STG_DIRECT_URL+STG_PROJECT_REF or PROD_DIRECT_URL+PROD_PROJECT_REF, not both'
+    );
+  }
+  if (!prodUrl || !prodRef) {
+    throw new Error('PROD_DIRECT_URL and PROD_PROJECT_REF are required together');
+  }
+  if (stgRef && prodRef === stgRef) {
+    throw new Error(
+      `PROD_PROJECT_REF equals STG_PROJECT_REF (${prodRef}); refusing to treat staging as production`
+    );
+  }
+  if (!prodUrl.includes(`postgres.${prodRef}:`)) {
+    throw new Error(`PROD_DIRECT_URL does not name project ${prodRef}; refusing`);
+  }
+  return { name: 'production', url: prodUrl };
 }
 
 interface ExistingRow {
@@ -108,9 +151,9 @@ async function main(): Promise<void> {
     return;
   }
   const args = parseArgs(process.argv.slice(2));
-  const url = stagingUrl();
+  const target = resolveTargetUrl();
   const page: Page = validatePage(JSON.parse(readFileSync(args.file, 'utf8')));
-  const db = new PrismaClient({ datasourceUrl: url });
+  const db = new PrismaClient({ datasourceUrl: target.url });
   try {
     const user = await resolveOwner(db, args);
 
@@ -127,6 +170,7 @@ async function main(): Promise<void> {
           page.seen_date
         )
       : [];
+    console.log(`target:      ${target.name}`);
     console.log(`mode:        ${args.write ? 'WRITE' : 'preview (no write)'}`);
     console.log(
       user.email === null
@@ -143,7 +187,7 @@ async function main(): Promise<void> {
     );
     console.log(
       !tableReady
-        ? 'existing:    table public.morning_pages not created yet (the stg deploy creates it)'
+        ? 'existing:    table public.morning_pages not created yet (the deploy creates it)'
         : existing[0]
           ? `existing:    YES, will be overwritten (headline: ${existing[0].headline})`
           : 'existing:    no (new row)'
@@ -191,9 +235,10 @@ async function main(): Promise<void> {
 
 if (require.main === module) {
   main().catch((e: unknown) => {
-    const url = process.env['STG_DIRECT_URL'];
     let msg = e instanceof Error ? e.message : String(e);
-    if (url) msg = msg.split(url).join('[redacted]');
+    for (const url of [process.env['STG_DIRECT_URL'], process.env['PROD_DIRECT_URL']]) {
+      if (url) msg = msg.split(url).join('[redacted]');
+    }
     console.error(`error: ${msg}`);
     process.exit(1);
   });
