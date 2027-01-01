@@ -1,0 +1,152 @@
+{
+  "domain": "재테크/투자",
+  "seen_date": "2027-01-02",
+  "headline": "컨텍스트는 예산이고 기억은 계층이다 — 검색 품질과 답변 품질은 나눠 재야 한다",
+  "core": [
+    {
+      "text": "컨텍스트 엔지니어링은 프롬프트 문장을 다듬는 일이 아니라 창을 예산으로 보고 지금 무엇을 보여주고 무엇을 기억시킬지 고르는 일이다 — 긴 대화가 규칙을 창 밖으로 밀어내면 모델은 규칙을 바꾸지 않았는데도 어긴다.",
+      "sources": [
+        {
+          "video_id": "MvL-dLjCXi0",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "《An Illustrated Guide to AI Agents》 4장은 백만 토큰 창이 있어도 전부 붙여넣으면 실패한다며 추적·선택·압축·순서를 강조하고, 이어지는 편은 임베딩·코사인 유사도부터 TinyAgent에 RAGMemory를 붙이는 과정을 코드로 보여준다.",
+      "sources": [
+        {
+          "video_id": "xrzKWrbh0Vs",
+          "t": 0
+        },
+        {
+          "video_id": "5ovnApTW0Y0",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "컨텍스트 롯은 창 크기로 풀리지 않고, 실무 해법은 Write·Select·Compress·Isolate와 계층형 메모리다 — 대화 이력·세션 상태·에피소드·시맨틱·절차 기억을 나눠 저장소와 덮어쓰기 규칙, 지연 예산을 정한다.",
+      "sources": [
+        {
+          "video_id": "TU_VZjzdj8I",
+          "t": 0
+        },
+        {
+          "video_id": "1hDhRYCCxXw",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "로컬 CPU 실측에서는 3계층 메모리 엔진이 상태 없는 호출(회수 13.3%)과 플랫 벡터 RAG(팩트 갱신 11.1%)를 크게 앞서 회수 100%·팩트 갱신 100%를 기록했다.",
+      "sources": [
+        {
+          "video_id": "A0mwqI27iHE",
+          "t": 0
+        }
+      ],
+      "para": 1
+    },
+    {
+      "text": "검색 품질과 답변 품질은 분리해 재야 한다 — Precision·Recall·MRR·NDCG로 검색을, faithfulness·relevance·할루시네이션 폴백으로 답변을 보고, 골든 데이터셋과 Python 평가 코드로 반복한다.",
+      "sources": [
+        {
+          "video_id": "LTJeiKYgXlI",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "실전 구축은 청킹·임베딩·벡터 검색에서 시작해 BM25 하이브리드·리랭킹·쿼리 변환·인용·'모르겠다' 응답까지 이어지고, 2시간 코스는 Qdrant·FastAPI 스트리밍까지 붙인 DocuMind를 만든다.",
+      "sources": [
+        {
+          "video_id": "6z_gfyFf6cY",
+          "t": 0
+        },
+        {
+          "video_id": "9yP8ti_fthg",
+          "t": 0
+        }
+      ],
+      "para": 2
+    },
+    {
+      "text": "기업 데이터에서는 온톨로지와 지식 그래프, 평가와 학습 루프까지 묶어야 데이터 분석 에이전트의 답이 맞아진다.",
+      "sources": [
+        {
+          "video_id": "t8d8idoKJVw",
+          "t": 0
+        }
+      ],
+      "para": 2
+    }
+  ],
+  "note": [],
+  "videos": [
+    {
+      "video_id": "MvL-dLjCXi0",
+      "title": "Context Engineering and Agent Memory for RAG | Advanced RAG, Part 8",
+      "channel": "System Design - AI, Cloud, Data, Events and API",
+      "useful_for": "컨텍스트 창을 예산으로 보고 선택·압축·격리, 네 가지 메모리 유형, 메모리 쓰기 권한과 삭제 증명까지 다루는 RAG 고급 과정 8편."
+    },
+    {
+      "video_id": "1hDhRYCCxXw",
+      "title": "AI Agent Memory Architecture Explained (5 Layers in Production)",
+      "channel": "UnderTheStack",
+      "useful_for": "대화 이력·세션 상태·에피소드·시맨틱·절차 기억의 5계층 프로덕션 메모리 아키텍처와 저장소·덮어쓰기 규칙·지연 예산."
+    },
+    {
+      "video_id": "TU_VZjzdj8I",
+      "title": "AI Agent Memory & Context Engineering Explained: How to Fix Context Rot",
+      "channel": "Code AI Flow",
+      "useful_for": "200K 창에서도 40~50개 메시지 뒤 망각이 생기는 컨텍스트 롯과 Write·Select·Compress·Isolate 패턴, 메모리 도구 비교."
+    },
+    {
+      "video_id": "A0mwqI27iHE",
+      "title": "Agentic Memory: How AI Remembers Enterprise Knowledge (3-Tier Architecture + Hands-On)",
+      "channel": "Data for AI",
+      "useful_for": "작업·에피소드·시맨틱/절차 3계층 메모리 엔진 실측: 상태 없는 호출 회수 13.3% vs 3계층 100%, 팩트 갱신 해결 100%."
+    },
+    {
+      "video_id": "t8d8idoKJVw",
+      "title": "How to Build Accurate Data Analytics Agents: Ontology, Graph, Evals, and Learning Loops",
+      "channel": "Toronto Machine Learning Society (TMLS)",
+      "useful_for": "Uber 엔지니어의 온톨로지·지식 그래프·평가·학습 루프로 정확한 데이터 분석 에이전트 만들기."
+    },
+    {
+      "video_id": "LTJeiKYgXlI",
+      "title": "RAG Evaluation: Precision, Recall & Hallucinations",
+      "channel": "DataLadder",
+      "useful_for": "RAG 평가 프레임: Precision·Recall·MRR·NDCG, faithfulness, 할루시네이션 폴백, 골든 데이터셋과 Python 평가 코드."
+    },
+    {
+      "video_id": "xrzKWrbh0Vs",
+      "title": "AI Agents Guide Ch 4 Part 4: Context Engineering Explained",
+      "channel": "Backend Deep Dives",
+      "useful_for": "《An Illustrated Guide to AI Agents》 4장: 왜 다 밀어 넣으면 안 되는지, 추적·선택·압축·순서와 lost-in-the-middle."
+    },
+    {
+      "video_id": "5ovnApTW0Y0",
+      "title": "AI Agents Guide, Ch 4 Part 2: How RAG Gives Agents Long-Term Memory",
+      "channel": "Backend Deep Dives",
+      "useful_for": "임베딩·코사인 유사도부터 TinyAgent에 RAGMemory 클래스를 붙여 장기 기억을 구현하는 과정."
+    },
+    {
+      "video_id": "9yP8ti_fthg",
+      "title": "AI System Design Full Course | Build a RAG Chatbot from Scratch to Production",
+      "channel": "Krish Naik",
+      "useful_for": "2시간 RAG 시스템 디자인: Qdrant, BM25 하이브리드, 리랭킹, 쿼리 변환, FastAPI 스트리밍, 인용까지."
+    },
+    {
+      "video_id": "6z_gfyFf6cY",
+      "title": "RAG Explained Simply: How AI Answers From Your Own Documents",
+      "channel": "The Debugging Mind",
+      "useful_for": "RAG를 처음부터 끝까지: 청킹, 임베딩, 벡터·하이브리드 검색, 리랭킹, 인용과 '모르겠다' 응답, 오류 추적."
+    }
+  ]
+}
