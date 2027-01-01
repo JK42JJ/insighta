@@ -131,7 +131,13 @@ describe('morning feed', () => {
 
   it('GET answers the per-day watch count decided by the server (additive field)', async () => {
     expect(WATCH_DAILY_VIDEOS).toBe(5);
-    const { db } = fakeDb([row({ video_id: 'aaaaaaaaaaa' })]);
+    // The GET route reads the upload window from the wall clock (Jan 1 UTC of the current year),
+    // so the row has to sit inside the current year instead of at the fixed 2026 date.
+    const inWindow = row({
+      video_id: 'aaaaaaaaaaa',
+      published_at: new Date(Date.UTC(new Date().getUTCFullYear(), 0, 2)),
+    });
+    const { db } = fakeDb([inWindow]);
     expect((await fetchFeed(db, USER, NOW)).watch_daily).toBe(WATCH_DAILY_VIDEOS);
     const app = await build(db);
     const res = await app.inject({ method: 'GET', url: `${BASE}/` });

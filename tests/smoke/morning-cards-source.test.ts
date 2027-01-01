@@ -4,6 +4,10 @@ import {
   poolDomainLabels,
 } from '../../src/modules/morning-cards/source';
 
+// Fixed clock: the upload window starts Jan 1 (UTC) of the clock's year, so these tests must not
+// depend on the wall clock (they broke on 2027-01-01 when 2026 rows fell out of the window).
+const NOW = new Date('2026-11-07T00:00:00Z');
+
 function row(id: string, score: number) {
   return {
     relevance_score: score,
@@ -29,7 +33,12 @@ describe('pool tag mapping (owner decision 2026-11-07)', () => {
 describe('morning-cards source', () => {
   it('returns cards with the required fields and dedupes videos', async () => {
     const findMany = jest.fn().mockResolvedValue([row('a', 0.9), row('a', 0.8), row('b', 0.7)]);
-    const cards = await fetchMorningCards({ video_pool_domain_tags: { findMany } }, 'ai_tools', 5);
+    const cards = await fetchMorningCards(
+      { video_pool_domain_tags: { findMany } },
+      'ai_tools',
+      5,
+      NOW
+    );
     expect(cards.map((c) => c.video_id)).toEqual(['a', 'b']);
     for (const c of cards) {
       expect(c.title).toBeTruthy();
@@ -45,7 +54,8 @@ describe('morning-cards source', () => {
     const cards = await fetchMorningCards(
       { video_pool_domain_tags: { findMany } },
       'work_practice',
-      2
+      2,
+      NOW
     );
     expect(cards).toHaveLength(2);
     const args = findMany.mock.calls[0][0];
@@ -62,7 +72,7 @@ describe('morning-cards source', () => {
       { video_pool_domain_tags: { findMany } },
       'ai_tools',
       5,
-      new Date('2026-11-07T00:00:00Z')
+      NOW
     );
     expect(res.cards.map((c) => c.video_id)).toEqual(['new']);
     expect(res.shortage).toBe(true);
@@ -93,7 +103,7 @@ describe('morning-cards reason text from the source', () => {
         findMany: jest.fn().mockResolvedValue([row('abcdefghijk', 0.99)]),
       },
     };
-    const { cards } = await fetchMorningCardsWithShortage(db as never, 'ai_tools', 10);
+    const { cards } = await fetchMorningCardsWithShortage(db as never, 'ai_tools', 10, NOW);
     expect(cards[0]!.reason).toContain('AI 도구');
     expect(cards[0]!.reason).not.toMatch(/관련도|출처|batch_trend|0\.99|\d{4}-\d{2}-\d{2}/);
   });
